@@ -103,6 +103,9 @@ export async function storico(lottoIds) {
   if (error) { if (/raccolti_storico|schema cache|does not exist/i.test(error.message || '')) return null; throw traduciErrore(error); }
   return data;
 }
+// Le novità già viste si ricordano nell'account, così compaiono una volta sola anche cambiando telefono o computer
+export async function segnaNovita(versione) { try { await sb.auth.updateUser({ data: { novita_vista: versione } }); } catch { /* pazienza */ } }
+
 // ---- Richieste di lotto ----
 export async function richiesteLotto() {   // le mie; per l'amministratore tutte. null se il database non è aggiornato
   const { data, error } = await sb.from('richieste_lotto').select('*').order('creato_il', { ascending: false }).limit(300);

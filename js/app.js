@@ -495,6 +495,8 @@ async function viewOggi() {
 // ---------------------------------------------------------------------
 // Planimetria del terreno (misure in metri dal piano): muro a sinistra, rete a destra, cancello in basso.
 // La posizione di ogni lotto si legge dalla descrizione ("80–90 m dal cancello…").
+// Fin dove possono scendere i lotti verso il cancello: sopra la casetta, il pozzo e il compost
+const LIMITE_GIU = 25;
 function mappaTerreno(lotti, { stato = () => 'preso', attributi = () => '', sopra = '', semplice = false } = {}) {
   const L = 93; const W = 31;
   const pos = (l) => { const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(l.descrizione || ''); return m ? [Number(m[1]), Number(m[2])] : null; };
@@ -530,9 +532,9 @@ function mappaTerreno(lotti, { stato = () => 'preso', attributi = () => '', sopr
     <rect x="0" y="0" width="${W}" height="${L}" rx="1.2" fill="url(#m-terra)" class="m-terreno"/>
     <rect x="25.6" y="0.6" width="4.8" height="${L - 1.2}" rx="1" fill="url(#m-ghiaia)"/>
     <text transform="translate(28.7 ${Y(36)}) rotate(-90)" class="m-etichetta">vialetto carrabile</text>
-    ${(() => { const giu = Math.min(...dis.map((l) => pos(l)[0])); return giu > 16 ? `<rect x="5" y="${Y(giu - 1)}" width="20" height="${giu - 1 - 16}" rx="1" class="m-futuri"/>
-    <text x="15" y="${Y((giu + 16) / 2)}" class="m-etichetta">spazio per i lotti futuri</text>` : ''; })()}
-    <line x1="5" y1="${Y(16)}" x2="25" y2="${Y(16)}" class="m-limite"><title>Limite del parcheggio: 16 m dal cancello</title></line>
+    ${(() => { const giu = Math.min(...dis.map((l) => pos(l)[0])); return giu > LIMITE_GIU + 2 ? `<rect x="5" y="${Y(giu - 1)}" width="20" height="${giu - 1 - LIMITE_GIU}" rx="1" class="m-futuri"/>
+    <text x="15" y="${Y((giu + LIMITE_GIU) / 2)}" class="m-etichetta">spazio per i lotti futuri</text>` : ''; })()}
+    <line x1="1" y1="${Y(LIMITE_GIU)}" x2="25" y2="${Y(LIMITE_GIU)}" class="m-limite"><title>Limite dei lotti: ${LIMITE_GIU} m dal cancello</title></line>
     <rect x="9" y="${Y(13)}" width="15" height="11" rx="1" class="m-parcheggio"/>
     <text x="16.5" y="${Y(8.2)}" class="m-P">P</text><text x="16.5" y="${Y(4.6)}" class="m-etichetta">ingresso e parcheggio</text>
     <line x1="0" y1="0" x2="0" y2="${L}" class="m-muro"/><line x1="0" y1="0" x2="0" y2="${L}" class="m-muro2"/>
@@ -2842,28 +2844,36 @@ function viewNotifiche() {
 }
 
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
+// Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
-  { versione: 35, data: 'dicembre 2026', voci: [
-    ['🧺', 'Scegli gli ortaggi, il piano lo fa il sito', 'Metti la spunta su cosa vuoi piantare (anche il tipo, per esempio San Marzano o datterino) e il sito dispone tutto nei filari. Poi puoi cambiare a mano.', '#/lotto'],
-    ['🗓️', 'Quando piantare, guardando il meteo', 'Nella pagina Oggi trovi cosa piantare nei prossimi giorni: ti avvisa una settimana prima e ti dice se conviene aspettare per freddo o pioggia.', '#/'],
-    ['🌱', 'Ho seminato o piantato', 'In Registra segni cosa hai messo in campo e quando: da lì partono i promemoria di tagli, legature, acqua ramata e raccolta.', '#/piantato'],
-    ['💧', 'Schema del lotto con la vena dell\'acqua', 'Lo schema è disegnato come lo vedi dal parcheggio, con la vena e la distanza di ogni stacco. Nella guida c\'è come montare l\'impianto a goccia.', '#/lotto'],
-    ['📊', 'Raccolti con foto e grafici', 'Registri il peso (anche con la foto della bilancia) e vedi i grafici per mese, per prodotto e lo storico degli anni.', '#/raccolti'],
-    ['📦', 'Cassette e prenotazioni', 'Decidi quanti chili rendere prenotabili: chi ha il link compone la sua cassetta fino al peso massimo che scegli tu.', '#/vendita'],
-    ['🎪', 'Eventi', 'Fiere e incontri nei dintorni, con la locandina: puoi segnare se partecipi.', '#/eventi'],
-    ['📐', 'Lotti su misura', 'Chi arriva chiede un lotto da 100, 200 o un\'altra misura. L\'amministratore approva e il lotto nasce nel primo spazio libero.', '#/'],
-    ['🔔', 'Notifiche sul telefono', 'Avviso del mattino con le cose da fare e tasto "Ricordamelo" su ogni attività. Si attiva da Altro → Notifiche.', '#/notifiche'],
-  ] },
+  [34, '🧺', 'Scegli gli ortaggi, il piano lo fa il sito', 'Metti la spunta su cosa vuoi piantare (anche il tipo, per esempio San Marzano o datterino) e il sito dispone tutto nei filari. Poi puoi cambiare a mano.', '#/lotto'],
+  [34, '🗓️', 'Quando piantare, guardando il meteo', 'Nella pagina Oggi trovi cosa piantare nei prossimi giorni: ti avvisa una settimana prima e ti dice se conviene aspettare per freddo o pioggia.', '#/'],
+  [34, '🌱', 'Ho seminato o piantato', 'In Registra segni cosa hai messo in campo e quando: da lì partono i promemoria di tagli, legature, acqua ramata e raccolta.', '#/piantato'],
+  [34, '💧', 'Schema del lotto con la vena dell\'acqua', 'Lo schema è disegnato come lo vedi dal parcheggio, con la vena e la distanza di ogni stacco. Nella guida c\'è come montare l\'impianto a goccia.', '#/lotto'],
+  [34, '📊', 'Raccolti con foto e grafici', 'Registri il peso (anche con la foto della bilancia) e vedi i grafici per mese, per prodotto e lo storico degli anni.', '#/raccolti'],
+  [34, '📦', 'Cassette e prenotazioni', 'Decidi quanti chili rendere prenotabili: chi ha il link compone la sua cassetta fino al peso massimo che scegli tu.', '#/vendita'],
+  [34, '🎪', 'Eventi', 'Fiere e incontri nei dintorni, con la locandina: puoi segnare se partecipi.', '#/eventi'],
+  [35, '📐', 'Lotti su misura', 'Chi arriva chiede un lotto da 100, 200 o un\'altra misura. L\'amministratore approva e il lotto nasce nel primo spazio libero.', '#/'],
+  [34, '🔔', 'Notifiche sul telefono', 'Avviso del mattino con le cose da fare e tasto "Ricordamelo" su ogni attività. Si attiva da Altro → Notifiche.', '#/notifiche'],
 ];
-const novitaVista = () => { try { return Number(localStorage.getItem('orto-novita-vista') || 0); } catch { return 0; } };
+const NOVITA_ULTIMA = Math.max(...NOVITA.map((n) => n[0]));
+const novitaLocale = () => { try { return Number(localStorage.getItem('orto-novita-vista') || 0); } catch { return 0; } };
+const novitaAccount = () => Number((S.sessione && S.sessione.user && S.sessione.user.user_metadata && S.sessione.user.user_metadata.novita_vista) || 0);
+const novitaVista = () => Math.max(novitaLocale(), novitaAccount());
+function segnaNovitaVista(v) {
+  try { localStorage.setItem('orto-novita-vista', String(v)); } catch { /* pazienza */ }
+  if (S.sessione && S.sessione.user) { S.sessione.user.user_metadata = { ...(S.sessione.user.user_metadata || {}), novita_vista: v }; if (!db.demo && !S.offline) db.segnaNovita(v); }
+}
 function mostraNovita(tutte = false) {
-  const visto = novitaVista(); const lista = NOVITA.filter((n) => tutte || n.versione > visto); if (!lista.length) return false;
-  try { localStorage.setItem('orto-novita-vista', String(NOVITA[0].versione)); } catch { /* pazienza */ }
+  const visto = novitaVista(); const lista = NOVITA.filter((n) => tutte || n[0] > visto).sort((a, b) => b[0] - a[0]);
+  if (!tutte && visto > novitaAccount()) segnaNovitaVista(visto); // allinea l'account a quello che questo telefono ha già visto
+  if (!lista.length) return false;
+  if (!tutte) segnaNovitaVista(NOVITA_ULTIMA);
   const d = document.createElement('div'); d.className = 'velo sopra';
-  d.innerHTML = `<div class="card dialogo alto novita"><div class="riga-tit"><h2>✨ Novità nel sito</h2><button type="button" class="icona-btn piccolo" data-chiudi aria-label="Chiudi">✕</button></div>
-    ${lista.map((n) => `<p class="muted piccolo">Aggiornamento di ${esc(n.data)}</p>${n.voci.map(([ic, tit, testo, dove]) => `<button type="button" class="novita-voce" data-vai="${dove}"><span>${ic}</span><span><strong>${esc(tit)}</strong><small>${esc(testo)}</small></span></button>`).join('')}`).join('')}
+  d.innerHTML = `<div class="card dialogo alto novita"><div class="riga-tit"><h2>✨ ${tutte ? 'Novità nel sito' : lista.length === 1 ? 'Una novità nel sito' : 'Novità nel sito'}</h2><button type="button" class="icona-btn piccolo" data-chiudi aria-label="Chiudi">✕</button></div>
+    ${lista.map(([, ic, tit, testo, dove]) => `<button type="button" class="novita-voce" data-vai="${dove}"><span>${ic}</span><span><strong>${esc(tit)}</strong><small>${esc(testo)}</small></span></button>`).join('')}
     <button class="btn grande" data-chiudi>Ho capito</button>
-    <p class="muted piccolo centro-testo">Le ritrovi quando vuoi in Altro → Novità.</p></div>`;
+    <p class="muted piccolo centro-testo">${tutte ? 'Qui trovi sempre l\'elenco completo.' : 'Compare una volta sola. L\'elenco completo è in Altro → Novità.'}</p></div>`;
   d.onclick = (e) => { const v = e.target.closest('[data-vai]');
     if (v) { d.remove(); return vai(v.dataset.vai); }
     if (e.target === d || e.target.closest('[data-chiudi]')) { d.remove(); setTimeout(popupEventi, 300); } };
@@ -3367,8 +3377,11 @@ function quoteTerreno(lotti) {
     <text transform="translate(${W + 1.8} ${L / 2}) rotate(90)" class="q-t">RETE</text>
     <text x="${W / 2}" y="${L + 3.2}" class="q-t">CANCELLO e parcheggio (0 m): si misura da qui</text><text x="${W / 2}" y="-5.6" class="q-t">fondo del terreno (${L} m)</text>
     <rect x="9" y="${Y(13)}" width="15" height="11" class="q-park"/><text x="16.5" y="${Y(7.5) + 0.6}" class="q-t">P · parcheggio</text>
-    <line x1="0" y1="${Y(16)}" x2="${W + 5}" y2="${Y(16)}" class="q-limite"/><text x="${W + 5.4}" y="${Y(16) + 0.6}" class="q-q sx rosso">16 m</text>
-    <text x="15" y="${Y(16) - 0.9}" class="q-lim">limite del parcheggio: sotto non si creano lotti</text>
+    <rect x="0.9" y="${Y(21)}" width="6.2" height="8" class="q-park"/><text x="4" y="${Y(17) + 0.5}" class="q-pic">casetta</text>
+    <circle cx="8.6" cy="${Y(14.5)}" r="1" class="q-pozzo"/><text x="11.6" y="${Y(14.5) + 0.5}" class="q-pic">pozzo</text>
+    <rect x="1.2" y="${Y(25)}" width="4.8" height="2.6" class="q-park"/><text x="9.2" y="${Y(23.7) + 0.5}" class="q-pic">compost</text>
+    <line x1="0" y1="${Y(LIMITE_GIU)}" x2="${W + 5}" y2="${Y(LIMITE_GIU)}" class="q-limite"/><text x="${W + 5.4}" y="${Y(LIMITE_GIU) + 0.6}" class="q-q sx rosso">${LIMITE_GIU} m</text>
+    <text x="16" y="${Y(LIMITE_GIU) - 0.9}" class="q-lim">limite dei lotti: sotto non se ne creano</text>
     <line x1="0" y1="${Y(90)}" x2="5" y2="${Y(90)}" class="q-limite"/>
     ${dis.map((x) => `<rect x="5" y="${Y(x.a)}" width="10" height="${x.a - x.da}" class="q-inv"/><rect x="15" y="${Y(x.a)}" width="10" height="${x.a - x.da}" class="q-est"/>
       <text x="15" y="${Y((x.da + x.a) / 2) + 0.6}" class="q-nome">${esc(x.l.nome)} · 20 × ${n1(x.a - x.da)} m</text>`).join('')}
@@ -3395,7 +3408,7 @@ function quoteTerreno(lotti) {
           ${fil ? `<div class="piccolo muted">Filari: ${fil} per metà, uno ogni ${n1(10 / fil)} m; il primo a ${n1(5 / fil)} m dal bordo della metà.</div>` : ''}</div>`; }).join('')}</div>
     <div class="card"><h2>Cosa serve e come si fa</h2>
       <ul class="passi-lista"><li><strong>${paletti.length} paletti</strong> e circa <strong>${spago} m di spago</strong> per tirare tutte le linee.</li>
-        <li><strong>Limiti:</strong> i lotti stanno tra 16 m e 90 m dal cancello, e tra 5 m e 25 m dal muro. Sotto i 16 m c'è il parcheggio: lì il sito non crea lotti. Spazio ancora libero: da 16 a ${Math.min(...dis.map((x) => x.da))} m dal cancello.</li>
+        <li><strong>Limiti:</strong> i lotti stanno tra ${LIMITE_GIU} m e 90 m dal cancello, e tra 5 m e 25 m dal muro. Sotto i ${LIMITE_GIU} m ci sono compost, casetta, pozzo e parcheggio: lì il sito non crea lotti. Spazio ancora libero: da ${LIMITE_GIU} a ${Math.min(...dis.map((x) => x.da))} m dal cancello.</li>
         <li>Tira prima una linea dritta lungo il muro e segna su quella le distanze dal cancello: ${linee.map((m) => m + ' m').join(', ')}.</li>
         <li>Da ogni segno misura verso la rete, a squadra con il muro: a 5 m, 15 m e 25 m pianti i tre paletti di quella fila.</li>
         <li>Per fare la squadra senza attrezzi usa la regola 3-4-5: 3 m lungo il muro, 4 m verso la rete, e la diagonale tra i due punti deve fare 5 m.</li>
