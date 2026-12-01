@@ -71,14 +71,19 @@ function datiIniziali() {
     ['08-20', 'melanzana', 'Violetta lunga', 6], ['09-02', 'peperone', 'Corno di toro', 5], ['11-15', 'finocchio', 'Romanesco', 4], ['12-03', 'broccolo', 'Romanesco natalino', 3.5]]
     .map(([d, specie, varieta, kg]) => ({ id: ++sid, lotto_id: 2, raccolto_id: null, data: `${ap}-${d}`, anno: ap, mese: Number(d.slice(0, 2)), specie, varieta, kg }));
   const profili = [{ id: UID, email: 'visitatore@esempio.it', nome: 'Visitatore', ruolo: 'coltivatore', stato: 'attivo', creato_il: giorno(-60) + 'T08:00:00Z', privacy_accettata_il: giorno(-60) + 'T08:00:00Z' }];
-  return { DB: { profili, lotti, filari, colture, attivita, raccolti, ricorrenze, cassette, raccolti_foto, raccolti_storico, vendita, ordini, eventi: [{ id: 1, titolo: 'Mercatino delle sementi (esempio)', data: giorno(9), ora: '10:00', luogo: 'Pomezia', descrizione: 'Scambio di semi e piantine tra ortolani. È un evento di esempio.', link: null, locandina: null }], eventi_partecipanti: [], negozio_lotto: [{ lotto_id: 2, max_kg: 5, avvisi: true, avviso_canale: 'orto-esempio-della-prova' }] }, prossimoId: 1000 };
+  // La prova parte VUOTA: un solo lotto, non ancora configurato, senza altre persone e senza dati di esempio.
+  // Chi prova fa tutto da zero (configurazione, piano, raccolti…) e niente viene salvato.
+  const prova = [{ id: 2, nome: 'Lotto di prova', superficie_m2: 200, ordine: 1, descrizione: '80–90 m dal cancello lungo il muro', assegnato_a: UID,
+    configurato: false, irrigazione: null, telo: null, pacciamatura: null, passo_cm: null, vena: null }];
+  return { DB: { profili, lotti: prova, filari: [], colture: [], attivita: [], raccolti: [], ricorrenze: [], cassette: [], raccolti_foto: [], raccolti_storico: [], vendita: [], ordini: [],
+    eventi: [], eventi_partecipanti: [], richieste_lotto: [], negozio_lotto: [{ lotto_id: 2, max_kg: 5, avvisi: true, avviso_canale: 'orto-esempio-della-prova' }] }, prossimoId: 1000 };
 }
 
 let stato;
-try { stato = JSON.parse(sessionStorage.getItem('orto-demo-dati') || 'null'); } catch { stato = null; }
+try { stato = JSON.parse(sessionStorage.getItem('orto-demo-dati-2') || 'null'); } catch { stato = null; }
 if (!stato) stato = datiIniziali();
 const DB = stato.DB;
-const salva = () => { try { sessionStorage.setItem('orto-demo-dati', JSON.stringify(stato)); } catch { /* pazienza */ } };
+const salva = () => { try { sessionStorage.setItem('orto-demo-dati-2', JSON.stringify(stato)); } catch { /* pazienza */ } };
 const mieiLotti = () => DB.lotti.filter((l) => l.assegnato_a === UID).map((l) => l.id);
 
 class Domanda {
@@ -147,7 +152,7 @@ export function createClient() {
       getSession: async () => ({ data: { session: sessione } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signInWithPassword: async () => ({ data: { session: sessione }, error: null }),
-      signOut: async () => { sessionStorage.removeItem('orto-demo'); sessionStorage.removeItem('orto-demo-dati'); location.href = location.pathname; },
+      signOut: async () => { sessionStorage.removeItem('orto-demo'); sessionStorage.removeItem('orto-demo-dati-2'); location.href = location.pathname; },
       signUp: async () => ({ data: { session: sessione }, error: null }),
       updateUser: async () => ({ data: {}, error: null }),
       resetPasswordForEmail: async () => ({ data: {}, error: null }),

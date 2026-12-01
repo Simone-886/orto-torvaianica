@@ -131,7 +131,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '' } = {}) {
       ${sel}
     </header>
     ${nCoda ? `<div class="avviso-coda">📶 ${nCoda} registrazion${nCoda === 1 ? 'e' : 'i'} in attesa di rete <button class="link" id="btnCoda">Invia ora</button></div>` : ''}
-    ${db.demo ? `<div class="avviso-demo">👀 <strong>Prova da visitatore:</strong> è un orto di esempio, puoi toccare tutto e niente viene salvato.
+    ${db.demo ? `<div class="avviso-demo">👀 <strong>Prova da visitatore:</strong> l'orto è vuoto e lo costruisci tu da zero. Puoi provare tutto: niente viene salvato, e chiudendo la pagina si azzera.
       <span><a class="link" href="mailto:${esc(CONFIG.emailContatto)}?subject=${encodeURIComponent('Parere sul sito Orto Torvaianica')}">✉️ Dimmi cosa ne pensi</a> · <button class="link" id="esciDemo">Esci dalla prova</button></span></div>` : ''}
     ${S.offline ? '<div class="avviso-coda">📴 Senza rete: vedi i dati dell\'ultima apertura. Puoi registrare attività e raccolti, partono quando torna la connessione.</div>' : ''}
     <main>${corpo}</main>
@@ -2779,6 +2779,7 @@ const canaleDi = (lottoId) => { const im = S.dati && (S.dati.impNeg || []).find(
 // quando: Date nel futuro (al massimo 3 giorni) oppure null per subito. Nel messaggio non vanno mai nomi di persone.
 function mandaNotifica(canale, { titolo, testo, quando = null, dove = '#/' }) {
   if (!canale) return Promise.resolve(false);
+  if (db.demo) { toast('Nella prova le notifiche non partono davvero'); return Promise.resolve(false); }
   const p = new URLSearchParams({ title: titolo, tags: 'seedling', click: location.origin + location.pathname + dove });
   if (quando) p.set('delay', String(Math.floor(quando.getTime() / 1000)));
   return fetch(`https://ntfy.sh/${encodeURIComponent(canale)}?${p.toString()}`, { method: 'POST', body: testo, mode: 'no-cors' }).then(() => true).catch(() => false);
