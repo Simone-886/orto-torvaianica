@@ -687,3 +687,5 @@ body.con-etichetta::after { content: ""; position: fixed; left: 0; right: 0; bot
 .m-etichetta.piccola { font-size: 1.25px; fill: #b3261e; }
 .q-pic { font-size: 1.15px; fill: #5b4a36; }
 .q-pozzo { fill: #2f7fb8; stroke: #fff; stroke-width: .2; }
+.q-pal.zero { fill: #7a120c; stroke: #ffd24d; stroke-width: .35; }
+.q-misura { stroke: #1d5f8f; stroke-width: .25; }

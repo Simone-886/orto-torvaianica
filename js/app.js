@@ -3359,59 +3359,65 @@ function viewProfilo() {
 // ---------------------------------------------------------------------
 // AMMINISTRAZIONE
 // ---------------------------------------------------------------------
-// ---------- Quote per i paletti (solo amministratore): dove piantare ogni paletto, misurando dal muro e dal cancello ----------
+// ---------- Quote per i paletti (solo amministratore) ----------
+// Il punto 0 è il paletto 1: l'angolo in fondo del primo lotto, a 5 m dal muro. Da lì si misura verso la rete e verso il cancello.
 function quoteTerreno(lotti) {
   const L = 93; const W = 31; const A = [5, 15, 25]; // distanze dal muro: inizio lotti, divisorio invernale/estiva, fine lotti
   const pos = (l) => { const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(l.descrizione || ''); return m ? [Number(m[1]), Number(m[2])] : null; };
-  const dis = lotti.filter(pos).map((l) => ({ l, da: pos(l)[0], a: pos(l)[1] })).sort((x, y) => x.da - y.da);
+  const dis = lotti.filter(pos).map((l) => ({ l, da: pos(l)[0], a: pos(l)[1] })).sort((x, y) => y.a - x.a);
   if (!dis.length) return '<div class="card vuoto">Nei lotti non trovo le posizioni (per esempio "70–80 m" nella descrizione): senza quelle non posso calcolare le quote.</div>';
-  const linee = [...new Set(dis.flatMap((x) => [x.da, x.a]))].sort((x, y) => x - y); // distanze dal cancello dove serve una fila di paletti
+  const cima = Math.max(...dis.map((x) => x.a)); // la linea del punto 0, in metri dal cancello
+  const n1 = (x) => kg(Math.round(x * 100) / 100);
+  const giu = (m) => Math.round((cima - m) * 100) / 100; // distanza dal punto 0 verso il cancello
+  const linee = [...new Set(dis.flatMap((x) => [x.da, x.a]))].sort((x, y) => y - x); // dal fondo verso il cancello
   const paletti = []; linee.forEach((m) => A.forEach((a) => paletti.push({ n: paletti.length + 1, a, m,
     di: dis.filter((x) => x.da === m || x.a === m).map((x) => x.l.nome).join(' e '), tipo: a === 15 ? 'divisorio tra le due metà' : a === 5 ? 'angolo lato muro' : 'angolo lato rete' })));
-  const Y = (m) => L - m; const n1 = (x) => kg(Math.round(x * 100) / 100);
-  // spago: le tre linee lunghe (solo dove ci sono lotti) più una traversa da 20 m a ogni confine
+  const Y = (m) => L - m; const basso = Math.min(...dis.map((x) => x.da));
   const coperto = dis.reduce((t, x) => t + (x.a - x.da), 0); const spago = Math.ceil(coperto * 3 + linee.length * 20);
-  const svg = `<svg viewBox="-10 -9 56 116" class="quote-svg" role="img" aria-label="Pianta quotata del terreno con i paletti">
+  const svg = `<svg viewBox="-10 -9 58 116" class="quote-svg" role="img" aria-label="Pianta quotata del terreno con i paletti">
     <rect x="0" y="0" width="${W}" height="${L}" class="q-terreno"/>
     <line x1="0" y1="0" x2="0" y2="${L}" class="q-muro"/><text transform="translate(-1.6 ${L / 2}) rotate(-90)" class="q-t">MURO</text>
-    <text transform="translate(${W + 1.8} ${L / 2}) rotate(90)" class="q-t">RETE</text>
-    <text x="${W / 2}" y="${L + 3.2}" class="q-t">CANCELLO e parcheggio (0 m): si misura da qui</text><text x="${W / 2}" y="-5.6" class="q-t">fondo del terreno (${L} m)</text>
+    <text transform="translate(${W + 1.8} ${L / 2 + 14}) rotate(90)" class="q-t">RETE</text>
+    <text x="${W / 2}" y="${L + 3.2}" class="q-t">CANCELLO e parcheggio</text><text x="${W / 2}" y="-6.6" class="q-t">fondo del terreno</text>
     <rect x="9" y="${Y(13)}" width="15" height="11" class="q-park"/><text x="16.5" y="${Y(7.5) + 0.6}" class="q-t">P · parcheggio</text>
     <rect x="0.9" y="${Y(21)}" width="6.2" height="8" class="q-park"/><text x="4" y="${Y(17) + 0.5}" class="q-pic">casetta</text>
     <circle cx="8.6" cy="${Y(14.5)}" r="1" class="q-pozzo"/><text x="11.6" y="${Y(14.5) + 0.5}" class="q-pic">pozzo</text>
     <rect x="1.2" y="${Y(25)}" width="4.8" height="2.6" class="q-park"/><text x="9.2" y="${Y(23.7) + 0.5}" class="q-pic">compost</text>
-    <line x1="0" y1="${Y(LIMITE_GIU)}" x2="${W + 5}" y2="${Y(LIMITE_GIU)}" class="q-limite"/><text x="${W + 5.4}" y="${Y(LIMITE_GIU) + 0.6}" class="q-q sx rosso">${LIMITE_GIU} m</text>
+    <line x1="0" y1="${Y(LIMITE_GIU)}" x2="${W + 5}" y2="${Y(LIMITE_GIU)}" class="q-limite"/><text x="${W + 5.4}" y="${Y(LIMITE_GIU) + 0.6}" class="q-q sx rosso">${n1(giu(LIMITE_GIU))} m</text>
     <text x="16" y="${Y(LIMITE_GIU) - 0.9}" class="q-lim">limite dei lotti: sotto non se ne creano</text>
-    <line x1="0" y1="${Y(90)}" x2="5" y2="${Y(90)}" class="q-limite"/>
     ${dis.map((x) => `<rect x="5" y="${Y(x.a)}" width="10" height="${x.a - x.da}" class="q-inv"/><rect x="15" y="${Y(x.a)}" width="10" height="${x.a - x.da}" class="q-est"/>
       <text x="15" y="${Y((x.da + x.a) / 2) + 0.6}" class="q-nome">${esc(x.l.nome)} · 20 × ${n1(x.a - x.da)} m</text>`).join('')}
-    ${A.map((a) => `<line x1="${a}" y1="-3" x2="${a}" y2="${Y(linee[0]) + 1}" class="q-guida"/><text x="${a}" y="-3.6" class="q-q">${a} m</text>`).join('')}
-    <text x="15" y="-1.6" class="q-qs">↔ distanza dal muro</text>
-    ${linee.map((m) => `<line x1="5" y1="${Y(m)}" x2="${W + 5}" y2="${Y(m)}" class="q-guida"/><text x="${W + 5.4}" y="${Y(m) + 0.6}" class="q-q sx">${m} m</text>`).join('')}
-    <text transform="translate(${W + 9.6} ${Y((linee[0] + linee[linee.length - 1]) / 2)}) rotate(90)" class="q-qs">↕ distanza dal cancello</text>
-    ${paletti.map((p) => `<circle cx="${p.a}" cy="${Y(p.m)}" r="0.95" class="q-pal"/><text x="${p.a}" y="${Y(p.m) + 0.5}" class="q-num">${p.n}</text>`).join('')}
+    ${A.map((a) => `<line x1="${a}" y1="${Y(cima) - 3}" x2="${a}" y2="${Y(basso) + 1}" class="q-guida"/><text x="${a}" y="${Y(cima) - 3.6}" class="q-q">${a - 5} m</text>`).join('')}
+    <text x="15" y="${Y(cima) - 1.5}" class="q-qs">↔ dal paletto 1 verso la rete</text>
+    <line x1="0" y1="${Y(cima) + 0}" x2="5" y2="${Y(cima)}" class="q-misura"/><text x="2.5" y="${Y(cima) - 0.7}" class="q-qs">5 m</text>
+    ${linee.map((m) => `<line x1="5" y1="${Y(m)}" x2="${W + 5}" y2="${Y(m)}" class="q-guida"/><text x="${W + 5.4}" y="${Y(m) + 0.6}" class="q-q sx">${n1(giu(m))} m</text>`).join('')}
+    <text transform="translate(${W + 11} ${Y((cima + basso) / 2)}) rotate(90)" class="q-qs">↕ dal paletto 1 verso il cancello</text>
+    ${paletti.map((p) => `<circle cx="${p.a}" cy="${Y(p.m)}" r="${p.n === 1 ? 1.25 : 0.95}" class="q-pal ${p.n === 1 ? 'zero' : ''}"/><text x="${p.a}" y="${Y(p.m) + 0.5}" class="q-num">${p.n}</text>`).join('')}
   </svg>`;
   return `
     <div class="card"><h2>📐 Quote per i paletti</h2>
-      <p class="muted piccolo">Solo tu vedi questa pagina. Ogni paletto ha due misure: la distanza <strong>dal muro</strong> e la distanza <strong>dal cancello</strong>. Il disegno è visto dal parcheggio: muro a sinistra, cancello in basso.</p>
-      <p class="consiglio">Le misure vengono dai dati che ci sono nel sito (terreno ${W} × ${L} m, lotti da 5 a 25 m dal muro, posizioni scritte in ogni lotto). <strong>Prima di piantare i paletti controllale con la rotella metrica</strong>: se una non torna, dimmelo e correggo il sito.</p>
+      <p class="muted piccolo">Solo tu vedi questa pagina. Il disegno è visto dal parcheggio: muro a sinistra, cancello in basso.</p>
+      <div class="consiglio"><strong>Il punto 0 è il paletto 1</strong> (quello più grosso nel disegno): l'angolo in fondo del primo lotto, <strong>a 5 m dal muro</strong>. Tutte le misure partono da lì: verso la rete (0, 10 e 20 m) e verso il cancello.</div>
+      <p class="piccolo">⚠️ Quanto dista il paletto 1 dalla recinzione di fondo il sito non lo sa: nei dati c'è un terreno lungo ${L} m, che darebbe circa ${n1(L - cima)} m, ma è una misura da prendere sul posto. Piantato quel paletto, tutto il resto si misura da lui.</p>
       ${svg}
       <button class="btn secondario grande" id="qStampa">🖨️ Stampa questa pagina</button></div>
     <div class="card"><h2>Elenco dei paletti (${paletti.length})</h2>
-      <div class="scorri"><table class="tab-storico tab-quote"><thead><tr><th>N.</th><th>Dal muro</th><th>Dal cancello</th><th>Cosa segna</th></tr></thead>
-        <tbody>${paletti.map((p) => `<tr><td><strong>${p.n}</strong></td><td>${p.a} m</td><td>${p.m} m</td><td>${esc(p.tipo)}${p.di ? ' · ' + esc(p.di) : ''}</td></tr>`).join('')}</tbody></table></div></div>
+      <p class="muted piccolo">Misure dal paletto 1. Quando nasce un lotto nuovo i suoi paletti si aggiungono in fondo all'elenco: i numeri di quelli già piantati non cambiano.</p>
+      <div class="scorri"><table class="tab-storico tab-quote"><thead><tr><th>N.</th><th>Verso la rete</th><th>Verso il cancello</th><th>Cosa segna</th></tr></thead>
+        <tbody>${paletti.map((p) => `<tr><td><strong>${p.n}</strong></td><td>${p.a - 5} m</td><td>${n1(giu(p.m))} m</td><td>${p.n === 1 ? '<strong>punto 0</strong> · ' : ''}${esc(p.tipo)}${p.di ? ' · ' + esc(p.di) : ''}</td></tr>`).join('')}</tbody></table></div></div>
     <div class="card"><h2>Lotto per lotto</h2>
       ${dis.map((x) => { const h = x.a - x.da; const fil = S.dati.filari.filter((f) => f.lotto_id === x.l.id && f.meta === 'invernale').length;
-        return `<div class="sc-voce"><strong>${esc(x.l.nome)}</strong> · ${20 * h} m² · da ${x.da} a ${x.a} m dal cancello
-          <div class="piccolo">Lati: 20 m (dal muro alla rete) × ${n1(h)} m. Ogni metà: 10 × ${n1(h)} m.</div>
+        return `<div class="sc-voce"><strong>${esc(x.l.nome)}</strong> · ${n1(20 * h)} m² · da ${n1(giu(x.a))} a ${n1(giu(x.da))} m dal paletto 1
+          <div class="piccolo">Lati: 20 m (dal lato muro al lato rete) × ${n1(h)} m. Ogni metà: 10 × ${n1(h)} m.</div>
           <div class="piccolo">Controllo della squadra: la diagonale del lotto intero deve misurare <strong>${n1(Math.hypot(20, h))} m</strong>, quella di una metà <strong>${n1(Math.hypot(10, h))} m</strong>.</div>
           ${fil ? `<div class="piccolo muted">Filari: ${fil} per metà, uno ogni ${n1(10 / fil)} m; il primo a ${n1(5 / fil)} m dal bordo della metà.</div>` : ''}</div>`; }).join('')}</div>
     <div class="card"><h2>Cosa serve e come si fa</h2>
       <ul class="passi-lista"><li><strong>${paletti.length} paletti</strong> e circa <strong>${spago} m di spago</strong> per tirare tutte le linee.</li>
-        <li><strong>Limiti:</strong> i lotti stanno tra ${LIMITE_GIU} m e 90 m dal cancello, e tra 5 m e 25 m dal muro. Sotto i ${LIMITE_GIU} m ci sono compost, casetta, pozzo e parcheggio: lì il sito non crea lotti. Spazio ancora libero: da ${LIMITE_GIU} a ${Math.min(...dis.map((x) => x.da))} m dal cancello.</li>
-        <li>Tira prima una linea dritta lungo il muro e segna su quella le distanze dal cancello: ${linee.map((m) => m + ' m').join(', ')}.</li>
-        <li>Da ogni segno misura verso la rete, a squadra con il muro: a 5 m, 15 m e 25 m pianti i tre paletti di quella fila.</li>
-        <li>Per fare la squadra senza attrezzi usa la regola 3-4-5: 3 m lungo il muro, 4 m verso la rete, e la diagonale tra i due punti deve fare 5 m.</li>
+        <li><strong>Limiti:</strong> i lotti arrivano al massimo a ${n1(giu(LIMITE_GIU))} m dal paletto 1 verso il cancello: più giù ci sono compost, casetta, pozzo e parcheggio, e lì il sito non crea lotti. Spazio ancora libero: da ${n1(giu(basso))} a ${n1(giu(LIMITE_GIU))} m.</li>
+        <li>Pianta per primo il paletto 1, a 5 m dal muro. Da lì tira uno spago parallelo al muro, verso il cancello: è la linea del lato muro dei lotti.</li>
+        <li>Su quello spago segna le distanze: ${linee.map((m) => n1(giu(m)) + ' m').join(', ')}.</li>
+        <li>Da ogni segno misura verso la rete, a squadra: a 10 m e a 20 m pianti gli altri due paletti di quella fila.</li>
+        <li>Per fare la squadra senza attrezzi usa la regola 3-4-5: 3 m lungo lo spago, 4 m verso la rete, e la diagonale tra i due punti deve fare 5 m.</li>
         <li>Alla fine controlla le diagonali di ogni lotto con i numeri scritti qui sopra: se tornano, il lotto è in squadra.</li></ul></div>`;
 }
 
@@ -3472,10 +3478,11 @@ async function viewAdmin(q) {
     const rich = ((await db.richiesteLotto().catch(() => null)) || []).filter((r) => r.stato === 'in_attesa');
     const posti = {}; for (const r of rich) posti[r.id] = await db.postoLibero(r.metri).catch(() => null);
     const nomeDi = (id) => { const p = persone.find((x) => x.id === id); return p ? (p.nome || p.email) : 'Qualcuno'; };
+    const cimaL = Math.max(90, ...S.lotti.map((l) => { const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(l.descrizione || ''); return m ? Number(m[2]) : 0; }));
     corpo = `${rich.length ? `<div class="etichetta">🌱 Richieste di lotto (${rich.length})</div>${rich.map((r) => { const po = posti[r.id];
         return `<div class="card evidenza"><div class="riga-tit"><strong>${esc(nomeDi(r.utente_id))}</strong><span class="pill gialla">${r.metri} m²</span></div>
           <div class="muted piccolo">chiesto il ${fData(r.creato_il.slice(0, 10))}${r.nota ? ' · "' + esc(r.nota) + '"' : ''}</div>
-          ${po ? `<p class="piccolo">📐 Posto proposto: <strong>da ${kg(Number(po.da))} a ${kg(Number(po.a))} m dal cancello</strong>, largo 20 m (da 5 a 25 m dal muro). Paletti: a ${kg(Number(po.da))} m e a ${kg(Number(po.a))} m dal cancello, ognuno a 5, 15 e 25 m dal muro.</p>`
+          ${po ? `<p class="piccolo">📐 Posto proposto: <strong>da ${kg(cimaL - Number(po.a))} a ${kg(cimaL - Number(po.da))} m dal paletto 1</strong>, verso il cancello, largo 20 m. Paletti nuovi: sulla fila a ${kg(cimaL - Number(po.da))} m, a 0, 10 e 20 m verso la rete. Dopo l'approvazione li trovi numerati nella scheda Quote.</p>`
             : '<p class="piccolo">⚠️ Non c\'è abbastanza spazio libero per questa misura.</p>'}
           <div class="riga-btn">${po ? `<button class="btn piccolo-btn" data-approva="${r.id}">✓ Approva e crea il lotto</button>` : ''}<button class="btn pericolo piccolo-btn" data-rifiuta="${r.id}">Rifiuta</button></div></div>`; }).join('')}` : ''}
       `+`${gestibile ? '' : '<div class="card evidenza">Per autorizzare e bloccare le persone va eseguito una volta l\'aggiornamento del database (file <code>aggiornamento-autorizzazioni.sql</code>).</div>'}
