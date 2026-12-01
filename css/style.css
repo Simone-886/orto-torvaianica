@@ -679,3 +679,9 @@ body.con-etichetta::after { content: ""; position: fixed; left: 0; right: 0; bot
   .nav, nav, .barra button, .schede, .avviso-demo, #qStampa, .striscia-etichetta { display: none !important; }
   body { background: #fff; } .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
 }
+.q-park { fill: #d8d3c8; stroke: #9a9488; stroke-width: .2; stroke-dasharray: .8 .5; }
+.q-limite { stroke: #b3261e; stroke-width: .3; stroke-dasharray: 1.2 .7; }
+.q-lim { font-size: 1.3px; fill: #b3261e; font-weight: 700; }
+.q-q.rosso { fill: #b3261e; }
+.m-limite { stroke: #b3261e; stroke-width: .25; stroke-dasharray: 1 .7; }
+.m-etichetta.piccola { font-size: 1.25px; fill: #b3261e; }

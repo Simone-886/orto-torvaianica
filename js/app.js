@@ -530,8 +530,9 @@ function mappaTerreno(lotti, { stato = () => 'preso', attributi = () => '', sopr
     <rect x="0" y="0" width="${W}" height="${L}" rx="1.2" fill="url(#m-terra)" class="m-terreno"/>
     <rect x="25.6" y="0.6" width="4.8" height="${L - 1.2}" rx="1" fill="url(#m-ghiaia)"/>
     <text transform="translate(28.7 ${Y(36)}) rotate(-90)" class="m-etichetta">vialetto carrabile</text>
-    <rect x="5" y="${Y(49)}" width="20" height="33" rx="1" class="m-futuri"/>
-    <text x="15" y="${Y(34)}" class="m-etichetta">spazio per i lotti futuri</text>
+    ${(() => { const giu = Math.min(...dis.map((l) => pos(l)[0])); return giu > 16 ? `<rect x="5" y="${Y(giu - 1)}" width="20" height="${giu - 1 - 16}" rx="1" class="m-futuri"/>
+    <text x="15" y="${Y((giu + 16) / 2)}" class="m-etichetta">spazio per i lotti futuri</text>` : ''; })()}
+    <line x1="5" y1="${Y(16)}" x2="25" y2="${Y(16)}" class="m-limite"><title>Limite del parcheggio: 16 m dal cancello</title></line>
     <rect x="9" y="${Y(13)}" width="15" height="11" rx="1" class="m-parcheggio"/>
     <text x="16.5" y="${Y(8.2)}" class="m-P">P</text><text x="16.5" y="${Y(4.6)}" class="m-etichetta">ingresso e parcheggio</text>
     <line x1="0" y1="0" x2="0" y2="${L}" class="m-muro"/><line x1="0" y1="0" x2="0" y2="${L}" class="m-muro2"/>
@@ -3365,6 +3366,10 @@ function quoteTerreno(lotti) {
     <line x1="0" y1="0" x2="0" y2="${L}" class="q-muro"/><text transform="translate(-1.6 ${L / 2}) rotate(-90)" class="q-t">MURO</text>
     <text transform="translate(${W + 1.8} ${L / 2}) rotate(90)" class="q-t">RETE</text>
     <text x="${W / 2}" y="${L + 3.2}" class="q-t">CANCELLO e parcheggio (0 m): si misura da qui</text><text x="${W / 2}" y="-5.6" class="q-t">fondo del terreno (${L} m)</text>
+    <rect x="9" y="${Y(13)}" width="15" height="11" class="q-park"/><text x="16.5" y="${Y(7.5) + 0.6}" class="q-t">P · parcheggio</text>
+    <line x1="0" y1="${Y(16)}" x2="${W + 5}" y2="${Y(16)}" class="q-limite"/><text x="${W + 5.4}" y="${Y(16) + 0.6}" class="q-q sx rosso">16 m</text>
+    <text x="15" y="${Y(16) - 0.9}" class="q-lim">limite del parcheggio: sotto non si creano lotti</text>
+    <line x1="0" y1="${Y(90)}" x2="5" y2="${Y(90)}" class="q-limite"/>
     ${dis.map((x) => `<rect x="5" y="${Y(x.a)}" width="10" height="${x.a - x.da}" class="q-inv"/><rect x="15" y="${Y(x.a)}" width="10" height="${x.a - x.da}" class="q-est"/>
       <text x="15" y="${Y((x.da + x.a) / 2) + 0.6}" class="q-nome">${esc(x.l.nome)} · 20 × ${n1(x.a - x.da)} m</text>`).join('')}
     ${A.map((a) => `<line x1="${a}" y1="-3" x2="${a}" y2="${Y(linee[0]) + 1}" class="q-guida"/><text x="${a}" y="-3.6" class="q-q">${a} m</text>`).join('')}
@@ -3390,6 +3395,7 @@ function quoteTerreno(lotti) {
           ${fil ? `<div class="piccolo muted">Filari: ${fil} per metà, uno ogni ${n1(10 / fil)} m; il primo a ${n1(5 / fil)} m dal bordo della metà.</div>` : ''}</div>`; }).join('')}</div>
     <div class="card"><h2>Cosa serve e come si fa</h2>
       <ul class="passi-lista"><li><strong>${paletti.length} paletti</strong> e circa <strong>${spago} m di spago</strong> per tirare tutte le linee.</li>
+        <li><strong>Limiti:</strong> i lotti stanno tra 16 m e 90 m dal cancello, e tra 5 m e 25 m dal muro. Sotto i 16 m c'è il parcheggio: lì il sito non crea lotti. Spazio ancora libero: da 16 a ${Math.min(...dis.map((x) => x.da))} m dal cancello.</li>
         <li>Tira prima una linea dritta lungo il muro e segna su quella le distanze dal cancello: ${linee.map((m) => m + ' m').join(', ')}.</li>
         <li>Da ogni segno misura verso la rete, a squadra con il muro: a 5 m, 15 m e 25 m pianti i tre paletti di quella fila.</li>
         <li>Per fare la squadra senza attrezzi usa la regola 3-4-5: 3 m lungo il muro, 4 m verso la rete, e la diagonale tra i due punti deve fare 5 m.</li>
