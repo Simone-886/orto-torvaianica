@@ -1,0 +1,221 @@
+// Accesso ai dati (Supabase) + coda per quando in campo non c'è rete
+import { CONFIG } from './config.js';
+
+// Modalità visitatore: indirizzo con ?demo=1 → orto finto, nessun collegamento al database vero.
+if (new URLSearchParams(location.search).has('demo')) { try { sessionStorage.setItem('orto-demo', '1'); } catch { /* pazienza */ } }
+export const demo = (() => { try { return sessionStorage.getItem('orto-demo') === '1'; } catch { return false; } })();
+const { createClient } = await import(demo ? './demo.js' : 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+
+export const configurato = demo || (!CONFIG.supabaseUrl.includes('INCOLLA') && !CONFIG.supabaseKey.includes('INCOLLA'));
+export const sb = configurato ? createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey) : null;
+
+function ok({ data, error }) {
+  if (error) throw traduciErrore(error);
+  return data;
+}
+
+export function traduciErrore(e) {
+  if (e && e.rete) return e; // già tradotto
+  const m = (e && (e.message || e.error_description)) || String(e);
+  const mappa = [
+    [/Invalid login credentials/i, 'Email o password non corrette.'],
+    [/User already registered/i, 'Questa email è già registrata: usa "Accedi".'],
+    [/Password should be at least/i, 'La password deve avere almeno 6 caratteri.'],
+    [/Email not confirmed/i, 'Email non ancora confermata: controlla la posta.'],
+    [/email rate limit|over_email_send_rate_limit/i, 'Troppe email inviate: riprova tra un\'ora.'],
+    [/Email address not authorized|email_address_not_authorized/i, 'Il sito non può ancora inviare email a questo indirizzo (vedi guida: posta SMTP).'],
+    [/Could not find the function|imposta_stato_utente|libera_lotto.*does not exist/i, 'Manca l\'aggiornamento del database per le autorizzazioni: va eseguito una volta su Supabase.'],
+    [/relation .*(cassette|raccolti_foto).* does not exist|Could not find the table .*(cassette|raccolti_foto)/i, 'Manca l\'aggiornamento del database per cassette e foto: va eseguito una volta su Supabase.'],
+    [/row-level security/i, 'Non hai il permesso di modificare questo lotto.'],
+    [/Failed to fetch|NetworkError|Load failed/i, 'Nessuna connessione.'],
+  ];
+  for (const [re, testo] of mappa) if (re.test(m)) { const err = new Error(testo); err.rete = /connessione/.test(testo); return err; }
+  return new Error(m);
+}
+
+// ---- Accesso --------------------------------------------------------
+export const auth = {
+  sessione: async () => (await sb.auth.getSession()).data.session,
+  accedi: async (email, password) => ok(await sb.auth.signInWithPassword({ email, password })),
+  registrati: async (email, password, nome) => ok(await sb.auth.signUp({
+    email, password, options: { data: { nome, privacy: 'si' }, emailRedirectTo: location.origin + location.pathname },
+  })),
+  recupera: async (email) => ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })),
+  nuovaPassword: async (password) => ok(await sb.auth.updateUser({ password })),
+  esci: async () => { await sb.auth.signOut(); },
+};
+
+// ---- Letture ----------------------------------------------------------
+export async function mioProfilo(uid) {
+  return ok(await sb.from('profili').select('*').eq('id', uid).maybeSingle());
+}
+export async function aggiornaNome(uid, nome) {
+  return ok(await sb.from('profili').update({ nome }).eq('id', uid));
+}
+export async function profili() {
+  return ok(await sb.from('profili').select('*').order('creato_il'));
+}
+export async function lotti() {
+  return ok(await sb.from('lotti').select('*, assegnatario:profili(id, nome, email)').order('ordine').order('id'));
+}
+export async function filari(lottoIds) {
+  if (!lottoIds.length) return [];
+  return ok(await sb.from('filari').select('*').in('lotto_id', lottoIds).order('ordine').order('id'));
+}
+export async function colture(lottoIds, { soloAttive = false } = {}) {
+  if (!lottoIds.length) return [];
+  let q = sb.from('colture').select('*').in('lotto_id', lottoIds).order('data_impianto', { ascending: false });
+  if (soloAttive) q = q.eq('stato', 'attiva');
+  return ok(await q);
+}
+export async function attivita(lottoIds, { daData } = {}) {
+  if (!lottoIds.length) return [];
+  let q = sb.from('attivita').select('*').in('lotto_id', lottoIds).order('data', { ascending: false }).order('id', { ascending: false }).limit(2000);
+  if (daData) q = q.gte('data', daData);
+  return ok(await q);
+}
+export async function raccolti(lottoIds, { daData } = {}) {
+  if (!lottoIds.length) return [];
+  let q = sb.from('raccolti').select('*').in('lotto_id', lottoIds).order('data', { ascending: false }).limit(5000);
+  if (daData) q = q.gte('data', daData);
+  return ok(await q);
+}
+
+export async function ricorrenze(lottoIds) {
+  if (!lottoIds.length) return [];
+  const { data, error } = await sb.from('ricorrenze').select('*').in('lotto_id', lottoIds).order('id');
+  if (error) { if (/ricorrenze|schema cache|does not exist/i.test(error.message || '')) return []; throw traduciErrore(error); }
+  return data;
+}
+
+// Cassette e foto della bilancia: se il database non è ancora aggiornato, semplicemente non ce ne sono
+const manca = (e) => /cassette|raccolti_foto|schema cache|does not exist/i.test((e && e.message) || '');
+export async function cassette(lottoIds) {
+  if (!lottoIds.length) return [];
+  const { data, error } = await sb.from('cassette').select('*').in('lotto_id', lottoIds).order('data', { ascending: false }).limit(500);
+  if (error) { if (manca(error)) return null; throw traduciErrore(error); }
+  return data;
+}
+// Storico dei raccolti (tutti gli anni): null se il database non è ancora aggiornato
+export async function storico(lottoIds) {
+  if (!lottoIds.length) return [];
+  const { data, error } = await sb.from('raccolti_storico').select('*').in('lotto_id', lottoIds).order('data', { ascending: false }).limit(20000);
+  if (error) { if (/raccolti_storico|schema cache|does not exist/i.test(error.message || '')) return null; throw traduciErrore(error); }
+  return data;
+}
+// ---- Eventi ----
+const mancaEventi = (e) => /eventi|schema cache|does not exist/i.test((e && e.message) || '');
+export async function eventi() {   // senza la locandina, che è pesante: si scarica solo quando serve
+  const { data, error } = await sb.from('eventi').select('id,titolo,data,ora,luogo,descrizione,link,creato_il').order('data', { ascending: true }).limit(300);
+  if (error) { if (mancaEventi(error)) return null; throw traduciErrore(error); }
+  return data;
+}
+export async function locandina(id) { const r = ok(await sb.from('eventi').select('locandina').eq('id', id).maybeSingle()); return r ? r.locandina : null; }
+export async function creaEvento(riga) { return ok(await sb.from('eventi').insert(riga).select('id,titolo,data,ora,luogo,descrizione,link,creato_il').single()); }
+export async function partecipanti() {
+  const { data, error } = await sb.from('eventi_partecipanti').select('evento_id,utente_id').limit(5000);
+  if (error) { if (mancaEventi(error)) return null; throw traduciErrore(error); }
+  return data;
+}
+export async function partecipa(eventoId) { return ok(await sb.from('eventi_partecipanti').insert({ evento_id: eventoId }).select('evento_id').single()); }
+export async function lasciaEvento(eventoId, utenteId) { return ok(await sb.from('eventi_partecipanti').delete().eq('evento_id', eventoId).eq('utente_id', utenteId)); }
+
+// ---- Negozio: prodotti in vendita e prenotazioni ----
+const mancaNegozio = (e) => /vendita|ordini|negozio|ordina|schema cache|does not exist/i.test((e && e.message) || '');
+export async function negozio() { return ok(await sb.rpc('negozio')) || []; }             // lo vede chiunque, anche senza accesso
+export async function ordina(cliente, telefono, note, voci) {
+  return ok(await sb.rpc('ordina', { p_cliente: cliente, p_telefono: telefono, p_note: note, p_voci: voci }));
+}
+export async function vendita(lottoIds) {
+  if (!lottoIds.length) return [];
+  const { data, error } = await sb.from('vendita').select('*').in('lotto_id', lottoIds).order('nome', { ascending: true }).limit(1000);
+  if (error) { if (mancaNegozio(error)) return null; throw traduciErrore(error); }
+  return data;
+}
+export async function impostazioniNegozio(lottoIds) {
+  if (!lottoIds.length) return [];
+  const { data, error } = await sb.from('negozio_lotto').select('*').in('lotto_id', lottoIds);
+  if (error) { if (/negozio_lotto|schema cache|does not exist/i.test(error.message || '')) return null; throw traduciErrore(error); }
+  return data;
+}
+export async function salvaImpostazioniNegozio(lottoId, campi) {
+  return ok(await sb.from('negozio_lotto').update(campi).eq('lotto_id', lottoId).select().single());
+}
+export async function ordini(lottoIds) {
+  if (!lottoIds.length) return [];
+  const { data, error } = await sb.from('ordini').select('*').in('lotto_id', lottoIds).order('creato_il', { ascending: false }).limit(500);
+  if (error) { if (mancaNegozio(error)) return null; throw traduciErrore(error); }
+  return data;
+}
+export async function raccoltiConFoto(lottoIds) {
+  if (!lottoIds.length) return [];
+  const { data, error } = await sb.from('raccolti_foto').select('raccolto_id').in('lotto_id', lottoIds).limit(5000);
+  if (error) { if (manca(error)) return null; throw traduciErrore(error); }
+  return data.map((x) => x.raccolto_id);
+}
+export async function fotoRaccolto(id) {
+  const r = ok(await sb.from('raccolti_foto').select('foto').eq('raccolto_id', id).maybeSingle());
+  return r ? r.foto : null;
+}
+export async function salvaFotoRaccolto(raccoltoId, lottoId, foto) {
+  return ok(await sb.from('raccolti_foto').insert({ raccolto_id: raccoltoId, lotto_id: lottoId, foto }).select('raccolto_id').single());
+}
+
+// ---- Scritture ----------------------------------------------------------
+export async function inserisci(tabella, riga) {
+  return ok(await sb.from(tabella).insert(riga).select().single());
+}
+export async function aggiorna(tabella, id, campi) {
+  return ok(await sb.from(tabella).update(campi).eq('id', id).select().single());
+}
+export async function elimina(tabella, id) {
+  return ok(await sb.from(tabella).delete().eq('id', id));
+}
+
+// ---- Coda offline (solo attività e raccolti, le cose che si segnano in campo) ----
+const CODA = 'orto-coda-v1';
+export function coda() { try { return JSON.parse(localStorage.getItem(CODA) || '[]'); } catch { return []; } }
+function salvaCoda(c) { localStorage.setItem(CODA, JSON.stringify(c)); }
+
+// Prova a salvare; se manca la rete mette in coda e restituisce { inCoda: true }
+export async function inserisciOCoda(tabella, riga) {
+  if (!navigator.onLine) { salvaCoda([...coda(), { tabella, riga, t: Date.now() }]); return { inCoda: true }; }
+  try {
+    return await inserisci(tabella, riga);
+  } catch (e) {
+    if (e.rete) { salvaCoda([...coda(), { tabella, riga, t: Date.now() }]); return { inCoda: true }; }
+    throw e;
+  }
+}
+
+export async function svuotaCoda() {
+  const c = coda();
+  if (!c.length || !navigator.onLine || !sb) return 0;
+  const restano = []; let inviati = 0;
+  for (const el of c) {
+    try { await inserisci(el.tabella, el.riga); inviati++; } catch (e) { if (e.rete) restano.push(el); /* altri errori: scartata */ }
+  }
+  salvaCoda(restano);
+  return inviati;
+}
+
+// ---- Scelta e configurazione del lotto ----
+export async function lottiLiberi() { return ok(await sb.rpc('lotti_liberi')) || []; }
+export async function mappaLotti() { return ok(await sb.rpc('mappa_lotti')) || []; }
+export async function lasciaLotto(id) { return ok(await sb.rpc('lascia_lotto', { p_lotto: id })); }
+export async function scegliLotto(id) { return ok(await sb.rpc('scegli_lotto', { p_lotto: id })); }
+export async function configuraLotto(id, c) {
+  const base = { p_lotto: id, p_irrigazione: c.irrigazione, p_telo: c.telo, p_pacciamatura: c.pacciamatura, p_passo_cm: c.passo_cm };
+  if (c.vena) {   // se il database non conosce ancora la vena, salvo il resto come prima
+    const r = await sb.rpc('configura_lotto', { ...base, p_vena: c.vena });
+    if (!r.error) return r.data;
+    if (!/Could not find the function|p_vena|schema cache/i.test(r.error.message || '')) throw traduciErrore(r.error);
+  }
+  return ok(await sb.rpc('configura_lotto', base));
+}
+// ---- Amministratore: autorizzazioni e associazione dei lotti ----
+export async function impostaStato(utente, stato) { return ok(await sb.rpc('imposta_stato_utente', { p_utente: utente, p_stato: stato })); }
+export async function liberaLotto(id, svuota) { return ok(await sb.rpc('libera_lotto', { p_lotto: id, p_svuota: !!svuota })); }
+export async function inserisciMolti(tabella, righe) {
+  return ok(await sb.from(tabella).insert(righe).select());
+}

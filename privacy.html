@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Informativa privacy · Orto Torvaianica</title>
+  <meta name="theme-color" content="#2f6b3a">
+  <link rel="stylesheet" href="css/style.css">
+  <style>body { padding-bottom: 30px; } main { padding-top: 16px; } h2 { margin-top: 18px; }</style>
+</head>
+<body>
+<header class="barra"><a class="icona-btn" href="./" aria-label="Torna al sito" style="text-decoration:none;color:#fff">←</a><h1>Informativa privacy</h1></header>
+<main>
+<div class="card">
+  <p><strong>Orto Torvaianica</strong> è un sito privato per i coltivatori dei lotti del terreno di Torvaianica (Pomezia). Questa informativa spiega quali dati raccoglie e perché (art. 13 del Regolamento UE 2016/679, "GDPR").</p>
+
+  <h2>Chi tratta i dati</h2>
+  <p>Simone Casagrande, responsabile dell'orto. Contatto: <a class="email" href="#">—</a></p>
+
+  <h2>Quali dati</h2>
+  <p>• Email, nome e password (la password è conservata cifrata, nessuno può leggerla).<br>
+     • I dati del tuo lotto che inserisci tu: filari, colture, attività, raccolti in kg, note.<br>
+     • Dati tecnici necessari all'accesso (sessione, indirizzo IP nei registri del fornitore del database).</p>
+  <p>Non sono raccolti dati di posizione: il meteo è calcolato sulle coordinate fisse del terreno.</p>
+
+  <h2>Se prenoti dei prodotti</h2>
+  <p>Chi prenota una cassetta dalla pagina "Prenota la tua cassetta" lascia nome, numero di telefono ed eventuali note. Questi dati li vede solo il coltivatore del lotto da cui si prenota (e l'amministratore del sito), servono soltanto per mettersi d'accordo sul ritiro e vengono cancellati quando il coltivatore elimina la prenotazione. Per farli cancellare prima basta chiederlo al coltivatore o scrivere all'indirizzo qui sopra.</p>
+  <h2>Notifiche sul telefono</h2>
+  <p>Chi attiva le notifiche le riceve attraverso il servizio esterno ntfy (ntfy.sh) e la sua app. I messaggi contengono solo i lavori dell'orto e il peso di una cassetta prenotata: mai nomi, telefoni o indirizzi. Il nome del canale è segreto e lo vede solo chi ha il lotto. Le notifiche si spengono quando vuoi dalla pagina "Notifiche".</p>
+  <h2>Perché</h2>
+  <p>Solo per far funzionare il sito: farti accedere, mostrarti il tuo lotto con promemoria e consigli, e permettere al responsabile di organizzare il terreno, la rotazione delle colture e la ripartizione dei raccolti (anche per le cassette di verdura e il rientro delle spese comuni). La base giuridica è l'esecuzione dell'accordo tra coltivatori per l'uso dei lotti.</p>
+
+  <h2>Chi li vede</h2>
+  <p>Tu vedi e modifichi solo i tuoi lotti. Il responsabile dell'orto vede tutti i lotti e l'elenco delle persone registrate. I dati non sono venduti né usati per pubblicità.</p>
+  <p>Fornitori tecnici: <strong>Supabase</strong> (database e accesso, server nell'Unione Europea), il servizio che pubblica il sito (<strong>Netlify</strong> o <strong>Cloudflare</strong>), <strong>jsDelivr</strong> (libreria del sito) e <strong>Open-Meteo</strong> (previsioni meteo: riceve le coordinate del terreno e l'indirizzo IP del telefono, non i tuoi dati).</p>
+
+  <h2>Per quanto tempo</h2>
+  <p>Finché usi un lotto. Quando lasci l'orto, il tuo account viene cancellato su richiesta o al più tardi entro 12 mesi; i totali dei raccolti possono restare in forma anonima per la rotazione e i conti dell'orto.</p>
+
+  <h2>I tuoi diritti</h2>
+  <p>Puoi chiedere in qualsiasi momento di vedere, correggere, esportare o cancellare i tuoi dati scrivendo all'indirizzo sopra. Puoi anche presentare reclamo al Garante per la protezione dei dati personali (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">garanteprivacy.it</a>).</p>
+
+  <h2>Cookie e memoria del telefono</h2>
+  <p>Il sito non usa cookie di profilazione né statistiche. Salva nella memoria del browser solo ciò che serve: la sessione di accesso, il meteo dell'ultima ora e le registrazioni fatte senza rete, in attesa di invio.</p>
+
+  <p class="muted piccolo">Ultimo aggiornamento: novembre 2026.</p>
+</div>
+<p class="centro-testo"><a href="./">Torna al sito</a></p>
+</main>
+<script type="module">
+  import { CONFIG } from './js/config.js';
+  document.querySelectorAll('.email').forEach((a) => { a.textContent = CONFIG.emailContatto; a.href = 'mailto:' + CONFIG.emailContatto; });
+</script>
+</body>
+</html>
