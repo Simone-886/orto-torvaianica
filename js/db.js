@@ -103,6 +103,18 @@ export async function storico(lottoIds) {
   if (error) { if (/raccolti_storico|schema cache|does not exist/i.test(error.message || '')) return null; throw traduciErrore(error); }
   return data;
 }
+// ---- Richieste di lotto ----
+export async function richiesteLotto() {   // le mie; per l'amministratore tutte. null se il database non è aggiornato
+  const { data, error } = await sb.from('richieste_lotto').select('*').order('creato_il', { ascending: false }).limit(300);
+  if (error) { if (/richieste_lotto|schema cache|does not exist/i.test(error.message || '')) return null; throw traduciErrore(error); }
+  return data;
+}
+export async function creaRichiesta(metri, nota) { return ok(await sb.from('richieste_lotto').insert({ metri, nota }).select().single()); }
+export async function ritiraRichiesta(id) { return ok(await sb.from('richieste_lotto').delete().eq('id', id)); }
+export async function postoLibero(metri) { const r = ok(await sb.rpc('posto_libero', { p_metri: metri })); return r && r.length ? r[0] : null; }
+export async function approvaRichiesta(id) { return ok(await sb.rpc('approva_richiesta', { p_id: id })); }
+export async function rifiutaRichiesta(id) { return ok(await sb.rpc('rifiuta_richiesta', { p_id: id })); }
+
 // ---- Eventi ----
 const mancaEventi = (e) => /eventi|schema cache|does not exist/i.test((e && e.message) || '');
 export async function eventi() {   // senza la locandina, che è pesante: si scarica solo quando serve

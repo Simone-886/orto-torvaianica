@@ -228,6 +228,46 @@ function viewNonConfigurato() {
 }
 
 // Chi si è registrato ma non è ancora stato approvato (o è stato bloccato) vede solo questa schermata
+// ---------- Richiesta di un lotto nuovo: chi arriva sceglie la misura, l'amministratore approva ----------
+const lungoDi = (metri) => Math.max(2, Math.round((metri / 20) * 2) / 2);
+// il riquadro per chiedere un lotto (o per vedere la richiesta già fatta). dove = elemento in cui disegnarlo
+async function riquadroRichiesta(dove) {
+  if (!dove) return;
+  const mie = S.offline ? null : await db.richiesteLotto().catch(() => null);
+  if (mie === null) { dove.innerHTML = ''; return; }
+  const uid = S.sessione.user.id; const aperta = mie.find((r) => r.utente_id === uid && r.stato === 'in_attesa'); const rifiutata = mie.find((r) => r.utente_id === uid && r.stato === 'rifiutata');
+  if (aperta) {
+    dove.innerHTML = `<div class="card evidenza"><h2>🌱 Richiesta inviata</h2>
+      <p>Hai chiesto un lotto di <strong>${aperta.metri} m²</strong> (20 × ${kg(lungoDi(aperta.metri))} m). L'amministratore dell'orto ha ricevuto l'avviso: quando approva, il lotto compare qui e lo configuri tu, filari compresi.</p>
+      <button class="btn secondario" id="rRitira">Ritira la richiesta</button></div>`;
+    document.getElementById('rRitira').onclick = async () => { if (await conErrore(() => db.ritiraRichiesta(aperta.id)) !== undefined) { toast('Richiesta ritirata'); riquadroRichiesta(dove); } };
+    return;
+  }
+  let scelta = 100;
+  const disegna = () => {
+    const metri = scelta === 'altra' ? Number(dove.querySelector('#rMetri')?.value || 0) : scelta; const ok = metri >= 40 && metri <= 1000;
+    const nota = dove.querySelector('#rNota')?.value || ''; const altra = dove.querySelector('#rMetri')?.value || '300';
+    dove.innerHTML = `<div class="card"><h2>🌱 Chiedi un lotto nuovo</h2>
+      ${rifiutata ? '<p class="consiglio">La tua richiesta precedente non è stata accettata: puoi farne un\'altra o scrivere all\'amministratore.</p>' : ''}
+      <p class="muted piccolo">Scegli quanto lo vuoi grande. Il lotto è largo 20 m, dal muro alla rete, ed è sempre diviso a metà: una parte invernale e una estiva.</p>
+      <div class="sc-chips">${[[100, '100 m²'], [200, '200 m²'], ['altra', 'Altra misura']].map(([k, t]) => `<button type="button" class="sc-chip ${scelta === k ? 'on' : ''}" data-mis="${k}">${t}</button>`).join('')}</div>
+      ${scelta === 'altra' ? `<label>Quanti metri quadri<input id="rMetri" type="number" inputmode="numeric" min="40" max="1000" step="10" value="${esc(altra)}"></label>` : ''}
+      <p class="piccolo" id="rRiga">${ok ? `<strong>${metri} m²</strong> = 20 × ${kg(lungoDi(metri))} m: ${kg(lungoDi(metri) * 10)} m² invernali e ${kg(lungoDi(metri) * 10)} m² estivi.` : 'Scrivi una misura tra 40 e 1000 m².'}</p>
+      <label>Vuoi aggiungere qualcosa? <span class="muted piccolo">(facoltativo)</span><input id="rNota" maxlength="300" value="${esc(nota)}"></label>
+      <button class="btn grande" id="rInvia" ${ok ? '' : 'disabled'}>Invia la richiesta</button>
+      <p class="muted piccolo">La richiesta arriva all'amministratore, che decide se e dove creare il lotto.</p></div>`;
+    dove.querySelectorAll('[data-mis]').forEach((b) => (b.onclick = () => { scelta = b.dataset.mis === 'altra' ? 'altra' : Number(b.dataset.mis); disegna(); }));
+    const m = dove.querySelector('#rMetri');
+    if (m) m.oninput = () => { const v = Number(m.value || 0); const va = v >= 40 && v <= 1000; dove.querySelector('#rInvia').disabled = !va;
+      dove.querySelector('#rRiga').innerHTML = va ? `<strong>${v} m²</strong> = 20 × ${kg(lungoDi(v))} m: ${kg(lungoDi(v) * 10)} m² invernali e ${kg(lungoDi(v) * 10)} m² estivi.` : 'Scrivi una misura tra 40 e 1000 m².'; };
+    dove.querySelector('#rInvia').onclick = async (e) => { e.target.disabled = true;
+      const quanti = scelta === 'altra' ? Number(dove.querySelector('#rMetri').value || 0) : scelta;
+      const r = await conErrore(() => db.creaRichiesta(quanti, (dove.querySelector('#rNota').value || '').trim() || null));
+      if (r) { toast('Richiesta inviata ✓'); riquadroRichiesta(dove); } else e.target.disabled = false; };
+  };
+  disegna();
+}
+
 function viewNonAutorizzato(stato) {
   const attesa = stato === 'in_attesa';
   $app.innerHTML = `<main class="centro"><div class="card">
@@ -238,7 +278,8 @@ function viewNonAutorizzato(stato) {
     <p class="muted">Per informazioni scrivi a <a href="mailto:${esc(CONFIG.emailContatto)}">${esc(CONFIG.emailContatto)}</a>.</p>
     ${attesa ? '<button class="btn grande" id="ricontrolla">Ho ricevuto l\'ok: ricontrolla</button>' : ''}
     <button class="btn grande secondario" id="esciAttesa">Esci</button>
-  </div></main>`;
+  </div>${attesa ? '<div id="rBox"></div>' : ''}</main>`;
+  if (attesa) riquadroRichiesta(document.getElementById('rBox'));
   const r = document.getElementById('ricontrolla');
   if (r) r.onclick = () => { S.profilo = null; S.dati = null; render(); };
   document.getElementById('esciAttesa').onclick = async () => { S.profilo = null; await db.auth.esci(); };
@@ -396,6 +437,8 @@ async function viewOggi() {
         </div>
       </div>`).join('') : '<div class="card vuoto">Niente di urgente oggi. 🌞</div>'}
   `, { attivo: 'oggi' });
+  if (isAdmin() && !S.offline) db.richiesteLotto().then((rs) => { const n = (rs || []).filter((r) => r.stato === 'in_attesa').length; const box = document.getElementById('attesaAdmin');
+    if (n && box) box.insertAdjacentHTML('beforebegin', `<a class="card evidenza ordini-nuovi" href="#/admin?vista=persone">🌱 <strong>${n === 1 ? '1 richiesta di lotto' : n + ' richieste di lotto'}</strong><br><span class="piccolo">Tocca per vederla e approvarla</span></a>`); }).catch(() => {});
   if (isAdmin() && !S.offline) db.profili().then((ps) => {
     const n = ps.filter((x) => x.stato === 'in_attesa' && x.ruolo !== 'admin').length; const box = document.getElementById('attesaAdmin');
     if (n && box) box.innerHTML = `<div class="card evidenza"><h2>⏳ ${n === 1 ? 'Una persona aspetta' : n + ' persone aspettano'} la tua autorizzazione</h2>
@@ -454,7 +497,7 @@ async function viewOggi() {
 // La posizione di ogni lotto si legge dalla descrizione ("80–90 m dal cancello…").
 function mappaTerreno(lotti, { stato = () => 'preso', attributi = () => '', sopra = '', semplice = false } = {}) {
   const L = 93; const W = 31;
-  const pos = (l) => { const m = /(\d+)\s*[–-]\s*(\d+)\s*m/.exec(l.descrizione || ''); return m ? [Number(m[1]), Number(m[2])] : null; };
+  const pos = (l) => { const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(l.descrizione || ''); return m ? [Number(m[1]), Number(m[2])] : null; };
   const dis = lotti.filter(pos);
   if (!dis.length) return '';
   const Y = (m) => L - m;
@@ -521,7 +564,7 @@ function mappaTerreno(lotti, { stato = () => 'preso', attributi = () => '', sopr
 // Scheda di un lotto: si guarda, e se è libero si può scegliere; "Torna alla piantina" per cambiare idea
 function schedaLotto(l, { scegli = l.libero, nota = '', apri = false, mio = false } = {}) {
   return new Promise((risolvi) => {
-    const m = /(\d+)\s*[–-]\s*(\d+)\s*m/.exec(l.descrizione || '');
+    const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(l.descrizione || '');
     const att = /attacco\s+(A\d)/i.exec(l.descrizione || '');
     const meta = l.superficie_m2 ? Math.round(l.superficie_m2 / 2) : null;
     const lung = l.superficie_m2 ? Math.round((l.superficie_m2 / 20) * 2) / 2 : null;
@@ -568,7 +611,9 @@ async function viewScegliLotto() {
     ${tutti ? tutti.map((l) => `<button class="card voce-lotto ${l.libero ? '' : 'preso'}" data-lotto="${l.id}">
         <strong>${esc(l.nome)}</strong><span class="pill ${l.libero ? '' : 'grigia'}">${l.superficie_m2 || '–'} m² · ${l.libero ? 'libero' : 'occupato'}</span>
         <small class="muted">${esc(l.descrizione || '')}</small></button>`).join('') : ''}
-    ${tutti && !liberi.length ? '<div class="card vuoto">Non ci sono lotti liberi. Avvisa l\'amministratore dell\'orto.</div>' : ''}`, { attivo: 'oggi' });
+    ${tutti && !liberi.length ? '<div class="card vuoto">Non ci sono lotti liberi già pronti: chiedine uno nuovo qui sotto.</div>' : ''}
+    <div id="rBox"></div>`, { attivo: 'oggi' });
+  riquadroRichiesta(document.getElementById('rBox'));
   const apri = async (id) => {
     const l = tutti.find((x) => String(x.id) === String(id));
     if (!l || !(await schedaLotto(l)) || !l.libero) return;
@@ -1149,7 +1194,7 @@ function scenaSole(iso, minuti) {
 // ---------- Le ombre delle colture di un lotto ----------
 // Coordinate del lotto in metri: x dal muro verso la rete (0–20: invernale 0–10, estiva 10–20), y lungo il terreno (0 = lato fondo).
 function geometriaLotto(lotto, filari, colture, iso = null) {
-  const m = /(\d+)\s*[–-]\s*(\d+)\s*m/.exec(lotto.descrizione || ''); const lungo = m ? Number(m[2]) - Number(m[1]) : 10;
+  const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(lotto.descrizione || ''); const lungo = m ? Number(m[2]) - Number(m[1]) : 10;
   const righe = [];
   for (const meta of ['invernale', 'estiva']) {
     const fs = filari.filter((f) => f.lotto_id === lotto.id && f.meta === meta).sort((a, b) => (a.ordine - b.ordine) || (a.id - b.id));
@@ -1306,7 +1351,7 @@ function viewSole(q) {
     const cv = document.getElementById('s3d');
     if (cv) {
       if (!scena3d || scena3d.canvas !== cv) { scena3d = creaScena(cv, { lat: CONFIG.latitudine, lon: CONFIG.longitudine, rotazione: ROTAZIONE_MAPPA, altezzaAlberi: CONFIG.altezzaAlberiM || 8 }); scena3d.canvas = cv; primaVolta3d = true; }
-      const posL = (l) => { const m = /(\d+)\s*[–-]\s*(\d+)\s*m/.exec(l.descrizione || ''); return m ? { l0: Number(m[1]), l1: Number(m[2]) } : null; };
+      const posL = (l) => { const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(l.descrizione || ''); return m ? { l0: Number(m[1]), l1: Number(m[2]) } : null; };
       const lotti3 = lottiMappa.map((l) => ({ id: l.id, nome: l.nome, libero: l.libero != null ? l.libero : !l.assegnato_a, ...(posL(l) || {}) })).filter((l) => l.l0 != null);
       if (geoDi !== iso) preparaLotto();
       const mio = lottoOmbre && posL(lottoOmbre);
@@ -2797,7 +2842,7 @@ function viewNotifiche() {
 
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 const NOVITA = [
-  { versione: 34, data: 'dicembre 2026', voci: [
+  { versione: 35, data: 'dicembre 2026', voci: [
     ['🧺', 'Scegli gli ortaggi, il piano lo fa il sito', 'Metti la spunta su cosa vuoi piantare (anche il tipo, per esempio San Marzano o datterino) e il sito dispone tutto nei filari. Poi puoi cambiare a mano.', '#/lotto'],
     ['🗓️', 'Quando piantare, guardando il meteo', 'Nella pagina Oggi trovi cosa piantare nei prossimi giorni: ti avvisa una settimana prima e ti dice se conviene aspettare per freddo o pioggia.', '#/'],
     ['🌱', 'Ho seminato o piantato', 'In Registra segni cosa hai messo in campo e quando: da lì partono i promemoria di tagli, legature, acqua ramata e raccolta.', '#/piantato'],
@@ -2805,6 +2850,7 @@ const NOVITA = [
     ['📊', 'Raccolti con foto e grafici', 'Registri il peso (anche con la foto della bilancia) e vedi i grafici per mese, per prodotto e lo storico degli anni.', '#/raccolti'],
     ['📦', 'Cassette e prenotazioni', 'Decidi quanti chili rendere prenotabili: chi ha il link compone la sua cassetta fino al peso massimo che scegli tu.', '#/vendita'],
     ['🎪', 'Eventi', 'Fiere e incontri nei dintorni, con la locandina: puoi segnare se partecipi.', '#/eventi'],
+    ['📐', 'Lotti su misura', 'Chi arriva chiede un lotto da 100, 200 o un\'altra misura. L\'amministratore approva e il lotto nasce nel primo spazio libero.', '#/'],
     ['🔔', 'Notifiche sul telefono', 'Avviso del mattino con le cose da fare e tasto "Ricordamelo" su ogni attività. Si attiva da Altro → Notifiche.', '#/notifiche'],
   ] },
 ];
@@ -3302,12 +3348,60 @@ function viewProfilo() {
 // ---------------------------------------------------------------------
 // AMMINISTRAZIONE
 // ---------------------------------------------------------------------
+// ---------- Quote per i paletti (solo amministratore): dove piantare ogni paletto, misurando dal muro e dal cancello ----------
+function quoteTerreno(lotti) {
+  const L = 93; const W = 31; const A = [5, 15, 25]; // distanze dal muro: inizio lotti, divisorio invernale/estiva, fine lotti
+  const pos = (l) => { const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(l.descrizione || ''); return m ? [Number(m[1]), Number(m[2])] : null; };
+  const dis = lotti.filter(pos).map((l) => ({ l, da: pos(l)[0], a: pos(l)[1] })).sort((x, y) => x.da - y.da);
+  if (!dis.length) return '<div class="card vuoto">Nei lotti non trovo le posizioni (per esempio "70–80 m" nella descrizione): senza quelle non posso calcolare le quote.</div>';
+  const linee = [...new Set(dis.flatMap((x) => [x.da, x.a]))].sort((x, y) => x - y); // distanze dal cancello dove serve una fila di paletti
+  const paletti = []; linee.forEach((m) => A.forEach((a) => paletti.push({ n: paletti.length + 1, a, m,
+    di: dis.filter((x) => x.da === m || x.a === m).map((x) => x.l.nome).join(' e '), tipo: a === 15 ? 'divisorio tra le due metà' : a === 5 ? 'angolo lato muro' : 'angolo lato rete' })));
+  const Y = (m) => L - m; const n1 = (x) => kg(Math.round(x * 100) / 100);
+  // spago: le tre linee lunghe (solo dove ci sono lotti) più una traversa da 20 m a ogni confine
+  const coperto = dis.reduce((t, x) => t + (x.a - x.da), 0); const spago = Math.ceil(coperto * 3 + linee.length * 20);
+  const svg = `<svg viewBox="-10 -9 56 116" class="quote-svg" role="img" aria-label="Pianta quotata del terreno con i paletti">
+    <rect x="0" y="0" width="${W}" height="${L}" class="q-terreno"/>
+    <line x1="0" y1="0" x2="0" y2="${L}" class="q-muro"/><text transform="translate(-1.6 ${L / 2}) rotate(-90)" class="q-t">MURO</text>
+    <text transform="translate(${W + 1.8} ${L / 2}) rotate(90)" class="q-t">RETE</text>
+    <text x="${W / 2}" y="${L + 3.2}" class="q-t">CANCELLO e parcheggio (0 m): si misura da qui</text><text x="${W / 2}" y="-5.6" class="q-t">fondo del terreno (${L} m)</text>
+    ${dis.map((x) => `<rect x="5" y="${Y(x.a)}" width="10" height="${x.a - x.da}" class="q-inv"/><rect x="15" y="${Y(x.a)}" width="10" height="${x.a - x.da}" class="q-est"/>
+      <text x="15" y="${Y((x.da + x.a) / 2) + 0.6}" class="q-nome">${esc(x.l.nome)} · 20 × ${n1(x.a - x.da)} m</text>`).join('')}
+    ${A.map((a) => `<line x1="${a}" y1="-3" x2="${a}" y2="${Y(linee[0]) + 1}" class="q-guida"/><text x="${a}" y="-3.6" class="q-q">${a} m</text>`).join('')}
+    <text x="15" y="-1.6" class="q-qs">↔ distanza dal muro</text>
+    ${linee.map((m) => `<line x1="5" y1="${Y(m)}" x2="${W + 5}" y2="${Y(m)}" class="q-guida"/><text x="${W + 5.4}" y="${Y(m) + 0.6}" class="q-q sx">${m} m</text>`).join('')}
+    <text transform="translate(${W + 9.6} ${Y((linee[0] + linee[linee.length - 1]) / 2)}) rotate(90)" class="q-qs">↕ distanza dal cancello</text>
+    ${paletti.map((p) => `<circle cx="${p.a}" cy="${Y(p.m)}" r="0.95" class="q-pal"/><text x="${p.a}" y="${Y(p.m) + 0.5}" class="q-num">${p.n}</text>`).join('')}
+  </svg>`;
+  return `
+    <div class="card"><h2>📐 Quote per i paletti</h2>
+      <p class="muted piccolo">Solo tu vedi questa pagina. Ogni paletto ha due misure: la distanza <strong>dal muro</strong> e la distanza <strong>dal cancello</strong>. Il disegno è visto dal parcheggio: muro a sinistra, cancello in basso.</p>
+      <p class="consiglio">Le misure vengono dai dati che ci sono nel sito (terreno ${W} × ${L} m, lotti da 5 a 25 m dal muro, posizioni scritte in ogni lotto). <strong>Prima di piantare i paletti controllale con la rotella metrica</strong>: se una non torna, dimmelo e correggo il sito.</p>
+      ${svg}
+      <button class="btn secondario grande" id="qStampa">🖨️ Stampa questa pagina</button></div>
+    <div class="card"><h2>Elenco dei paletti (${paletti.length})</h2>
+      <div class="scorri"><table class="tab-storico tab-quote"><thead><tr><th>N.</th><th>Dal muro</th><th>Dal cancello</th><th>Cosa segna</th></tr></thead>
+        <tbody>${paletti.map((p) => `<tr><td><strong>${p.n}</strong></td><td>${p.a} m</td><td>${p.m} m</td><td>${esc(p.tipo)}${p.di ? ' · ' + esc(p.di) : ''}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><h2>Lotto per lotto</h2>
+      ${dis.map((x) => { const h = x.a - x.da; const fil = S.dati.filari.filter((f) => f.lotto_id === x.l.id && f.meta === 'invernale').length;
+        return `<div class="sc-voce"><strong>${esc(x.l.nome)}</strong> · ${20 * h} m² · da ${x.da} a ${x.a} m dal cancello
+          <div class="piccolo">Lati: 20 m (dal muro alla rete) × ${n1(h)} m. Ogni metà: 10 × ${n1(h)} m.</div>
+          <div class="piccolo">Controllo della squadra: la diagonale del lotto intero deve misurare <strong>${n1(Math.hypot(20, h))} m</strong>, quella di una metà <strong>${n1(Math.hypot(10, h))} m</strong>.</div>
+          ${fil ? `<div class="piccolo muted">Filari: ${fil} per metà, uno ogni ${n1(10 / fil)} m; il primo a ${n1(5 / fil)} m dal bordo della metà.</div>` : ''}</div>`; }).join('')}</div>
+    <div class="card"><h2>Cosa serve e come si fa</h2>
+      <ul class="passi-lista"><li><strong>${paletti.length} paletti</strong> e circa <strong>${spago} m di spago</strong> per tirare tutte le linee.</li>
+        <li>Tira prima una linea dritta lungo il muro e segna su quella le distanze dal cancello: ${linee.map((m) => m + ' m').join(', ')}.</li>
+        <li>Da ogni segno misura verso la rete, a squadra con il muro: a 5 m, 15 m e 25 m pianti i tre paletti di quella fila.</li>
+        <li>Per fare la squadra senza attrezzi usa la regola 3-4-5: 3 m lungo il muro, 4 m verso la rete, e la diagonale tra i due punti deve fare 5 m.</li>
+        <li>Alla fine controlla le diagonali di ogni lotto con i numeri scritti qui sopra: se tornano, il lotto è in squadra.</li></ul></div>`;
+}
+
 async function viewAdmin(q) {
   const vista = q.get('vista') || 'panoramica';
   const d = S.dati;
   const anno = Number(q.get('anno') || oggi().slice(0, 4));
   const schede = `<div class="schede">
-    ${[['panoramica', 'Panoramica'], ['lotti', 'Lotti'], ['persone', 'Utenti'], ['esporta', 'Raccolti e CSV']]
+    ${[['panoramica', 'Panoramica'], ['lotti', 'Lotti'], ['persone', 'Utenti'], ['quote', '📐 Quote'], ['esporta', 'Raccolti e CSV']]
       .map(([k, t]) => `<button class="${vista === k ? 'on' : ''}" data-go="#/admin?vista=${k}">${t}</button>`).join('')}</div>`;
   let corpo = '';
 
@@ -3326,6 +3420,7 @@ async function viewAdmin(q) {
     }).join('') || '<div class="card vuoto">Nessun lotto.</div>';
   }
 
+  if (vista === 'quote') corpo = quoteTerreno(S.lotti);
   if (vista === 'lotti') {
     corpo = `${S.lotti.map((l) => `<div class="card riga-tit"><div><strong>${esc(l.nome)}</strong> <span class="muted piccolo">${l.superficie_m2 || '–'} m²</span>
         <div class="muted piccolo">👤 ${esc(l.assegnatario?.nome || l.assegnatario?.email || 'non assegnato')}</div></div>
@@ -3355,7 +3450,16 @@ async function viewAdmin(q) {
     };
     const gruppo = (tit, lista) => (lista.length ? `<div class="etichetta">${tit} (${lista.length})</div>${lista.map(scheda).join('')}` : '');
     S.personeAdmin = persone;
-    corpo = `${gestibile ? '' : '<div class="card evidenza">Per autorizzare e bloccare le persone va eseguito una volta l\'aggiornamento del database (file <code>aggiornamento-autorizzazioni.sql</code>).</div>'}
+    const rich = ((await db.richiesteLotto().catch(() => null)) || []).filter((r) => r.stato === 'in_attesa');
+    const posti = {}; for (const r of rich) posti[r.id] = await db.postoLibero(r.metri).catch(() => null);
+    const nomeDi = (id) => { const p = persone.find((x) => x.id === id); return p ? (p.nome || p.email) : 'Qualcuno'; };
+    corpo = `${rich.length ? `<div class="etichetta">🌱 Richieste di lotto (${rich.length})</div>${rich.map((r) => { const po = posti[r.id];
+        return `<div class="card evidenza"><div class="riga-tit"><strong>${esc(nomeDi(r.utente_id))}</strong><span class="pill gialla">${r.metri} m²</span></div>
+          <div class="muted piccolo">chiesto il ${fData(r.creato_il.slice(0, 10))}${r.nota ? ' · "' + esc(r.nota) + '"' : ''}</div>
+          ${po ? `<p class="piccolo">📐 Posto proposto: <strong>da ${kg(Number(po.da))} a ${kg(Number(po.a))} m dal cancello</strong>, largo 20 m (da 5 a 25 m dal muro). Paletti: a ${kg(Number(po.da))} m e a ${kg(Number(po.a))} m dal cancello, ognuno a 5, 15 e 25 m dal muro.</p>`
+            : '<p class="piccolo">⚠️ Non c\'è abbastanza spazio libero per questa misura.</p>'}
+          <div class="riga-btn">${po ? `<button class="btn piccolo-btn" data-approva="${r.id}">✓ Approva e crea il lotto</button>` : ''}<button class="btn pericolo piccolo-btn" data-rifiuta="${r.id}">Rifiuta</button></div></div>`; }).join('')}` : ''}
+      `+`${gestibile ? '' : '<div class="card evidenza">Per autorizzare e bloccare le persone va eseguito una volta l\'aggiornamento del database (file <code>aggiornamento-autorizzazioni.sql</code>).</div>'}
       ${gruppo('⏳ In attesa della tua autorizzazione', persone.filter((p) => st(p) === 'in_attesa'))}
       ${gruppo('✓ Autorizzati', persone.filter((p) => ['attivo', 'admin'].includes(st(p))))}
       ${gruppo('🔒 Bloccati', persone.filter((p) => st(p) === 'bloccato'))}
@@ -3384,9 +3488,17 @@ async function viewAdmin(q) {
   }
 
   layout('Amministrazione', schede + corpo, { indietro: '#/altro', attivo: 'altro' });
+  const qs = document.getElementById('qStampa'); if (qs) qs.onclick = () => window.print();
 
   if (vista === 'persone') {
     const chi = (id) => { const p = (S.personeAdmin || []).find((x) => x.id === id); return p ? (p.nome || p.email) : 'questa persona'; };
+    document.querySelectorAll('[data-approva]').forEach((b) => (b.onclick = async () => {
+      if (!(await chiedi('Creo il lotto nel posto proposto e lo assegno a questa persona? Poi lo configura lei: filari, irrigazione e tutto il resto.', 'Sì, crea il lotto'))) return;
+      b.disabled = true;
+      if (await conErrore(() => db.approvaRichiesta(Number(b.dataset.approva))) !== undefined) { S.lotti = []; S.dati = null; toast('Lotto creato e assegnato ✓'); vai('#/admin?vista=quote'); } else b.disabled = false; }));
+    document.querySelectorAll('[data-rifiuta]').forEach((b) => (b.onclick = async () => {
+      if (!(await chiedi('Rifiutare questa richiesta? La persona lo vedrà e potrà farne un\'altra.', 'Sì, rifiuta'))) return;
+      if (await conErrore(() => db.rifiutaRichiesta(Number(b.dataset.rifiuta))) !== undefined) { toast('Richiesta rifiutata'); render(); } }));
     document.querySelectorAll('[data-stato]').forEach((b) => (b.onclick = async () => {
       const blocca = b.dataset.stato === 'bloccato'; const nomeP = chi(b.dataset.utente);
       if (blocca && !(await chiedi(`Bloccare ${nomeP}? Non potrà più vedere né modificare niente, anche se entra con la sua password. Il lotto resta associato finché non lo togli tu.`, 'Sì, blocca'))) return;

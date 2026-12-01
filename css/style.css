@@ -657,3 +657,25 @@ body.con-etichetta::after { content: ""; position: fixed; left: 0; right: 0; bot
 .novita .btn { margin-top: 12px; }
 .passi-lista { margin: 6px 0 12px; padding-left: 22px; }
 .passi-lista li { margin: 6px 0; }
+
+/* Quote per i paletti */
+.quote-svg { display: block; width: 100%; max-width: 520px; margin: 8px auto; }
+.quote-svg text { font-family: inherit; text-anchor: middle; }
+.q-terreno { fill: #f3e6d0; stroke: #b79b72; stroke-width: .25; }
+.q-muro { stroke: #6b5a45; stroke-width: 1; }
+.q-inv { fill: #cfe8cd; stroke: #2f6b3a; stroke-width: .2; }
+.q-est { fill: #fbe7bd; stroke: #2f6b3a; stroke-width: .2; }
+.q-guida { stroke: #2f7fb8; stroke-width: .14; stroke-dasharray: .6 .5; }
+.q-t { font-size: 1.7px; fill: #5b4a36; font-weight: 700; }
+.q-nome { font-size: 1.55px; fill: #1f3d25; font-weight: 700; }
+.q-q { font-size: 1.7px; fill: #1d5f8f; font-weight: 700; }
+.q-q.sx { text-anchor: start; }
+.q-qs { font-size: 1.35px; fill: #1d5f8f; }
+.q-pal { fill: #b3261e; stroke: #fff; stroke-width: .2; }
+.q-num { font-size: 1.15px; fill: #fff; font-weight: 700; }
+.tab-quote td:last-child, .tab-quote th:last-child { text-align: left; white-space: normal; }
+.tab-quote td:first-child { text-align: center; }
+@media print {
+  .nav, nav, .barra button, .schede, .avviso-demo, #qStampa, .striscia-etichetta { display: none !important; }
+  body { background: #fff; } .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+}
