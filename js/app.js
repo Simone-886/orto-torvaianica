@@ -3390,6 +3390,7 @@ function quoteTerreno(lotti) {
     ${A.map((a) => `<line x1="${a}" y1="${Y(cima) - 3}" x2="${a}" y2="${Y(basso) + 1}" class="q-guida"/><text x="${a}" y="${Y(cima) - 3.6}" class="q-q">${a - 5} m</text>`).join('')}
     <text x="15" y="${Y(cima) - 1.5}" class="q-qs">↔ dal paletto 1 verso la rete</text>
     <line x1="0" y1="${Y(cima) + 0}" x2="5" y2="${Y(cima)}" class="q-misura"/><text x="2.5" y="${Y(cima) - 0.7}" class="q-qs">5 m</text>
+    <line x1="5" y1="0" x2="5" y2="${Y(cima)}" class="q-misura"/><text x="2.6" y="${Y(cima) / 2 + 0.5}" class="q-qs">${n1(L - cima)} m</text>
     ${linee.map((m) => `<line x1="5" y1="${Y(m)}" x2="${W + 5}" y2="${Y(m)}" class="q-guida"/><text x="${W + 5.4}" y="${Y(m) + 0.6}" class="q-q sx">${n1(giu(m))} m</text>`).join('')}
     <text transform="translate(${W + 11} ${Y((cima + basso) / 2)}) rotate(90)" class="q-qs">↕ dal paletto 1 verso il cancello</text>
     ${paletti.map((p) => `<circle cx="${p.a}" cy="${Y(p.m)}" r="${p.n === 1 ? 1.25 : 0.95}" class="q-pal ${p.n === 1 ? 'zero' : ''}"/><text x="${p.a}" y="${Y(p.m) + 0.5}" class="q-num">${p.n}</text>`).join('')}
@@ -3398,7 +3399,7 @@ function quoteTerreno(lotti) {
     <div class="card"><h2>📐 Quote per i paletti</h2>
       <p class="muted piccolo">Solo tu vedi questa pagina. Il disegno è visto dal parcheggio: muro a sinistra, cancello in basso.</p>
       <div class="consiglio"><strong>Il punto 0 è il paletto 1</strong> (quello più grosso nel disegno): l'angolo in fondo del primo lotto, <strong>a 5 m dal muro</strong>. Tutte le misure partono da lì: verso la rete (0, 10 e 20 m) e verso il cancello.</div>
-      <p class="piccolo">⚠️ Quanto dista il paletto 1 dalla recinzione di fondo il sito non lo sa: nei dati c'è un terreno lungo ${L} m, che darebbe circa ${n1(L - cima)} m, ma è una misura da prendere sul posto. Piantato quel paletto, tutto il resto si misura da lui.</p>
+      <p class="piccolo">📍 Dove va il paletto 1: <strong>a ${n1(L - cima)} m dalla recinzione di fondo</strong> e <strong>a 5 m dal muro</strong>. Piantato quello, tutto il resto si misura da lui.</p>
       ${svg}
       <button class="btn secondario grande" id="qStampa">🖨️ Stampa questa pagina</button></div>
     <div class="card"><h2>Elenco dei paletti (${paletti.length})</h2>
@@ -3414,7 +3415,7 @@ function quoteTerreno(lotti) {
     <div class="card"><h2>Cosa serve e come si fa</h2>
       <ul class="passi-lista"><li><strong>${paletti.length} paletti</strong> e circa <strong>${spago} m di spago</strong> per tirare tutte le linee.</li>
         <li><strong>Limiti:</strong> i lotti arrivano al massimo a ${n1(giu(LIMITE_GIU))} m dal paletto 1 verso il cancello: più giù ci sono compost, casetta, pozzo e parcheggio, e lì il sito non crea lotti. Spazio ancora libero: da ${n1(giu(basso))} a ${n1(giu(LIMITE_GIU))} m.</li>
-        <li>Pianta per primo il paletto 1, a 5 m dal muro. Da lì tira uno spago parallelo al muro, verso il cancello: è la linea del lato muro dei lotti.</li>
+        <li>Pianta per primo il paletto 1: a ${n1(L - cima)} m dalla recinzione di fondo e a 5 m dal muro. Da lì tira uno spago parallelo al muro, verso il cancello: è la linea del lato muro dei lotti.</li>
         <li>Su quello spago segna le distanze: ${linee.map((m) => n1(giu(m)) + ' m').join(', ')}.</li>
         <li>Da ogni segno misura verso la rete, a squadra: a 10 m e a 20 m pianti gli altri due paletti di quella fila.</li>
         <li>Per fare la squadra senza attrezzi usa la regola 3-4-5: 3 m lungo lo spago, 4 m verso la rete, e la diagonale tra i due punti deve fare 5 m.</li>
