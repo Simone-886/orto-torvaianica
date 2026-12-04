@@ -230,6 +230,11 @@ export async function configuraLotto(id, c) {
 }
 // ---- Amministratore: autorizzazioni e associazione dei lotti ----
 export async function impostaStato(utente, stato) { return ok(await sb.rpc('imposta_stato_utente', { p_utente: utente, p_stato: stato })); }
+export async function creaLottoAdmin(riga) {   // lotto creato a mano dall'amministratore, con la sua riga per prenotazioni e notifiche
+  const l = ok(await sb.from('lotti').insert(riga).select().single());
+  try { await sb.from('negozio_lotto').insert({ lotto_id: l.id }); } catch { /* tabella assente o riga già presente */ }
+  return l;
+}
 export async function liberaLotto(id, svuota) { return ok(await sb.rpc('libera_lotto', { p_lotto: id, p_svuota: !!svuota })); }
 export async function inserisciMolti(tabella, righe) {
   return ok(await sb.from(tabella).insert(righe).select());

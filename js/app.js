@@ -3452,8 +3452,8 @@ async function viewAdmin(q) {
     corpo = `${S.lotti.map((l) => `<div class="card riga-tit"><div><strong>${esc(l.nome)}</strong> <span class="muted piccolo">${l.superficie_m2 || '–'} m²</span>
         <div class="muted piccolo">👤 ${esc(l.assegnatario?.nome || l.assegnatario?.email || 'non assegnato')}</div></div>
         <button class="btn secondario piccolo-btn" data-go="#/admin/lotto/${l.id}">Modifica</button></div>`).join('')}
-      <button class="btn grande" data-go="#/admin/lotto/nuovo">＋ Nuovo lotto</button>
-      <p class="muted piccolo">I nuovi lotti si aggiungono verso il cancello, senza spostare quelli esistenti.</p>`;
+      <button class="btn grande" data-go="#/admin/lotto/nuovo">＋ Aggiungi un lotto e assegnalo</button>
+      <p class="muted piccolo">Scegli tu la grandezza e la persona: il lotto nasce nel primo spazio libero partendo dal fondo, senza spostare quelli esistenti. Per rimpicciolire o ingrandire un lotto: Modifica → cambia la superficie.</p>`;
   }
 
   if (vista === 'persone') {
@@ -3556,34 +3556,100 @@ async function viewAdmin(q) {
   }
 }
 
+const posLotto = (l) => { const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(l?.descrizione || ''); return m ? { da: Number(m[1]), a: Number(m[2]) } : null; };
+// primo spazio libero partendo dal fondo (stessa regola del database), saltando eventualmente un lotto
+function postoPer(metri, escludi) {
+  const lung = lungoDi(metri); let cima = 90;
+  const occ = S.lotti.filter((l) => l.id !== escludi).map(posLotto).filter(Boolean).sort((x, y) => y.a - x.a);
+  for (const o of occ) { if (cima - o.a >= lung) return { da: cima - lung, a: cima }; cima = Math.min(cima, o.da); }
+  return cima - LIMITE_GIU >= lung ? { da: cima - lung, a: cima } : null;
+}
+const testoPosto = (po) => `${kg(po.da)}–${kg(po.a)} m dal cancello, lungo il muro`.replace(/,(\d)/g, '.$1');
+
 function viewFormLotto(id) {
   const l = id ? S.lotti.find((x) => String(x.id) === String(id)) : null;
   db.profili().then((persone) => {
-    layout(l ? `Modifica ${l.nome}` : 'Nuovo lotto', `
+    const elenco = persone.filter((p) => p.stato !== 'bloccato');
+    const scelta = (sel) => `<select id="assegna"><option value="">— nessuno (resta libero) —</option>
+      ${elenco.map((p) => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(p.nome || p.email)} (${esc(p.email)})${p.stato === 'in_attesa' ? ' · in attesa' : ''}</option>`).join('')}</select>`;
+    if (!l) {
+      const num = Math.max(0, ...S.lotti.map((x) => Number((/^Lotto (\d+)$/.exec(x.nome) || [])[1]) || 0)) + 1;
+      layout('Aggiungi un lotto', `
+        <form class="card" id="form">
+          <p class="muted piccolo">Scegli la grandezza e a chi darlo. Il posto lo trovo io: il primo spazio libero partendo dal fondo, largo 20 m. I filari li crea poi la persona con la configurazione guidata.</p>
+          <div class="etichetta">Quanto grande?</div>
+          <div class="riga-btn" id="misure">
+            <button type="button" class="btn secondario" data-m="100">100 m²</button>
+            <button type="button" class="btn secondario" data-m="200">200 m²</button>
+            <button type="button" class="btn secondario" data-m="0">Altra misura</button></div>
+          <label id="altraBox" hidden>Metri quadrati<input id="sup" type="number" inputmode="numeric" min="40" max="1000" step="10" value="100"></label>
+          <div class="card evidenza piccolo" id="dove"></div>
+          <label>A chi lo assegno?${scelta('')}</label>
+          <label>Nome<input id="nome" required value="Lotto ${num}"></label>
+          <button class="btn grande" type="submit" id="crea">Crea il lotto</button>
+        </form>`, { indietro: '#/admin?vista=lotti', attivo: 'altro' });
+      let metri = 100, posto = null;
+      const cimaL = Math.max(90, ...S.lotti.map((x) => posLotto(x)?.a || 0));
+      const aggiorna = () => {
+        document.querySelectorAll('#misure [data-m]').forEach((b) => { const altra = !document.getElementById('altraBox').hidden; b.classList.toggle('secondario', altra ? b.dataset.m !== '0' : Number(b.dataset.m) !== metri); });
+        posto = metri >= 40 && metri <= 1000 ? postoPer(metri) : null;
+        document.getElementById('dove').innerHTML = posto
+          ? `📐 Nasce <strong>da ${kg(posto.da)} a ${kg(posto.a)} m dal cancello</strong> (cioè da ${kg(cimaL - posto.a)} a ${kg(cimaL - posto.da)} m dal paletto 1), lungo ${kg(posto.a - posto.da)} m e largo 20 m: ${Math.round((posto.a - posto.da) * 20)} m². I paletti li trovi poi nella scheda Quote.`
+          : (metri >= 40 && metri <= 1000 ? '⚠️ Non c\'è abbastanza spazio libero per questa misura.' : 'Scrivi una misura tra 40 e 1000 m².');
+        document.getElementById('crea').disabled = !posto;
+      };
+      document.querySelectorAll('#misure [data-m]').forEach((b) => (b.onclick = () => {
+        const m = Number(b.dataset.m); document.getElementById('altraBox').hidden = m !== 0;
+        metri = m || Number(document.getElementById('sup').value) || 0; aggiorna(); }));
+      document.getElementById('sup').oninput = (e) => { metri = Number(e.target.value) || 0; aggiorna(); };
+      aggiorna();
+      document.getElementById('form').onsubmit = async (e) => {
+        e.preventDefault(); if (!posto) return;
+        const chiId = document.getElementById('assegna').value || null;
+        const pers = elenco.find((p) => p.id === chiId);
+        const riga = { nome: document.getElementById('nome').value.trim(), superficie_m2: Math.round((posto.a - posto.da) * 20),
+          descrizione: testoPosto(posto), ordine: num, assegnato_a: chiId };
+        const bott = document.getElementById('crea'); bott.disabled = true;
+        const r = await conErrore(() => db.creaLottoAdmin(riga));
+        if (!r) { bott.disabled = false; return; }
+        if (pers && pers.stato === 'in_attesa') await conErrore(() => db.impostaStato(pers.id, 'attivo'));
+        S.lotti = []; invalida(); toast(pers ? `${riga.nome} creato e assegnato a ${pers.nome || pers.email} ✓` : `${riga.nome} creato ✓`); vai('#/admin?vista=quote');
+      };
+      return;
+    }
+    const pos = posLotto(l);
+    layout(`Modifica ${l.nome}`, `
       <form class="card" id="form">
-        <label>Nome<input id="nome" required value="${esc(l?.nome || 'Lotto ' + (S.lotti.length + 1))}"></label>
-        <label>Superficie (m²)<input id="sup" type="number" inputmode="numeric" min="1" value="${l?.superficie_m2 ?? 100}"></label>
-        <label>Posizione / descrizione<input id="desc" value="${esc(l?.descrizione || '')}" placeholder="es. 45–50 m dal cancello · attacco A1"></label>
-        <label>Ordine<input id="ordine" type="number" inputmode="numeric" value="${l?.ordine ?? S.lotti.length + 1}"></label>
-        <label>Assegnato a
-          <select id="assegna"><option value="">— nessuno —</option>
-            ${persone.map((p) => `<option value="${p.id}" ${l?.assegnato_a === p.id ? 'selected' : ''}>${esc(p.nome || p.email)} (${esc(p.email)})</option>`).join('')}
-          </select></label>
+        <label>Nome<input id="nome" required value="${esc(l.nome)}"></label>
+        <label>Superficie (m²)<input id="sup" type="number" inputmode="numeric" min="1" value="${l.superficie_m2 ?? 100}"></label>
+        ${pos ? '<p class="muted piccolo">Se cambi la superficie sposto io il confine verso il cancello: il lato in fondo resta dov\'è e la posizione qui sotto si aggiorna da sola. I filari già creati non li tocco.</p>' : ''}
+        <label>Posizione / descrizione<input id="desc" value="${esc(l.descrizione || '')}" placeholder="es. 45–50 m dal cancello · attacco A1"></label>
+        <label>Ordine<input id="ordine" type="number" inputmode="numeric" value="${l.ordine ?? S.lotti.length + 1}"></label>
+        <label>Assegnato a${scelta(l.assegnato_a)}</label>
         <button class="btn grande" type="submit">Salva</button>
-        ${l ? '<button type="button" class="btn pericolo" id="del">Elimina lotto</button>' : ''}
+        <button type="button" class="btn pericolo" id="del">Elimina lotto</button>
       </form>`, { indietro: '#/admin?vista=lotti', attivo: 'altro' });
     document.getElementById('form').onsubmit = async (e) => {
       e.preventDefault();
       const riga = { nome: document.getElementById('nome').value.trim(), superficie_m2: Number(document.getElementById('sup').value) || null,
         descrizione: document.getElementById('desc').value.trim() || null, ordine: Number(document.getElementById('ordine').value) || 0,
         assegnato_a: document.getElementById('assegna').value || null };
-      const r = await conErrore(() => (l ? db.aggiorna('lotti', l.id, riga) : db.inserisci('lotti', riga)));
-      if (r) { invalida(); toast('Salvato'); vai('#/admin?vista=lotti'); }
+      // superficie cambiata e posizione lasciata com'era: ricalcolo io il confine verso il cancello
+      if (pos && riga.superficie_m2 && riga.superficie_m2 !== l.superficie_m2 && (riga.descrizione || '') === (l.descrizione || '')) {
+        const da = pos.a - lungoDi(riga.superficie_m2);
+        const urta = S.lotti.some((x) => { const o = x.id !== l.id && posLotto(x); return o && o.a > da && o.da < pos.a; });
+        if (da < LIMITE_GIU || urta) return toast(`Non c'è spazio per ${riga.superficie_m2} m² in quel punto: ${da < LIMITE_GIU ? 'si entra nella zona di parcheggio e pozzo' : 'si va sopra il lotto vicino'}.`, 'errore');
+        riga.superficie_m2 = Math.round((pos.a - da) * 20);
+        riga.descrizione = l.descrizione.replace(/(\d+(?:\.\d+)?)(\s*[–-]\s*)(\d+(?:\.\d+)?)/, `${da}$2$3`);
+      }
+      const pers = elenco.find((p) => p.id === riga.assegnato_a);
+      const r = await conErrore(() => db.aggiorna('lotti', l.id, riga));
+      if (r) { if (pers && pers.stato === 'in_attesa') await conErrore(() => db.impostaStato(pers.id, 'attivo'));
+        S.lotti = []; invalida(); toast('Salvato'); vai('#/admin?vista=lotti'); }
     };
-    const del = document.getElementById('del');
-    if (del) del.onclick = async () => {
+    document.getElementById('del').onclick = async () => {
       if (!(await chiedi(`Eliminare ${l.nome} con TUTTI i filari, colture, attività e raccolti? Non si può annullare.`))) return;
-      if (await conErrore(() => db.elimina('lotti', l.id)) !== undefined) { invalida(); toast('Eliminato'); vai('#/admin?vista=lotti'); }
+      if (await conErrore(() => db.elimina('lotti', l.id)) !== undefined) { S.lotti = []; invalida(); toast('Eliminato'); vai('#/admin?vista=lotti'); }
     };
   }).catch((e) => toast(db.traduciErrore(e).message, 'errore'));
 }
