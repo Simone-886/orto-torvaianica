@@ -1210,7 +1210,7 @@ function geometriaLotto(lotto, filari, colture, iso = null) {
       const tratti = [];
       // solo le colture che nel giorno simulato sono in campo (dall'impianto alla fine del ciclo)
       const inCampo = (c2) => { if (!iso) return true; const info = R.infoColtura(c2.specie); if (c2.data_impianto > iso) return false;
-        if (info.famiglia === 'perenni') return true; return iso <= (c2.data_fine || R.aggiungiGiorni(c2.data_impianto, (info.giorni ? info.giorni[1] : 150) + 20)); };
+        if (info.famiglia === 'perenni') return true; return iso <= (c2.data_fine || R.aggiungiGiorni(c2.data_impianto, (info.giorni ? R.giorniPer(c2.specie, c2.data_impianto)[1] : 150) + 20)); };
       for (const c of colture.filter((c2) => c2.filare_id === f.id && c2.stato !== 'finita' && inCampo(c2))) {
         const h = R.altezzaColtura(c.specie, c.varieta); const fori = (c.fori || []).slice().sort((a, b) => a - b);
         if (!fori.length) { tratti.push({ c, h, y0: 0, y1: lung }); continue; }
@@ -2198,21 +2198,23 @@ async function viewAdessoSpecie(specie) {
         <dt>📏 Distanze</dt><dd>${om ? esc(om.distanze) : dist ? `circa ${dist} cm tra una pianta e l'altra` : '—'}</dd>
         <dt>💧 Acqua</dt><dd>${esc(rAcqua)}</dd>
         <dt>⬛ Telo nero</dt><dd>${esc(teF.titolo)}</dd>
+        ${c.giorni && c.famiglia !== 'perenni' ? `<dt>⏱️ Raccolta</dt><dd>dopo circa ${R.giorniPrimavera(specie) ? `${R.giorniPrimavera(specie)[0]}–${R.giorniPrimavera(specie)[1]} giorni se la metti in primavera, ${c.giorni[0]}–${c.giorni[1]} in autunno-inverno` : `${c.giorni[0]}–${c.giorni[1]} giorni da quando la metti`}</dd>` : ''}
       </dl></div>
     <details class="card"><summary>🗓️ Quando e come si mette</summary>
       <p class="piccolo">${c.semina.length ? `🌰 Semina: ${esc(R.periodo(c.semina))}.<br>` : ''}${c.trapianto.length ? `🌱 Trapianto: ${esc(R.periodo(c.trapianto))}.<br>` : ''}${c.raccolta.length ? `🧺 Raccolta: ${esc(R.periodo(c.raccolta))}.` : ''}</p>
-      ${om ? `<p class="piccolo">Piantine Orto Mio: ${esc(om.trapianto)}</p>` : ''}
-      ${modi}</details>
+      ${om && om.trapianto ? `<p class="piccolo">Piantine Orto Mio: ${esc(om.trapianto)}</p>` : ''}
+      ${modi}
+      ${om && om.cure ? `<div class="ad-sez"><h3>🧑‍🌾 Consigli pratici</h3><ul class="elenco">${om.cure.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted piccolo">Riassunto da ${esc(om.fonte || 'Orto Mio')}.</p></div>` : ''}</details>
     <details class="card"><summary>⬛ Telo nero: ${esc(teF.titolo.toLowerCase())}</summary><p>${esc(teF.testo)}</p>
-      <p class="muted piccolo">${teloOm ? 'Indicazione di Orto Mio.' : om ? 'La scheda Orto Mio non parla di pacciamatura per questo ortaggio: questa è un\'indicazione generale.' : 'Indicazione generale.'}</p></details>
+      <p class="muted piccolo">${teloOm ? 'Indicazione di Orto Mio.' : om && om.pagina ? 'La scheda Orto Mio non parla di pacciamatura per questo ortaggio: questa è un\'indicazione generale.' : 'Indicazione generale.'}</p></details>
     <details class="card"><summary>💧 Acqua: quanta e ogni quanto</summary>
       <p><strong>Quanta: ${V.ETICHETTA_ACQUA[bis.livello]}.</strong> ${esc(bis.nota)}</p>
       <p><strong>Ogni quanto: ${esc(fr.nome.toLowerCase())}.</strong> ${esc(fr.perche)}</p>
       <p class="piccolo">Il momento in cui non deve mai mancare: dalla fioritura a quando ingrossano frutti, cespi o radici. Verso la raccolta ne serve meno.</p>
       ${ac.adesso ? `<p class="ad-modo ${ac.serveOra ? 'aspetta' : 'ok'}"><strong>Se pianti in questi giorni:</strong> ${esc(ac.adesso)}</p>` : ''}
       <ul class="elenco">${ac.impianto.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-      ${om ? `<div class="etichetta">Ogni quanto, secondo Orto Mio</div><ul class="elenco">${om.acqua.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-        <p class="muted piccolo">Sono le indicazioni di chi produce le piantine, per un terreno medio. Il nostro è sabbioso e asciuga in fretta: d'estate stai sul numero più alto. <a href="${urlOrtoMio(specie)}" target="_blank" rel="noopener">Scheda Orto Mio</a></p>` : ''}
+      ${om ? `<div class="etichetta">Ogni quanto, secondo ${esc(om.fonte || 'Orto Mio')}</div><ul class="elenco">${om.acqua.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+        ${urlOrtoMio(specie) ? `<p class="muted piccolo">Sono le indicazioni di chi produce le piantine, per un terreno medio. Il nostro è sabbioso e asciuga in fretta: d'estate stai sul numero più alto. <a href="${urlOrtoMio(specie)}" target="_blank" rel="noopener">Scheda Orto Mio</a></p>` : ''}` : ''}
       ${ac.stagioni.length ? `<div class="etichetta">${om ? 'Stima per stagione sul nostro terreno' : 'Ogni quanto, quando è cresciuta'}</div>
         <table class="tab-semplice">${ac.stagioni.map(([n, t], i) => `<tr class="${i === ac.attuale ? 'ad-ora' : ''}"><td><strong>${n}</strong>${i === ac.attuale ? ' <span class="pill">adesso</span>' : ''}</td><td>${esc(t)}</td></tr>`).join('')}</table>
         <p class="muted piccolo">Con la goccia, su terreno sabbioso (asciuga in fretta: d'estate turni giornalieri o a giorni alterni). Con il telo o la paglia serve meno acqua; a mano con la canna un po' di più. Meglio la mattina presto.</p>
@@ -3000,6 +3002,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [49, '⏱️', 'Giorni alla raccolta', 'Nella scheda di ogni ortaggio trovi dopo quanti giorni si raccoglie. Piselli, broccoli e spinaci messi in primavera ora hanno tempi più corti di quelli messi in autunno.', '#/adesso?vista=anno'],
   [46, '🌿', 'Periodi e distanze secondo Orto Mio', 'Il calendario dei trapianti e le distanze tra le piante ora seguono le schede di Orto Mio. In ogni scheda di Piantare trovi anche quanta acqua dare e se serve il telo.', '#/adesso?vista=anno'],
   [43, '🌱', 'Cosa posso piantare adesso?', 'In Calendario → Piantare ora: ti dice subito cosa si può mettere in questi giorni (seme, piantina o innesto) guardando il periodo e il meteo. C\'è il calendario dell\'anno colorato per ortaggio: toccandone uno vedi come si mette, se serve il telo nero e quanta acqua dare.', '#/adesso'],
   [34, '🧺', 'Scegli gli ortaggi, il piano lo fa il sito', 'Metti la spunta su cosa vuoi piantare (anche il tipo, per esempio San Marzano o datterino) e il sito dispone tutto nei filari. Poi puoi cambiare a mano.', '#/lotto'],

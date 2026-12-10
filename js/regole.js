@@ -306,6 +306,15 @@ export const ALTRA_COLTURA = { nome: 'Altra coltura', icona: '🌱', famiglia: '
 export function infoColtura(specie) {
   return COLTURE[specie] || { ...ALTRA_COLTURA, nome: specie || 'Altra coltura' };
 }
+// Messe in primavera crescono molto più in fretta che in autunno-inverno: giorni fino alla raccolta per chi le mette tra febbraio e maggio
+const GIORNI_PRIMAVERA = { pisello: [60, 90], broccolo: [60, 100], spinacio: [30, 50] };
+/** Giorni dalla messa in campo alla raccolta, secondo quando è stata messa. @returns {[number, number]} */
+export function giorniPer(specie, dataImpianto) {
+  const base = infoColtura(specie).giorni || [60, 120];
+  const m = dataImpianto ? Number(String(dataImpianto).slice(5, 7)) : 0;
+  return GIORNI_PRIMAVERA[specie] && m >= 2 && m <= 5 ? GIORNI_PRIMAVERA[specie] : base;
+}
+export const giorniPrimavera = (specie) => GIORNI_PRIMAVERA[specie] || null;
 
 // =====================================================================
 //  Configurazione del lotto: scelte possibili
@@ -734,12 +743,12 @@ export function calcolaPromemoria({ lotti = [], colture = [], attivita = [], met
     }
     // Raccolta
     const eta = giorniTra(c.data_impianto, oggi);
-    if (info.raccolta.length && eta >= info.giorni[0] && eta <= info.giorni[1]) {
+    if (info.raccolta.length && eta >= giorniPer(c.specie, c.data_impianto)[0] && eta <= giorniPer(c.specie, c.data_impianto)[1]) {
       out.push({ chiave: `${c.id}:raccolta`, tipo: 'raccolta', livello: 'info',
         titolo: `In raccolta · ${etichettaColtura(c)}`,
         testo: 'Dovrebbe essere in produzione: ricordati di segnare i kg raccolti.',
         lottoId: c.lotto_id, colturaId: c.id, lottoNome: nomeLotto(c.lotto_id) });
-    } else if (info.famiglia !== 'perenni' && eta > info.giorni[1] + 30) {
+    } else if (info.famiglia !== 'perenni' && eta > giorniPer(c.specie, c.data_impianto)[1] + 30) {
       out.push({ chiave: `${c.id}:fine`, tipo: 'nota', livello: 'info',
         titolo: `Ancora in campo? · ${etichettaColtura(c)}`,
         testo: 'Il ciclo dovrebbe essere finito: se l\'hai tolta, segnala come finita (serve per la rotazione).',
@@ -970,7 +979,7 @@ export function prossimeScadenze({ colture = [], attivita = [], oggi = isoOggi()
         d = aggiungiGiorni(d, r.ogni); n++;
       }
     }
-    const inizioRacc = aggiungiGiorni(c.data_impianto, info.giorni[0]);
+    const inizioRacc = aggiungiGiorni(c.data_impianto, giorniPer(c.specie, c.data_impianto)[0]);
     if (info.raccolta.length && inizioRacc > oggi && inizioRacc <= limite) {
       out.push({ data: inizioRacc, tipo: 'raccolta', testo: 'Inizio raccolta previsto', coltura: c, etichetta: etichettaColtura(c) });
     }
@@ -1015,7 +1024,7 @@ export function calendario({ colture = [], attivita = [], oggi = isoOggi(), gior
       while (d <= limite && d <= fine && n < 80) { if (d >= oggi && (!r.mesi || r.mesi.includes(meseDi(d))) && !sostituita(c, r.tipo, ricorrenze, metaDi, d)) metti(d, r.tipo, r.testo, c, prog); d = aggiungiGiorni(d, r.ogni); n++; }
     }
     if (info.raccolta.length) {
-      const ir = aggiungiGiorni(c.data_impianto, info.giorni[0]);
+      const ir = aggiungiGiorni(c.data_impianto, giorniPer(c.specie, c.data_impianto)[0]);
       if (ir > oggi && ir <= limite) metti(ir, 'raccolta', 'Inizio raccolta previsto', c, prog);
     }
   }

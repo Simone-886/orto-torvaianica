@@ -92,6 +92,20 @@ export const ORTOMIO = {
     distanze: '5 cm sulla fila, 25 cm tra le file.',
     acqua: ['Prime settimane: spesso e poca.', 'Poi lasciare asciugare tra un turno e l\'altro; poca nei periodi freschi.', 'Quando ingrossa la radice: 1–2 volte a settimana.'] },
 };
-export const urlOrtoMio = (specie) => (ORTOMIO[specie] ? U + ORTOMIO[specie].pagina : null);
+// Ortaggi senza scheda Orto Mio letta: indicazioni riassunte da altre guide (il campo "fonte" dice quale)
+ORTOMIO.fava = { fonte: 'la guida di SeminaLab',
+  distanze: '15–20 cm tra un seme e l\'altro, 40–50 cm tra le file.',
+  acqua: ['Dopo la semina: una bagnata leggera per farla germinare.', 'Poi solo quando il terreno è asciutto: non ama i ristagni.'],
+  cure: ['Semina a 5–7 cm di profondità, poi si copre e si preme leggermente con le mani. C\'è chi consiglia di mettere il seme con il "segno" scuro verso il basso.',
+    'Terreno lavorato a 20–30 cm, soffice e ben drenato, con compost maturo qualche settimana prima. Posto al sole e riparato dal vento forte.',
+    'Non seminarla dove c\'erano altri legumi (fagioli, piselli, fave).',
+    'Tenere pulito dalle erbacce, soprattutto nei primi mesi.',
+    'Quando è alta 30–40 cm, nelle zone ventose come la nostra servono canne o una rete di sostegno perché non si pieghi.',
+    'Regge bene il freddo, anche qualche grado sotto zero se è già radicata: il tessuto non tessuto serve solo con gelate forti.',
+    'Da tenere d\'occhio: afidi sulle punte tenere, lumache sui germogli, oidio se c\'è troppa umidità. Piante non troppo fitte, così circola l\'aria.',
+    'Tempi: spunta in 7–14 giorni, fiorisce dopo 2–3 mesi, i baccelli si formano a 3–4 mesi e si raccoglie dopo 4–6 mesi, di solito da marzo a maggio.',
+    'Raccogliere i baccelli verdi, sodi e pieni, e farlo spesso: la pianta ne produce di nuovi.',
+    'Varietà: Aguadulce e Superaguadulce (baccelli lunghi, molto produttive, semi grandi e dolci), Windsor (rustica, baccelli medi), Superprecoce (ciclo più breve), a seme piccolo (più rustiche).'] };
+export const urlOrtoMio = (specie) => (ORTOMIO[specie] && ORTOMIO[specie].pagina ? U + ORTOMIO[specie].pagina : null);
 // scala dell'acqua usata da Orto Mio nelle sue legende
 export const SCALA_ORTOMIO = 'Scala Orto Mio: irrigazioni moderate = ogni 4–10 giorni in primavera e autunno e ogni 2–4 d\'estate; abbastanza frequenti = ogni 3–7 giorni in primavera e autunno e ogni 1–2 d\'estate.';
