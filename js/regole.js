@@ -1212,3 +1212,49 @@ export function cosaPiantare({ meteo = null, oggi = isoOggi(), mese = null, gior
   out.traPoco.sort(perData); out.dopo.sort(perData);
   return out;
 }
+
+
+// ---- Scheda rapida per mettere una coltura: telo nero e acqua (indicazioni generali per terreno sabbioso con la goccia) ----
+const TELO_SI = new Set(['pomodoro', 'peperone', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fragola']);
+const TELO_UTILE = new Set(['lattuga', 'cavolfiore', 'broccolo', 'cavolo', 'finocchio', 'radicchio', 'catalogna', 'sedano', 'basilico', 'bietola', 'cipolla', 'aglio', 'mais', 'carciofo']);
+/** @returns {{livello:'si'|'utile'|'no', titolo:string, testo:string}} */
+export function teloPer(specie) {
+  if (TELO_SI.has(specie)) return { livello: 'si', titolo: 'Sì, consigliato',
+    testo: 'Telo nero steso e picchettato prima di piantare, con l\'ala gocciolante sotto: tiene l\'umido, scalda il terreno e ferma le erbacce. Si pianta in un taglio a croce.' };
+  if (TELO_UTILE.has(specie)) return { livello: 'utile', titolo: 'Non serve per forza, ma aiuta',
+    testo: specie === 'aglio' || specie === 'cipolla' ? 'Va bene anche il terreno nudo, zappettando tra le file. Con il telo forato si risparmia la pulizia dalle erbacce.'
+      : 'Si può mettere su telo forato oppure su terreno nudo con un po\' di paglia intorno. Con il telo servono meno acqua e meno pulizia.' };
+  return { livello: 'no', titolo: 'No',
+    testo: specie === 'patata' ? 'Si coltiva su terreno nudo perché va rincalzata (terra accostata al fusto) man mano che cresce.'
+      : specie === 'sovescio' ? 'Si semina a spaglio su tutto il terreno e poi si interra.'
+      : 'Si semina fitta in fila sul terreno nudo: il telo darebbe solo fastidio. Semmai un po\' di paglia tra le file quando le piante sono alte una spanna.' };
+}
+const OGNI_QUANTO = {   // [inverno, mezze stagioni, maggio e settembre, estate]
+  alta: ['Di solito basta la pioggia; dai acqua se non piove da una settimana.', 'Ogni 2–3 giorni.', 'Ogni giorno, o un giorno sì e uno no.', 'Tutti i giorni all\'alba; con il caldo forte due turni brevi.'],
+  media: ['Di solito basta la pioggia; dai acqua se non piove da 10–15 giorni.', 'Ogni 3–4 giorni.', 'Ogni 2 giorni.', 'Tutti i giorni, o un giorno sì e uno no.'],
+  bassa: ['Basta la pioggia; acqua solo dopo due settimane senza piogge.', 'Una volta a settimana.', 'Ogni 3–4 giorni.', 'Ogni 2–3 giorni.'],
+};
+const STAGIONI_ACQUA = ['Da novembre a febbraio', 'Marzo, aprile e ottobre', 'Maggio e settembre', 'Da giugno ad agosto'];
+const stagioneAcqua = (m) => ([11, 12, 1, 2].includes(m) ? 0 : [3, 4, 10].includes(m) ? 1 : [5, 9].includes(m) ? 2 : 3);
+/** Acqua per una coltura: quando la metti, in questi giorni (col meteo) e nelle stagioni. livello = 'alta' | 'media' | 'bassa' */
+export function acquaImpianto(specie, livello = 'media', meteo = null, oggi = isoOggi()) {
+  const c = COLTURE[specie]; const tab = OGNI_QUANTO[livello] || OGNI_QUANTO.media;
+  const impianto = [];
+  if (specie === 'sovescio') return { impianto: ['Non si irriga: si semina prima delle piogge d\'autunno.'], adesso: null, stagioni: [], serveOra: false };
+  if (c && c.semina.length) impianto.push('Dopo la semina: bagna a pioggia fine e tieni il terreno umido finché spunta (ogni 1–2 giorni se non piove).');
+  if (c && c.trapianto.length) impianto.push('Al trapianto: bagna il foro prima e dopo. Per i primi 7–10 giorni poca acqua ma spesso (ogni giorno d\'estate, ogni 2–3 giorni col fresco), poi si allungano i turni.');
+  const st = stagioneAcqua(meseDi(oggi)); let adesso = null; let serveOra = null;
+  if (meteo && meteo.giorni && meteo.giorni.length) {
+    const inArrivo = somma(meteo, 'pioggia', oggi, aggiungiGiorni(oggi, 2)); const caduta = somma(meteo, 'pioggia', aggiungiGiorni(oggi, -3), aggiungiGiorni(oggi, -1));
+    if (inArrivo >= 8 || caduta >= 10) { serveOra = false;
+      adesso = `In questi giorni ci pensa la pioggia (${caduta >= 10 ? Math.round(caduta) + ' mm caduti negli ultimi tre giorni' : Math.round(inArrivo) + ' mm previsti in tre giorni'}): basta bagnare il foro quando pianti, poi niente finché il terreno resta umido.`; }
+    else { serveOra = true;
+      adesso = `Nei prossimi tre giorni non è prevista pioggia utile (${Math.round(inArrivo)} mm): bagna bene quando semini o pianti e tieni umido i primi giorni. Dopo: ${tab[st].charAt(0).toLowerCase() + tab[st].slice(1)} Prova con un dito: se a 3–4 cm il terreno è asciutto, è ora.`; }
+  }
+  return { impianto, adesso, serveOra, attuale: st, stagioni: STAGIONI_ACQUA.map((n, i) => [n, tab[i]]) };
+}
+// un colore per ortaggio, per il calendario dell'anno (abbastanza scuri da leggerci sopra in bianco)
+export const COLORE_ORTAGGIO = { pomodoro: '#c0392b', peperone: '#d35400', melanzana: '#6c3483', patata: '#8d6e3f', zucchina: '#2e7d32', cetriolo: '#1b7a5a', melone: '#c77700', anguria: '#b0305a', zucca: '#bf5b04',
+  fagiolino: '#3d8b37', fagiolo: '#7b4b2a', fava: '#4f7a28', pisello: '#5a9216', aglio: '#7a6f9b', cipolla: '#a0522d', lattuga: '#43a047', catalogna: '#2f6b3a', radicchio: '#8e244d',
+  bietola: '#ad1457', spinacio: '#1e6b46', rucola: '#558b2f', ravanello: '#c2185b', carota: '#d2691e', finocchio: '#4a8f7b', cavolfiore: '#7d8a2e', broccolo: '#2d6a4f', cavolo: '#3f6f8f',
+  cime_di_rapa: '#6b8e23', sedano: '#5c9e31', mais: '#b8860b', basilico: '#2e8b57', prezzemolo: '#3a7d44', carciofo: '#5b6ea8', fragola: '#c62839', asparago: '#4b7f52', sovescio: '#6d6d6d' };

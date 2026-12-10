@@ -701,3 +701,31 @@ body.con-etichetta::after { content: ""; position: fixed; left: 0; right: 0; bot
 .ad-link { display: block; margin: 12px 0; }
 .tab a { min-width: 0; } @media (max-width: 360px) { .tab a { font-size: .68rem; } }
 .ad-voce .riga-tit a { white-space: nowrap; }
+
+a.ad-voce { display: block; text-decoration: none; color: inherit; }
+.ad-apri { color: var(--verde); white-space: nowrap; }
+.ad-chips { margin-top: 8px; }
+a.ad-dopo { display: block; text-decoration: none; color: inherit; }
+.ad-modo.poi { color: var(--muted); }
+tr.ad-ora td { background: var(--verde-chiaro); }
+.anno-box { overflow-x: auto; background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--raggio); }
+table.anno { border-collapse: collapse; width: 100%; min-width: 340px; table-layout: fixed; }
+table.anno th { text-align: left; font-weight: 600; font-size: .8rem; padding: 4px 4px 4px 6px; width: 104px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: sticky; left: 0; background: var(--carta); }
+table.anno thead td { text-align: center; font-size: .75rem; color: var(--muted); padding: 6px 0; }
+table.anno td { padding: 3px 1px; border-left: 1px solid var(--bordo); }
+table.anno td.ora { background: var(--giallo-chiaro); }
+table.anno thead td.ora { font-weight: 700; color: var(--testo); }
+table.anno tbody tr { border-top: 1px solid var(--bordo); cursor: pointer; }
+table.anno td i, .anno-leg i { display: block; height: 6px; margin: 2px 0; border-radius: 2px; }
+table.anno td i.s, .anno-leg i.s { opacity: .55; }
+table.anno td i.r, .anno-leg i.r { height: 4px; background: repeating-linear-gradient(90deg, var(--terra) 0 4px, transparent 4px 6px); }
+.anno-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.anno-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.anno-leg i { width: 26px; display: inline-block; margin: 0; }
+.anno-leg div { flex-basis: 100%; }
+table.anno.uno { min-width: 0; margin: 0; }
+table.anno.uno th { width: 88px; }
+table.anno.uno td { height: 30px; }
+table.anno.uno td i { height: 12px; }
+table.anno.uno td i.r { height: 8px; }
+.card .anno-box { margin: 8px 0 12px; }
