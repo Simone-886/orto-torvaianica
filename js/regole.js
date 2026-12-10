@@ -336,10 +336,10 @@ export function haCopertura(filare) {
 
 // Distanza consigliata tra le piante sulla fila, in cm
 export const DISTANZE = {
-  pomodoro: 50, peperone: 50, melanzana: 60, patata: 30, zucchina: 100, cetriolo: 50, melone: 100, anguria: 150, zucca: 150,
-  fagiolino: 10, fagiolo: 10, fava: 20, pisello: 10, aglio: 12, cipolla: 15, lattuga: 30, catalogna: 30, radicchio: 30,
-  bietola: 30, spinacio: 10, rucola: 5, ravanello: 5, carota: 5, finocchio: 25, cavolfiore: 60, broccolo: 60, cavolo: 50,
-  cime_di_rapa: 25, sedano: 30, mais: 30, basilico: 25, prezzemolo: 15, carciofo: 100, fragola: 30, asparago: 40, sovescio: 5,
+  pomodoro: 50, peperone: 50, melanzana: 50, patata: 30, zucchina: 80, cetriolo: 50, melone: 100, anguria: 100, zucca: 100,
+  fagiolino: 10, fagiolo: 10, fava: 20, pisello: 10, aglio: 15, cipolla: 15, lattuga: 25, catalogna: 30, radicchio: 30,
+  bietola: 25, spinacio: 10, rucola: 5, ravanello: 5, carota: 5, finocchio: 25, cavolfiore: 50, broccolo: 50, cavolo: 50,
+  cime_di_rapa: 20, sedano: 25, mais: 25, basilico: 25, prezzemolo: 15, carciofo: 100, fragola: 30, asparago: 30, sovescio: 5,
 };
 // Ogni quanti fori mettere una pianta (1 = in ogni foro); più piante per foro se la coltura è fitta
 export function foriOgni(specie, passoCm) {
@@ -358,6 +358,20 @@ export const ESTIVE = new Set(['pomodoro', 'peperone', 'melanzana', 'zucchina', 
 for (const k of ['pomodoro', 'peperone', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'basilico']) {
   if (COLTURE[k] && COLTURE[k].trapianto.length && !COLTURE[k].trapianto.includes(6)) COLTURE[k].trapianto.push(6);
 }
+
+// ---- Periodi di trapianto allineati alle piantine Orto Mio (schede e calendario dei trapianti 2026, zone miti del centro) ----
+const TRAPIANTO_ORTOMIO = {
+  pomodoro: [4, 5, 6, 7, 8], peperone: [4, 5, 6], melanzana: [4, 5, 6], zucchina: [4, 5, 6, 7, 8], cetriolo: [5, 6, 7, 8],
+  melone: [4, 5, 6], anguria: [4, 5, 6], zucca: [4, 5, 6],
+  lattuga: [1, 2, 3, 4, 5, 8, 9, 10], cavolfiore: [3, 4, 8, 9], broccolo: [3, 4, 8, 9], cavolo: [2, 3, 4, 8, 9, 10],
+  finocchio: [3, 4, 8, 9, 10], sedano: [3, 4, 5, 6, 9], cipolla: [10, 11, 2, 3, 4, 5], aglio: [11, 12, 1, 2, 3],
+  bietola: [2, 3, 4, 5, 6, 7, 8, 9, 10], radicchio: [8, 9], catalogna: [8, 9], fragola: [3, 4, 9, 10], basilico: [5, 6, 7],
+  prezzemolo: [3, 4, 5, 6, 7, 8, 9, 10], carciofo: [3, 4, 8, 9, 10], asparago: [4, 5, 6], cime_di_rapa: [8, 9, 10],
+  spinacio: [2, 3, 9, 10], rucola: [3, 4, 5, 9, 10], mais: [4, 5, 6], carota: [3, 4, 5, 9],
+};
+for (const k of Object.keys(TRAPIANTO_ORTOMIO)) if (COLTURE[k]) COLTURE[k].trapianto = TRAPIANTO_ORTOMIO[k];
+// si trovano anche come piantine, ma di solito si seminano direttamente in campo: il seme resta la scelta proposta
+const SEMINA_DIRETTA = new Set(['aglio', 'spinacio', 'rucola', 'carota', 'cime_di_rapa', 'mais', 'prezzemolo']);
 const NON_SUGGERITE = new Set(['carciofo', 'asparago', 'fragola']); // perenni: angolo fisso, si scelgono a mano
 
 /**
@@ -403,9 +417,9 @@ export function suggerimentiFilare({ filare, filari = [], colture = [], oggi = i
 // =====================================================================
 //  Pianificazione: date previste, colture consigliate per metà, schema pronto
 // =====================================================================
-const GIORNO_INIZIO = { pomodoro: 20, peperone: 25, melanzana: 25 }; // trapianto da fine aprile, non prima
+const GIORNO_INIZIO = { pomodoro: 15, peperone: 15, melanzana: 15, melone: 15, anguria: 15, zucca: 15 }; // trapianto in campo aperto da metà aprile (Orto Mio), non prima
 const GIORNO_SEME = { pomodoro: 15, peperone: 15, melanzana: 15 }; // semenzaio da metà febbraio
-export const tipoPredefinito = (specie) => { const c = COLTURE[specie]; return c && !c.trapianto.length ? 'seme' : 'piantina'; };
+export const tipoPredefinito = (specie) => { const c = COLTURE[specie]; return c && (!c.trapianto.length || SEMINA_DIRETTA.has(specie)) ? 'seme' : 'piantina'; };
 
 // ---- Tre modi di mettere una coltura: seme, piantina, piantina innestata ----
 export const TIPI_IMPIANTO = {
@@ -446,8 +460,8 @@ export function infoImpianto(specie, tipo) {
   if (tipo === 'seme') {
     if (specie === 'cipolla') return { quando: `I bulbilli si mettono direttamente in campo ${periodo(c.semina)}.`,
       note: ['Punta in alto, appena coperti di terra.', `In alternativa le piantine, ${periodo(c.trapianto)}.`] };
-    if (!c.trapianto.length) return { quando: `Si semina direttamente in campo ${periodo(c.semina)}.`,
-      note: [specie === 'patata' ? 'Tuberi con le gemme verso l\'alto, a 10 cm di profondità.' : specie === 'aglio' ? 'Spicchi con la punta in alto, a 3–4 cm di profondità.'
+    if (!c.trapianto.length || SEMINA_DIRETTA.has(specie)) return { quando: `Si semina direttamente in campo ${periodo(c.semina)}.`,
+      note: [...(c.trapianto.length ? [`In alternativa le piantine, ${periodo(c.trapianto)}.`] : []), specie === 'patata' ? 'Tuberi con le gemme verso l\'alto, a 10 cm di profondità.' : specie === 'aglio' ? 'Spicchi con la punta in alto, a 3–4 cm di profondità.'
         : fitta ? 'A fila continua lungo il gocciolatore, poi si dirada.' : '2–3 semi per foro; quando spuntano si lascia la piantina più forte.'] };
     if (SEMINA_NEL_FORO.has(specie)) return { quando: `Si semina ${periodo(c.semina)}: in semenzaio oppure direttamente nel foro.`,
       note: ['Nel foro: 2–3 semi, poi si tiene la piantina più forte.', `Chi parte dal semenzaio trapianta ${periodo(c.trapianto)}.`] };
@@ -1187,7 +1201,7 @@ export function cosaPiantare({ meteo = null, oggi = isoOggi(), mese = null, gior
       const lista = tipo === 'seme' ? c.semina : c.trapianto; if (!lista.length) continue;
       const da = soloCalendario ? (lista.includes(mese) ? rif : null) : prossimaData(specie, tipo, oggi);
       if (soloCalendario && !da) continue;
-      const dove = tipo !== 'seme' ? 'campo' : !c.trapianto.length ? 'campo' : SEMINA_NEL_FORO.has(specie) ? 'foro' : 'semenzaio';
+      const dove = tipo !== 'seme' ? 'campo' : (!c.trapianto.length || SEMINA_DIRETTA.has(specie)) ? 'campo' : SEMINA_NEL_FORO.has(specie) ? 'foro' : 'semenzaio';
       const m = { tipo, dove, da, stato: 'dopo', sintesi: '' };
       if (soloCalendario) m.stato = 'periodo';
       else if (da === oggi) {
