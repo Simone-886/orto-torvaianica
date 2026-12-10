@@ -117,9 +117,9 @@ const invalida = () => { if (S.dati) S.dati.t = 0; };
 // ---------------------------------------------------------------------
 // Layout
 // ---------------------------------------------------------------------
-function layout(titolo, corpo, { indietro = null, attivo = '' } = {}) {
+function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = false } = {}) {
   if (titolo === 'Oggi') setTimeout(popupIngresso, 400);
-  const sel = S.lotti.length > 1 ? `
+  const sel = senzaLotto ? '' : S.lotti.length > 1 ? `
     <select id="selLotto" aria-label="Lotto">
       <option value="tutti" ${S.lottoSel === 'tutti' ? 'selected' : ''}>${isAdmin() ? 'Tutti i lotti' : 'Tutti i miei lotti'}</option>
       ${S.lotti.map((l) => `<option value="${l.id}" ${String(S.lottoSel) === String(l.id) ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
@@ -2118,7 +2118,7 @@ async function viewAdesso(q) {
     ${!mese && r.dopo.length ? `<details class="card"><summary>Non è periodo (${r.dopo.length})</summary>${r.dopo.map((v) => { const c = R.COLTURE[v.specie]; return `<a class="ad-dopo" href="#/adesso/${v.specie}">${c.icona} ${esc(c.nome)} <span class="muted piccolo">dal ${corta(v.da)} ›</span></a>`; }).join('')}</details>` : ''}
     <p class="muted piccolo">Periodi e soglie sono indicazioni generali per la costa laziale: guarda sempre anche il terreno e le piantine che hai.</p>
     ${S.lotti && S.lotti.length ? '<button class="btn secondario grande" data-go="#/piantato">🌱 Ho seminato o piantato</button>' : ''}`,
-    { attivo: 'adesso' });
+    { attivo: 'adesso', senzaLotto: true });
   document.getElementById('adMese').onchange = (e) => vai(Number(e.target.value) === mOggi ? '#/adesso' : `#/adesso?mese=${e.target.value}`);
 }
 
@@ -2155,7 +2155,7 @@ function viewAdessoAnno() {
     <div class="anno-box"><table class="anno">
       <thead><tr><th></th>${R.MESI.map((n, i) => `<td class="${i + 1 === mOggi ? 'ora' : ''}">${n[0].toUpperCase()}</td>`).join('')}</tr></thead>
       <tbody>${righe}</tbody></table></div>
-    <p class="muted piccolo">Periodi indicativi per la costa laziale.</p>`, { attivo: 'adesso' });
+    <p class="muted piccolo">Periodi indicativi per la costa laziale.</p>`, { attivo: 'adesso', senzaLotto: true });
   attaccaOrtaggio();
 }
 
@@ -2174,19 +2174,32 @@ async function viewAdessoSpecie(specie) {
   const teloOm = om && om.telo ? { livello: om.telo, titolo: om.telo === 'si' ? 'Sì, consigliato' : 'Non serve per forza, ma aiuta', testo: om.teloNota } : null;
   const teF = teloOm || te;
   const modi = (voce ? voce.modi : []).map((m) => { const info = R.infoImpianto(specie, m.tipo);
-    return `<div class="card"><h2>${R.TIPI_IMPIANTO[m.tipo].icona} ${esc(R.etichettaTipo(specie, m.tipo))} <span class="muted piccolo">${doveT[m.dove]}</span></h2>
+    return `<div class="ad-sez"><h3>${R.TIPI_IMPIANTO[m.tipo].icona} ${esc(R.etichettaTipo(specie, m.tipo))} <span class="muted piccolo">${doveT[m.dove]}</span></h3>
       <p class="ad-modo ${m.stato === 'ok' || m.stato === 'periodo' ? 'ok' : m.stato === 'sposta' || m.stato === 'aspetta' ? 'aspetta' : 'poi'}">${esc(statoT(m))}</p>
       <p>${esc(info.quando)}</p><ul class="elenco">${info.note.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>`; }).join('');
+  // riassunto: le quattro cose che servono subito
+  const ms = voce ? voce.modi : []; const haS = (st) => ms.find((m) => st.includes(m.stato));
+  const mOk = haS(['ok', 'periodo']); const mAsp = haS(['sposta', 'aspetta']); const primo = ms.map((m) => m.da).filter(Boolean).sort()[0];
+  const rAdesso = mOk ? ['ok', `✅ Adesso si può: ${R.etichettaTipo(specie, mOk.tipo).toLowerCase()} ${doveT[mOk.dove]}.`]
+    : mAsp ? ['aspetta', `⏳ È il periodo, ma meglio aspettare${mAsp.consigliata ? ` fino al ${corta(mAsp.consigliata)}` : ' qualche giorno'} per il meteo.`]
+    : ['poi', `Non è periodo${primo ? `: si parte dal ${corta(primo)}` : ''}.`];
+  const rAcqua = ac.serveOra === false ? 'In questi giorni basta la pioggia.' : om ? om.acqua[0] : `${fr.nome}.`;
   layout(c.nome, `${scegliOrtaggio(specie)}
-    <div class="card" style="border-top:6px solid ${col}"><h2>${c.icona} ${esc(c.nome)}</h2>
+    <div class="card ad-riass" style="border-top:6px solid ${col}"><h2>${c.icona} ${esc(c.nome)}</h2>
       ${annoOrtaggio(specie)}
+      <p class="ad-modo ${rAdesso[0]}"><strong>${esc(rAdesso[1])}</strong></p>
+      <dl class="ad-dl">
+        <dt>📏 Distanze</dt><dd>${om ? esc(om.distanze) : dist ? `circa ${dist} cm tra una pianta e l'altra` : '—'}</dd>
+        <dt>💧 Acqua</dt><dd>${esc(rAcqua)}</dd>
+        <dt>⬛ Telo nero</dt><dd>${esc(teF.titolo)}</dd>
+      </dl></div>
+    <details class="card"><summary>🗓️ Quando e come si mette</summary>
       <p class="piccolo">${c.semina.length ? `🌰 Semina: ${esc(R.periodo(c.semina))}.<br>` : ''}${c.trapianto.length ? `🌱 Trapianto: ${esc(R.periodo(c.trapianto))}.<br>` : ''}${c.raccolta.length ? `🧺 Raccolta: ${esc(R.periodo(c.raccolta))}.` : ''}</p>
-      ${om ? `<p class="piccolo">📏 Distanze: <strong>${esc(om.distanze)}</strong></p>` : dist ? `<p class="piccolo">📏 Distanza tra una pianta e l'altra sulla fila: circa <strong>${dist} cm</strong>.</p>` : ''}
-      ${om ? `<p class="piccolo">🌱 Trapianto delle piantine Orto Mio: ${esc(om.trapianto)}</p>` : ''}</div>
-    ${modi}
-    <div class="card"><h2>⬛ Telo nero: ${esc(teF.titolo)}</h2><p>${esc(teF.testo)}</p>
-      <p class="muted piccolo">${teloOm ? 'Indicazione di Orto Mio.' : om ? 'La scheda Orto Mio non parla di pacciamatura per questo ortaggio: questa è un\'indicazione generale.' : 'Indicazione generale.'}</p></div>
-    <div class="card"><h2>💧 Acqua</h2>
+      ${om ? `<p class="piccolo">Piantine Orto Mio: ${esc(om.trapianto)}</p>` : ''}
+      ${modi}</details>
+    <details class="card"><summary>⬛ Telo nero: ${esc(teF.titolo.toLowerCase())}</summary><p>${esc(teF.testo)}</p>
+      <p class="muted piccolo">${teloOm ? 'Indicazione di Orto Mio.' : om ? 'La scheda Orto Mio non parla di pacciamatura per questo ortaggio: questa è un\'indicazione generale.' : 'Indicazione generale.'}</p></details>
+    <details class="card"><summary>💧 Acqua: quanta e ogni quanto</summary>
       <p><strong>Quanta: ${V.ETICHETTA_ACQUA[bis.livello]}.</strong> ${esc(bis.nota)}</p>
       <p><strong>Ogni quanto: ${esc(fr.nome.toLowerCase())}.</strong> ${esc(fr.perche)}</p>
       <p class="piccolo">Il momento in cui non deve mai mancare: dalla fioritura a quando ingrossano frutti, cespi o radici. Verso la raccolta ne serve meno.</p>
@@ -2197,13 +2210,13 @@ async function viewAdessoSpecie(specie) {
       ${ac.stagioni.length ? `<div class="etichetta">${om ? 'Stima per stagione sul nostro terreno' : 'Ogni quanto, quando è cresciuta'}</div>
         <table class="tab-semplice">${ac.stagioni.map(([n, t], i) => `<tr class="${i === ac.attuale ? 'ad-ora' : ''}"><td><strong>${n}</strong>${i === ac.attuale ? ' <span class="pill">adesso</span>' : ''}</td><td>${esc(t)}</td></tr>`).join('')}</table>
         <p class="muted piccolo">Con la goccia, su terreno sabbioso (asciuga in fretta: d'estate turni giornalieri o a giorni alterni). Con il telo o la paglia serve meno acqua; a mano con la canna un po' di più. Meglio la mattina presto.</p>
-        <p class="muted piccolo">Da dove vengono i dati: ${fr.daTabella ? 'profondità delle radici e sensibilità alla sete dalle tabelle FAO' : 'questo ortaggio non è nelle tabelle FAO, l\'ho classificato per somiglianza'}; i giorni tra un turno e l'altro sono una traduzione pratica per il nostro terreno, da aggiustare guardando la terra. ${R.FONTI_ACQUA.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' · ')}</p>` : ''}</div>
+        <p class="muted piccolo">Da dove vengono i dati: ${fr.daTabella ? 'profondità delle radici e sensibilità alla sete dalle tabelle FAO' : 'questo ortaggio non è nelle tabelle FAO, l\'ho classificato per somiglianza'}; i giorni tra un turno e l'altro sono una traduzione pratica per il nostro terreno, da aggiustare guardando la terra. ${R.FONTI_ACQUA.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' · ')}</p>` : ''}</details>
     ${G.GUIDA[specie] ? `<button class="btn grande" data-go="#/guida/${specie}">📖 Guida completa: sostegni, tagli, problemi</button>` : ''}
-    <div class="card"><h2>🎬 Per vedere come si fa</h2>
+    <details class="card"><summary>🎬 Video e schede</summary>
       <p class="piccolo"><a href="https://www.youtube.com/@mattthefarmerofficial/search?query=${encodeURIComponent(c.nome.split(/ \(| \//)[0])}" target="_blank" rel="noopener">I video di Matt The Farmer su ${esc(c.nome.split(/ \(| \//)[0].toLowerCase())}</a>${urlOrtoMio(specie) ? ` · <a href="${urlOrtoMio(specie)}" target="_blank" rel="noopener">La scheda Orto Mio</a>` : ''}</p>
-      <p class="muted piccolo">Matt coltiva nel Nord Italia: i consigli sul come valgono anche qui, ma per le date guarda il calendario di questa pagina, perché da noi sulla costa la stagione parte prima.</p></div>
+      <p class="muted piccolo">Matt coltiva nel Nord Italia: i consigli sul come valgono anche qui, ma per le date guarda il calendario di questa pagina, perché da noi sulla costa la stagione parte prima.</p></details>
     ${S.lotti && S.lotti.length ? '<button class="btn secondario grande" data-go="#/piantato">🌱 Ho seminato o piantato</button>' : ''}`,
-    { indietro: '#/adesso', attivo: 'adesso' });
+    { indietro: '#/adesso', attivo: 'adesso', senzaLotto: true });
   attaccaOrtaggio();
 }
 

@@ -729,3 +729,12 @@ table.anno.uno td { height: 30px; }
 table.anno.uno td i { height: 12px; }
 table.anno.uno td i.r { height: 8px; }
 .card .anno-box { margin: 8px 0 12px; }
+
+/* scheda ortaggio: riassunto e sezioni */
+.ad-riass .ad-modo { margin: 10px 0; }
+.ad-dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; margin: 0; }
+.ad-dl dt { font-weight: 600; white-space: nowrap; }
+.ad-dl dd { margin: 0; }
+.ad-sez { border-top: 1px solid var(--bordo); padding-top: 10px; margin-top: 10px; }
+.ad-sez h3 { margin: 0 0 6px; font-size: 1.05rem; }
+details.card > summary { font-size: 1.05rem; }
