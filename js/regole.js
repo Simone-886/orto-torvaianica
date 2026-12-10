@@ -1173,3 +1173,42 @@ export function prossimiImpianti({ colture = [], meteo = null, oggi = isoOggi(),
   }
   return [...gruppi.values()].sort((a, b) => a.data.localeCompare(b.data) || a.specie.localeCompare(b.specie));
 }
+
+
+// ---- Cosa si può piantare adesso, senza aver fatto nessun piano: periodo + meteo dei prossimi giorni ----
+/** @returns {{adesso:Array, aspetta:Array, traPoco:Array, dopo:Array}} ogni voce: {specie, modi:[{tipo, dove, stato, sintesi, da}], da} */
+export function cosaPiantare({ meteo = null, oggi = isoOggi(), mese = null, giorniAvanti = 45 } = {}) {
+  const out = { adesso: [], aspetta: [], traPoco: [], dopo: [] };
+  const soloCalendario = mese != null;   // un altro mese: guardo solo il periodo, il meteo non si può sapere
+  const rif = soloCalendario ? `${Number(oggi.slice(0, 4)) + (mese < meseDi(oggi) ? 1 : 0)}-${String(mese).padStart(2, '0')}-15` : oggi;
+  for (const specie of Object.keys(COLTURE)) {
+    const c = COLTURE[specie]; const modi = [];
+    for (const tipo of tipiPer(specie)) {
+      const lista = tipo === 'seme' ? c.semina : c.trapianto; if (!lista.length) continue;
+      const da = soloCalendario ? (lista.includes(mese) ? rif : null) : prossimaData(specie, tipo, oggi);
+      if (soloCalendario && !da) continue;
+      const dove = tipo !== 'seme' ? 'campo' : !c.trapianto.length ? 'campo' : SEMINA_NEL_FORO.has(specie) ? 'foro' : 'semenzaio';
+      const m = { tipo, dove, da, stato: 'dopo', sintesi: '' };
+      if (soloCalendario) m.stato = 'periodo';
+      else if (da === oggi) {
+        if (dove === 'semenzaio') { m.stato = 'ok'; m.sintesi = 'In semenzaio, al riparo: il meteo non conta.'; }
+        else { const f = finestraImpianto(specie, tipo, meteo, oggi, oggi);
+          m.stato = f.stato === 'ignoto' ? 'periodo' : f.stato; m.sintesi = f.sintesi; m.consigliata = f.consigliata; }
+      } else if (giorniTra(oggi, da) <= giorniAvanti) m.stato = 'presto';
+      modi.push(m);
+    }
+    if (!modi.length) continue;
+    const ha = (st) => modi.some((m) => st.includes(m.stato));
+    const primo = modi.map((m) => m.da).sort()[0];
+    const voce = { specie, modi, da: primo };
+    if (ha(['ok', 'periodo'])) out.adesso.push(voce);
+    else if (ha(['sposta', 'aspetta'])) out.aspetta.push(voce);
+    else if (ha(['presto'])) out.traPoco.push(voce);
+    else out.dopo.push(voce);
+  }
+  const perNome = (a, b) => COLTURE[a.specie].nome.localeCompare(COLTURE[b.specie].nome, 'it');
+  out.adesso.sort(perNome); out.aspetta.sort(perNome);
+  const perData = (a, b) => (a.da < b.da ? -1 : a.da > b.da ? 1 : perNome(a, b));
+  out.traPoco.sort(perData); out.dopo.sort(perData);
+  return out;
+}
