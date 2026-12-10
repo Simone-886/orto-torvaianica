@@ -140,8 +140,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
       <a href="#/" class="${attivo === 'oggi' ? 'on' : ''}"><span>🏠</span>Oggi</a>
       <a href="#/lotto" class="${attivo === 'lotto' ? 'on' : ''}"><span>🌿</span>Lotto</a>
       <a href="#/registra" class="piu ${attivo === 'registra' ? 'on' : ''}"><span>＋</span>Registra</a>
-      <a href="#/adesso" class="${attivo === 'adesso' ? 'on' : ''}"><span>🌱</span>Piantare</a>
-      <a href="#/calendario" class="${attivo === 'calendario' ? 'on' : ''}"><span>📅</span>Calendario</a>
+      <a href="#/calendario" class="${attivo === 'calendario' || attivo === 'adesso' ? 'on' : ''}"><span>📅</span>Calendario</a>
       <a href="#/altro" class="${attivo === 'altro' ? 'on' : ''}"><span>☰</span>Altro</a>
     </nav>`;
   const s = document.getElementById('selLotto');
@@ -2079,7 +2078,7 @@ function viewColtura(id) {
 // ---------------------------------------------------------------------
 // ---------- Cosa piantare adesso: periodo + meteo, senza bisogno di aver fatto un piano ----------
 async function viewAdesso(q) {
-  if (q.get('vista') === 'anno') return viewAdessoAnno();
+  if (q.get('vista') === 'anno') return viewAdessoAnno(q);
   const mSel = Number(q.get('mese')) || null; const mOggi = Number(oggi().slice(5, 7));
   const mese = mSel && mSel !== mOggi ? mSel : null;
   if (!mese && !S.meteo) S.meteo = await caricaMeteo().catch(() => null);
@@ -2093,7 +2092,7 @@ async function viewAdesso(q) {
     return `<div class="ad-modo ${cls}"><strong>${segno} ${R.TIPI_IMPIANTO[m.tipo].icona} ${esc(R.etichettaTipo(sp, m.tipo))}</strong> <span class="muted">${doveT[m.dove]}</span><div class="piccolo">${esc(testo)}</div></div>`; };
   const scheda = (v) => { const c = R.COLTURE[v.specie];
     const fr = R.frequenzaAcqua(v.specie); const ac = R.acquaImpianto(v.specie, mese ? null : meteo, oggi()); const te = ORTOMIO[v.specie] && ORTOMIO[v.specie].telo ? { livello: ORTOMIO[v.specie].telo } : R.teloPer(v.specie);
-    return `<a class="card ad-voce" href="#/adesso/${v.specie}" style="border-left:6px solid ${R.COLORE_ORTAGGIO[v.specie] || 'var(--verde)'}"><div class="riga-tit"><strong>${c.icona} ${esc(c.nome)}</strong><span class="piccolo ad-apri">come si fa ›</span></div>
+    return `<a class="card ad-voce" href="#/adesso/${v.specie}" style="border-left:6px solid ${R.COLORE_ORTAGGIO[v.specie] || 'var(--verde)'}"><div class="riga-tit"><strong>${immagine(v.specie, 'img-coltura media') || c.icona} ${esc(c.nome)}</strong><span class="piccolo ad-apri">come si fa ›</span></div>
       ${v.modi.map((m) => riga(v.specie, m)).join('')}
       <div class="chips ad-chips"><span class="chip">💧 ${ac.serveOra === false ? 'ora basta la pioggia' : ac.serveOra ? 'ora va annaffiata' : fr.nome.toLowerCase()}</span><span class="chip">⬛ telo: ${te.livello === 'si' ? 'sì' : te.livello === 'utile' ? 'facoltativo' : 'no'}</span></div></a>`; };
   const gruppo = (tit, sotto, lista) => (lista.length ? `<h2 class="sez">${tit} <span class="badge">${lista.length}</span></h2>${sotto ? `<p class="muted piccolo">${sotto}</p>` : ''}${lista.map(scheda).join('')}` : '');
@@ -2115,16 +2114,17 @@ async function viewAdesso(q) {
     ${gruppo(mese ? '🗓️ Si mette in questo mese' : '✅ Si può mettere in questi giorni', '', r.adesso)}
     ${gruppo('⏳ È il periodo, ma il meteo dice di aspettare', 'Ricontrollo ogni giorno con le previsioni nuove.', r.aspetta)}
     ${gruppo('🔜 Tra poco', 'Nelle prossime sei settimane.', r.traPoco)}
-    ${!mese && r.dopo.length ? `<details class="card"><summary>Non è periodo (${r.dopo.length})</summary>${r.dopo.map((v) => { const c = R.COLTURE[v.specie]; return `<a class="ad-dopo" href="#/adesso/${v.specie}">${c.icona} ${esc(c.nome)} <span class="muted piccolo">dal ${corta(v.da)} ›</span></a>`; }).join('')}</details>` : ''}
+    ${!mese && r.dopo.length ? `<details class="card"><summary>Non è periodo (${r.dopo.length})</summary>${r.dopo.map((v) => { const c = R.COLTURE[v.specie]; return `<a class="ad-dopo" href="#/adesso/${v.specie}">${immagine(v.specie, 'img-coltura mini') || c.icona} ${esc(c.nome)} <span class="muted piccolo">dal ${corta(v.da)} ›</span></a>`; }).join('')}</details>` : ''}
     <p class="muted piccolo">Periodi e soglie sono indicazioni generali per la costa laziale: guarda sempre anche il terreno e le piantine che hai.</p>
     ${S.lotti && S.lotti.length ? '<button class="btn secondario grande" data-go="#/piantato">🌱 Ho seminato o piantato</button>' : ''}`,
     { attivo: 'adesso', senzaLotto: true });
   document.getElementById('adMese').onchange = (e) => vai(Number(e.target.value) === mOggi ? '#/adesso' : `#/adesso?mese=${e.target.value}`);
 }
 
-const schedeAdesso = (on) => `<div class="schede">
-  <button class="${on === 'adesso' ? 'on' : ''}" data-go="#/adesso">🌱 Adesso</button>
-  <button class="${on === 'anno' ? 'on' : ''}" data-go="#/adesso?vista=anno">🗓️ Calendario dell'anno</button></div>`;
+const schedeAdesso = (on) => `<div class="sezioni">
+  <button class="${on === 'fare' ? 'on' : ''}" data-go="#/calendario">📅 Da fare</button>
+  <button class="${on === 'adesso' ? 'on' : ''}" data-go="#/adesso">🌱 Piantare ora</button>
+  <button class="${on === 'anno' ? 'on' : ''}" data-go="#/adesso?vista=anno">🗓️ Anno</button></div>`;
 
 const scegliOrtaggio = (sel) => `<label class="ad-mese">Scegli un ortaggio e guarda il suo calendario
   <select id="adOrt"><option value="">— tutti —</option>${Object.keys(R.COLTURE).sort((x, y) => R.COLTURE[x].nome.localeCompare(R.COLTURE[y].nome, 'it')).map((k) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${R.COLTURE[k].icona} ${esc(R.COLTURE[k].nome)}</option>`).join('')}</select></label>`;
@@ -2135,26 +2135,32 @@ function annoOrtaggio(specie) {
   const fila = (nome, lista, cls, stile) => (lista.length ? `<tr><th>${nome}</th>${Array.from({ length: 12 }, (_, i) => `<td class="${i + 1 === mOggi ? 'ora' : ''}">${lista.includes(i + 1) ? `<i class="${cls}" style="${stile}"></i>` : ''}</td>`).join('')}</tr>` : '');
   return `<div class="anno-box"><table class="anno uno">
     <thead><tr><th></th>${R.MESI.map((n, i) => `<td class="${i + 1 === mOggi ? 'ora' : ''}">${n[0].toUpperCase()}</td>`).join('')}</tr></thead>
-    <tbody>${fila('🌰 Seme', c.semina, 's', `background:${col}`)}${fila('🌱 Piantina', c.trapianto, 'p', `background:${col}`)}${fila('🧺 Raccolta', c.raccolta, 'r', '')}</tbody></table></div>`;
+    <tbody>${fila('🌰 Seme', c.semina, 's', `--c:${col}`)}${fila('🌱 Piantina', c.trapianto, 'p', `background:${col}`)}${fila('🧺 Raccolta', c.raccolta, 'r', '')}</tbody></table></div>`;
 }
 
 // Calendario dell'anno: una riga per ortaggio, con il suo colore
-function viewAdessoAnno() {
-  const mOggi = Number(oggi().slice(5, 7));
-  const specie = Object.keys(R.COLTURE).sort((x, y) => R.COLTURE[x].nome.localeCompare(R.COLTURE[y].nome, 'it'));
+function viewAdessoAnno(q) {
+  const mOggi = Number(oggi().slice(5, 7)); const tutti = q.get('filtro') === 'tutti';
+  const vicini = [0, 1, 2].map((k) => ((mOggi - 1 + k) % 12) + 1);   // questo mese e i due dopo
+  const stagione = (c) => vicini.some((m) => c.semina.includes(m) || c.trapianto.includes(m));
+  const tutteSpecie = Object.keys(R.COLTURE).sort((x, y) => R.COLTURE[x].nome.localeCompare(R.COLTURE[y].nome, 'it'));
+  const specie = tutti ? tutteSpecie : tutteSpecie.filter((k) => stagione(R.COLTURE[k]));
   const righe = specie.map((k) => { const c = R.COLTURE[k]; const col = R.COLORE_ORTAGGIO[k] || '#2f6b3a';
     const celle = Array.from({ length: 12 }, (_, i) => { const m = i + 1;
-      return `<td class="${m === mOggi ? 'ora' : ''}">${c.semina.includes(m) ? `<i class="s" style="background:${col}"></i>` : '<i></i>'}${c.trapianto.includes(m) ? `<i class="p" style="background:${col}"></i>` : '<i></i>'}${c.raccolta.includes(m) ? '<i class="r"></i>' : '<i></i>'}</td>`; }).join('');
-    return `<tr data-go="#/adesso/${k}" role="link" tabindex="0"><th style="border-left:5px solid ${col}">${c.icona} ${esc(c.nome.split(/ \(| \//)[0])}</th>${celle}</tr>`; }).join('');
+      return `<td class="${m === mOggi ? 'ora' : ''}">${c.semina.includes(m) ? `<i class="s" style="--c:${col}"></i>` : '<i></i>'}${c.trapianto.includes(m) ? `<i class="p" style="background:${col}"></i>` : '<i></i>'}${c.raccolta.includes(m) ? '<i class="r"></i>' : '<i></i>'}</td>`; }).join('');
+    return `<tr data-go="#/adesso/${k}" role="link" tabindex="0"><th style="border-left:5px solid ${col}">${immagine(k, 'img-coltura mini') || c.icona} ${esc(c.nome.split(/ \(| \//)[0])}</th>${celle}</tr>`; }).join('');
   layout('Cosa piantare adesso', `${schedeAdesso('anno')}${scegliOrtaggio('')}
+    <div class="schede">
+      <button class="${tutti ? '' : 'on'}" data-go="#/adesso?vista=anno">Di stagione (${tutteSpecie.filter((k) => stagione(R.COLTURE[k])).length})</button>
+      <button class="${tutti ? 'on' : ''}" data-go="#/adesso?vista=anno&filtro=tutti">Tutti (${tutteSpecie.length})</button></div>
     <div class="card anno-leg piccolo">
-      <span><i class="s" style="background:var(--verde)"></i> seme</span>
+      <span><i class="s" style="--c:var(--verde)"></i> seme</span>
       <span><i class="p" style="background:var(--verde)"></i> piantina in campo</span>
       <span><i class="r"></i> raccolta</span>
-      <div class="muted">Ogni ortaggio ha il suo colore. La colonna evidenziata è il mese di adesso. Tocca un ortaggio per vedere come si mette, telo e acqua.</div></div>
+      <div class="muted">${tutti ? '' : `"Di stagione" = si semina o si pianta tra ${R.MESI[vicini[0] - 1]} e ${R.MESI[vicini[2] - 1]}. `}Ogni ortaggio ha il suo colore, la colonna evidenziata è il mese di adesso. Tocca un ortaggio per la sua scheda.</div></div>
     <div class="anno-box"><table class="anno">
       <thead><tr><th></th>${R.MESI.map((n, i) => `<td class="${i + 1 === mOggi ? 'ora' : ''}">${n[0].toUpperCase()}</td>`).join('')}</tr></thead>
-      <tbody>${righe}</tbody></table></div>
+      <tbody>${righe || '<tr><td colspan="13" class="muted" style="padding:12px">Niente da mettere in questo periodo.</td></tr>'}</tbody></table></div>
     <p class="muted piccolo">Periodi indicativi per la costa laziale.</p>`, { attivo: 'adesso', senzaLotto: true });
   attaccaOrtaggio();
 }
@@ -2185,7 +2191,7 @@ async function viewAdessoSpecie(specie) {
     : ['poi', `Non è periodo${primo ? `: si parte dal ${corta(primo)}` : ''}.`];
   const rAcqua = ac.serveOra === false ? 'In questi giorni basta la pioggia.' : om ? om.acqua[0] : `${fr.nome}.`;
   layout(c.nome, `${scegliOrtaggio(specie)}
-    <div class="card ad-riass" style="border-top:6px solid ${col}"><h2>${c.icona} ${esc(c.nome)}</h2>
+    <div class="card ad-riass" style="border-top:6px solid ${col}"><h2>${immagine(specie, 'img-coltura media') || c.icona} ${esc(c.nome)}</h2>
       ${annoOrtaggio(specie)}
       <p class="ad-modo ${rAdesso[0]}"><strong>${esc(rAdesso[1])}</strong></p>
       <dl class="ad-dl">
@@ -2604,7 +2610,7 @@ function viewCalendario(q) {
       <div class="card"><h2>🧺 Raccolta</h2>${voce(lav.raccolta, 'Poco da raccogliere.')}</div>
       <p class="muted piccolo">Calendario indicativo per la costa a sud di Roma, tutto all'aperto, senza serra.</p>`;
   }
-  layout('Calendario', `
+  layout('Calendario', `${schedeAdesso('fare')}
     <div class="schede">
       <button class="${vista === 'stagione' ? 'on' : ''}" data-go="#/calendario">La mia stagione</button>
       <button class="${vista === 'prossimi' ? 'on' : ''}" data-go="#/calendario?vista=prossimi">Prossimi 30 giorni</button>
@@ -2995,7 +3001,7 @@ function viewNotifiche() {
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
   [46, '🌿', 'Periodi e distanze secondo Orto Mio', 'Il calendario dei trapianti e le distanze tra le piante ora seguono le schede di Orto Mio. In ogni scheda di Piantare trovi anche quanta acqua dare e se serve il telo.', '#/adesso?vista=anno'],
-  [43, '🌱', 'Cosa posso piantare adesso?', 'Nuovo pulsante "Piantare" nella barra in basso: ti dice subito cosa si può mettere in questi giorni (seme, piantina o innesto) guardando il periodo e il meteo. C\'è il calendario dell\'anno colorato per ortaggio: toccandone uno vedi come si mette, se serve il telo nero e quanta acqua dare.', '#/adesso'],
+  [43, '🌱', 'Cosa posso piantare adesso?', 'In Calendario → Piantare ora: ti dice subito cosa si può mettere in questi giorni (seme, piantina o innesto) guardando il periodo e il meteo. C\'è il calendario dell\'anno colorato per ortaggio: toccandone uno vedi come si mette, se serve il telo nero e quanta acqua dare.', '#/adesso'],
   [34, '🧺', 'Scegli gli ortaggi, il piano lo fa il sito', 'Metti la spunta su cosa vuoi piantare (anche il tipo, per esempio San Marzano o datterino) e il sito dispone tutto nei filari. Poi puoi cambiare a mano.', '#/lotto'],
   [34, '🗓️', 'Quando piantare, guardando il meteo', 'Nella pagina Oggi trovi cosa piantare nei prossimi giorni: ti avvisa una settimana prima e ti dice se conviene aspettare per freddo o pioggia.', '#/'],
   [34, '🌱', 'Ho seminato o piantato', 'In Registra segni cosa hai messo in campo e quando: da lì partono i promemoria di tagli, legature, acqua ramata e raccolta.', '#/piantato'],

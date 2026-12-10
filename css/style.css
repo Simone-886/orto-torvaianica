@@ -717,7 +717,7 @@ table.anno td.ora { background: var(--giallo-chiaro); }
 table.anno thead td.ora { font-weight: 700; color: var(--testo); }
 table.anno tbody tr { border-top: 1px solid var(--bordo); cursor: pointer; }
 table.anno td i, .anno-leg i { display: block; height: 6px; margin: 2px 0; border-radius: 2px; }
-table.anno td i.s, .anno-leg i.s { opacity: .55; }
+table.anno td i.s, .anno-leg i.s { background: repeating-linear-gradient(135deg, var(--c) 0 3px, transparent 3px 5px); outline: 1px solid var(--c); outline-offset: -1px; }
 table.anno td i.r, .anno-leg i.r { height: 4px; background: repeating-linear-gradient(90deg, var(--terra) 0 4px, transparent 4px 6px); }
 .anno-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
 .anno-leg span { display: inline-flex; align-items: center; gap: 6px; }
@@ -738,3 +738,9 @@ table.anno.uno td i.r { height: 8px; }
 .ad-sez { border-top: 1px solid var(--bordo); padding-top: 10px; margin-top: 10px; }
 .ad-sez h3 { margin: 0 0 6px; font-size: 1.05rem; }
 details.card > summary { font-size: 1.05rem; }
+
+.sezioni { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--verde-chiaro); border-radius: 12px; padding: 4px; margin-bottom: 12px; }
+.sezioni button { border: 0; background: transparent; color: var(--verde-scuro); font: inherit; font-weight: 600; font-size: .92rem; padding: 10px 4px; border-radius: 9px; cursor: pointer; }
+.sezioni button.on { background: var(--verde); color: #fff; }
+.img-coltura.mini { width: 22px; height: 22px; display: inline-block; vertical-align: middle; margin-right: 4px; }
+table.anno th { width: 112px; }
