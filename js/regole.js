@@ -1215,8 +1215,8 @@ export function cosaPiantare({ meteo = null, oggi = isoOggi(), mese = null, gior
 
 
 // ---- Scheda rapida per mettere una coltura: telo nero e acqua (indicazioni generali per terreno sabbioso con la goccia) ----
-const TELO_SI = new Set(['pomodoro', 'peperone', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fragola', 'lattuga']);
-const TELO_UTILE = new Set(['fagiolino', 'fagiolo', 'pisello', 'patata', 'cavolfiore', 'broccolo', 'cavolo', 'finocchio', 'radicchio', 'catalogna', 'sedano', 'basilico', 'bietola', 'cipolla', 'aglio', 'mais', 'carciofo']);
+const TELO_SI = new Set(['pomodoro', 'peperone', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fragola']);
+const TELO_UTILE = new Set(['lattuga', 'fagiolino', 'fagiolo', 'pisello', 'patata', 'cavolfiore', 'broccolo', 'cavolo', 'finocchio', 'radicchio', 'catalogna', 'sedano', 'basilico', 'bietola', 'cipolla', 'aglio', 'mais', 'carciofo']);
 /** @returns {{livello:'si'|'utile'|'no', titolo:string, testo:string}} */
 export function teloPer(specie) {
   if (TELO_SI.has(specie)) return { livello: 'si', titolo: 'Sì, consigliato',
