@@ -1309,3 +1309,23 @@ export const COLORE_ORTAGGIO = { pomodoro: '#c0392b', peperone: '#d35400', melan
   fagiolino: '#3d8b37', fagiolo: '#7b4b2a', fava: '#4f7a28', pisello: '#5a9216', aglio: '#7a6f9b', cipolla: '#a0522d', lattuga: '#43a047', catalogna: '#2f6b3a', radicchio: '#8e244d',
   bietola: '#ad1457', spinacio: '#1e6b46', rucola: '#558b2f', ravanello: '#c2185b', carota: '#d2691e', finocchio: '#4a8f7b', cavolfiore: '#7d8a2e', broccolo: '#2d6a4f', cavolo: '#3f6f8f',
   cime_di_rapa: '#6b8e23', sedano: '#5c9e31', mais: '#b8860b', basilico: '#2e8b57', prezzemolo: '#3a7d44', carciofo: '#5b6ea8', fragola: '#c62839', asparago: '#4b7f52', sovescio: '#6d6d6d' };
+
+
+// ---- Pacciamatura naturale (paglia, foglie, compost): quale materiale per quale ortaggio ----
+const PACC_GRUPPI = [
+  [['cavolo', 'cavolfiore', 'broccolo', 'cime_di_rapa'], 'paglia, foglie secche o compost maturo', 'tiene l\'umido, ripara dal freddo e frena le erbacce'],
+  [['lattuga', 'radicchio', 'catalogna'], 'paglia, foglie secche o cippato fine', 'tiene il terreno fresco e le foglie pulite dal fango'],
+  [['spinacio', 'bietola', 'rucola', 'prezzemolo'], 'foglie secche tritate o paglia leggera', 'tiene l\'umido e fa crescere in modo più regolare'],
+  [['aglio', 'cipolla'], 'paglia o cippato di legno', 'tiene il terreno umido, frena le erbacce e dà bulbi più sani'],
+  [['carota', 'ravanello'], 'compost maturo o foglie secche sminuzzate', 'tiene il terreno soffice e umido, così le radici non si seccano e non si deformano'],
+  [['fava', 'pisello', 'fagiolino', 'fagiolo', 'finocchio', 'sedano', 'basilico', 'patata', 'mais', 'carciofo', 'asparago'], 'paglia', 'tiene l\'umido e frena le erbacce'],
+  [['pomodoro', 'peperone', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fragola'], 'paglia', 'in alternativa al telo, o sopra il terreno da giugno: tiene fresco e fa risparmiare acqua'],
+];
+/** @returns {null|{materiale:string, perche:string}} */
+export function pacciamaturaNaturale(specie) {
+  const g = PACC_GRUPPI.find((x) => x[0].includes(specie));
+  return g ? { materiale: g[1], perche: g[2] } : null;
+}
+export const REGOLE_PACCIAMATURA = ['Prima togli le erbacce, sgrana la superficie e bagna se il terreno è asciutto.',
+  'Stendi uno strato uniforme intorno alle piante, lasciando libero il colletto (il punto dove il fusto esce da terra).',
+  'Spessore 5–10 cm: di più favorisce i marciumi.', 'Col tempo si consuma: controllala e aggiungine quando serve.'];

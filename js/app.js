@@ -2178,7 +2178,7 @@ async function viewAdessoSpecie(specie) {
   const bis = V.bisognoAcqua(specie, ''); const ac = R.acquaImpianto(specie, meteo, oggi()); const fr = R.frequenzaAcqua(specie); const te = R.teloPer(specie);
   const dist = R.DISTANZE[specie]; const om = ORTOMIO[specie];
   const teloOm = om && om.telo ? { livello: om.telo, titolo: om.telo === 'si' ? 'Sì, consigliato' : 'Non serve per forza, ma aiuta', testo: om.teloNota } : null;
-  const teF = teloOm || te;
+  const teF = teloOm || te; const pn = R.pacciamaturaNaturale(specie);
   const modi = (voce ? voce.modi : []).map((m) => { const info = R.infoImpianto(specie, m.tipo);
     return `<div class="ad-sez"><h3>${R.TIPI_IMPIANTO[m.tipo].icona} ${esc(R.etichettaTipo(specie, m.tipo))} <span class="muted piccolo">${doveT[m.dove]}</span></h3>
       <p class="ad-modo ${m.stato === 'ok' || m.stato === 'periodo' ? 'ok' : m.stato === 'sposta' || m.stato === 'aspetta' ? 'aspetta' : 'poi'}">${esc(statoT(m))}</p>
@@ -2197,7 +2197,7 @@ async function viewAdessoSpecie(specie) {
       <dl class="ad-dl">
         <dt>📏 Distanze</dt><dd>${om ? esc(om.distanze) : dist ? `circa ${dist} cm tra una pianta e l'altra` : '—'}</dd>
         <dt>💧 Acqua</dt><dd>${esc(rAcqua)}</dd>
-        <dt>⬛ Telo nero</dt><dd>${esc(teF.titolo)}</dd>
+        <dt>⬛ Telo nero</dt><dd>${esc(teF.titolo)}${pn && teF.livello !== 'si' ? `. Bene ${esc(pn.materiale.split(/,| o /)[0])} intorno alle piante` : ''}</dd>
         ${c.giorni && c.famiglia !== 'perenni' ? `<dt>⏱️ Raccolta</dt><dd>dopo circa ${R.giorniPrimavera(specie) ? `${R.giorniPrimavera(specie)[0]}–${R.giorniPrimavera(specie)[1]} giorni se la metti in primavera, ${c.giorni[0]}–${c.giorni[1]} in autunno-inverno` : `${c.giorni[0]}–${c.giorni[1]} giorni da quando la metti`}</dd>` : ''}
       </dl></div>
     <details class="card"><summary>🗓️ Quando e come si mette</summary>
@@ -2205,8 +2205,9 @@ async function viewAdessoSpecie(specie) {
       ${om && om.trapianto ? `<p class="piccolo">Piantine Orto Mio: ${esc(om.trapianto)}</p>` : ''}
       ${modi}
       ${om && om.cure ? `<div class="ad-sez"><h3>🧑‍🌾 Consigli pratici</h3><ul class="elenco">${om.cure.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted piccolo">Riassunto da ${esc(om.fonte || 'Orto Mio')}.</p></div>` : ''}</details>
-    <details class="card"><summary>⬛ Telo nero: ${esc(teF.titolo.toLowerCase())}</summary><p>${esc(teF.testo)}</p>
-      <p class="muted piccolo">${teloOm ? 'Indicazione di Orto Mio.' : om && om.pagina ? 'La scheda Orto Mio non parla di pacciamatura per questo ortaggio: questa è un\'indicazione generale.' : 'Indicazione generale.'}</p></details>
+    <details class="card"><summary>⬛ Telo e pacciamatura</summary><p><strong>Telo nero: ${esc(teF.titolo.toLowerCase())}.</strong> ${esc(teF.testo)}</p>
+      <p class="muted piccolo">${teloOm ? 'Indicazione di Orto Mio.' : om && om.pagina ? 'La scheda Orto Mio non parla di pacciamatura per questo ortaggio: questa è un\'indicazione generale.' : 'Indicazione generale.'}</p>
+      ${pn ? `<div class="ad-sez"><h3>🌾 Pacciamatura naturale</h3><p>Per questo ortaggio va bene <strong>${esc(pn.materiale)}</strong>: ${esc(pn.perche)}.</p><ul class="elenco">${R.REGOLE_PACCIAMATURA.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted piccolo">La paglia è leggera ed economica ma va rimessa; le foglie secche sono gratis ma vanno sminuzzate perché si compattano; il compost nutre ma si consuma in fretta; il cippato dura a lungo ma all'inizio toglie un po' di azoto. Riassunto dalla guida di SeminaLab.</p></div>` : ''}</details>
     <details class="card"><summary>💧 Acqua: quanta e ogni quanto</summary>
       <p><strong>Quanta: ${V.ETICHETTA_ACQUA[bis.livello]}.</strong> ${esc(bis.nota)}</p>
       <p><strong>Ogni quanto: ${esc(fr.nome.toLowerCase())}.</strong> ${esc(fr.perche)}</p>
@@ -3002,7 +3003,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
-  [49, '⏱️', 'Giorni alla raccolta', 'Nella scheda di ogni ortaggio trovi dopo quanti giorni si raccoglie. Piselli, broccoli e spinaci messi in primavera ora hanno tempi più corti di quelli messi in autunno.', '#/adesso?vista=anno'],
+  [50, '⏱️', 'Giorni alla raccolta e pacciamatura', 'Nella scheda di ogni ortaggio trovi dopo quanti giorni si raccoglie. Piselli, broccoli e spinaci messi in primavera ora hanno tempi più corti. Nella sezione "Telo e pacciamatura" c\'è anche quale materiale naturale usare (paglia, foglie, compost).', '#/adesso?vista=anno'],
   [46, '🌿', 'Periodi e distanze secondo Orto Mio', 'Il calendario dei trapianti e le distanze tra le piante ora seguono le schede di Orto Mio. In ogni scheda di Piantare trovi anche quanta acqua dare e se serve il telo.', '#/adesso?vista=anno'],
   [43, '🌱', 'Cosa posso piantare adesso?', 'In Calendario → Piantare ora: ti dice subito cosa si può mettere in questi giorni (seme, piantina o innesto) guardando il periodo e il meteo. C\'è il calendario dell\'anno colorato per ortaggio: toccandone uno vedi come si mette, se serve il telo nero e quanta acqua dare.', '#/adesso'],
   [34, '🧺', 'Scegli gli ortaggi, il piano lo fa il sito', 'Metti la spunta su cosa vuoi piantare (anche il tipo, per esempio San Marzano o datterino) e il sito dispone tutto nei filari. Poi puoi cambiare a mano.', '#/lotto'],
