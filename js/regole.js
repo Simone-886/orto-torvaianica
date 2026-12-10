@@ -1215,30 +1215,58 @@ export function cosaPiantare({ meteo = null, oggi = isoOggi(), mese = null, gior
 
 
 // ---- Scheda rapida per mettere una coltura: telo nero e acqua (indicazioni generali per terreno sabbioso con la goccia) ----
-const TELO_SI = new Set(['pomodoro', 'peperone', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fragola']);
-const TELO_UTILE = new Set(['lattuga', 'cavolfiore', 'broccolo', 'cavolo', 'finocchio', 'radicchio', 'catalogna', 'sedano', 'basilico', 'bietola', 'cipolla', 'aglio', 'mais', 'carciofo']);
+const TELO_SI = new Set(['pomodoro', 'peperone', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fragola', 'lattuga']);
+const TELO_UTILE = new Set(['fagiolino', 'fagiolo', 'pisello', 'patata', 'cavolfiore', 'broccolo', 'cavolo', 'finocchio', 'radicchio', 'catalogna', 'sedano', 'basilico', 'bietola', 'cipolla', 'aglio', 'mais', 'carciofo']);
 /** @returns {{livello:'si'|'utile'|'no', titolo:string, testo:string}} */
 export function teloPer(specie) {
   if (TELO_SI.has(specie)) return { livello: 'si', titolo: 'Sì, consigliato',
     testo: 'Telo nero steso e picchettato prima di piantare, con l\'ala gocciolante sotto: tiene l\'umido, scalda il terreno e ferma le erbacce. Si pianta in un taglio a croce.' };
   if (TELO_UTILE.has(specie)) return { livello: 'utile', titolo: 'Non serve per forza, ma aiuta',
-    testo: specie === 'aglio' || specie === 'cipolla' ? 'Va bene anche il terreno nudo, zappettando tra le file. Con il telo forato si risparmia la pulizia dalle erbacce.'
+    testo: specie === 'patata' ? 'Di solito si coltiva su terreno nudo, perché va rincalzata (terra accostata al fusto) man mano che cresce. Chi usa il telo la pianta nei fori e non rincalza.'
+      : ['fagiolino', 'fagiolo', 'pisello'].includes(specie) ? 'Nell\'orto si semina di solito in fila sul terreno nudo. Si può anche seminare nei fori del telo, 2–3 semi per foro: meno erbacce e meno acqua.'
+      : specie === 'aglio' || specie === 'cipolla' ? 'Va bene anche il terreno nudo, zappettando tra le file. Con il telo forato si risparmia la pulizia dalle erbacce.'
       : 'Si può mettere su telo forato oppure su terreno nudo con un po\' di paglia intorno. Con il telo servono meno acqua e meno pulizia.' };
   return { livello: 'no', titolo: 'No',
-    testo: specie === 'patata' ? 'Si coltiva su terreno nudo perché va rincalzata (terra accostata al fusto) man mano che cresce.'
-      : specie === 'sovescio' ? 'Si semina a spaglio su tutto il terreno e poi si interra.'
+    testo: specie === 'sovescio' ? 'Si semina a spaglio su tutto il terreno e poi si interra.'
       : 'Si semina fitta in fila sul terreno nudo: il telo darebbe solo fastidio. Semmai un po\' di paglia tra le file quando le piante sono alte una spanna.' };
 }
-const OGNI_QUANTO = {   // [inverno, mezze stagioni, maggio e settembre, estate]
-  alta: ['Di solito basta la pioggia; dai acqua se non piove da una settimana.', 'Ogni 2–3 giorni.', 'Ogni giorno, o un giorno sì e uno no.', 'Tutti i giorni all\'alba; con il caldo forte due turni brevi.'],
-  media: ['Di solito basta la pioggia; dai acqua se non piove da 10–15 giorni.', 'Ogni 3–4 giorni.', 'Ogni 2 giorni.', 'Tutti i giorni, o un giorno sì e uno no.'],
-  bassa: ['Basta la pioggia; acqua solo dopo due settimane senza piogge.', 'Una volta a settimana.', 'Ogni 3–4 giorni.', 'Ogni 2–3 giorni.'],
+// Profondità delle radici (metri) e quota di acqua del terreno che la pianta può consumare prima di soffrire (p):
+// FAO, Irrigation and Drainage Paper 56, tabella 22. Radici corte e p basso = turni più frequenti.
+const RADICI_FAO = { broccolo: [0.4, 0.6, 0.45], cavolo: [0.5, 0.8, 0.45], carota: [0.5, 1.0, 0.35], cavolfiore: [0.4, 0.7, 0.45], sedano: [0.3, 0.5, 0.20], aglio: [0.3, 0.5, 0.30],
+  lattuga: [0.3, 0.5, 0.30], cipolla: [0.3, 0.6, 0.30], spinacio: [0.3, 0.5, 0.20], ravanello: [0.3, 0.5, 0.30], melanzana: [0.7, 1.2, 0.45], peperone: [0.5, 1.0, 0.30],
+  pomodoro: [0.7, 1.5, 0.40], cetriolo: [0.7, 1.2, 0.50], zucca: [1.0, 1.5, 0.35], zucchina: [0.6, 1.0, 0.50], melone: [0.8, 1.5, 0.40], anguria: [0.8, 1.5, 0.40],
+  patata: [0.4, 0.6, 0.35], fagiolino: [0.5, 0.7, 0.45], fagiolo: [0.5, 0.7, 0.45], fava: [0.5, 0.7, 0.45], pisello: [0.6, 1.0, 0.35], carciofo: [0.6, 0.9, 0.45],
+  asparago: [1.2, 1.8, 0.45], fragola: [0.2, 0.3, 0.20], mais: [0.8, 1.2, 0.50] };
+// non presenti nella tabella FAO: classe data per somiglianza (ortaggi da foglia = molto sensibili alla sete)
+const FREQ_SIMILI = { rucola: 'spesso', prezzemolo: 'spesso', basilico: 'spesso', bietola: 'spesso', finocchio: 'spesso', radicchio: 'medio', catalogna: 'medio', cime_di_rapa: 'medio' };
+const FREQ_NOME = { spesso: 'Turni frequenti', medio: 'Turni medi', rado: 'Turni più larghi' };
+/** Ogni quanto vuole acqua, dalle radici. @returns {{classe, nome, perche, daTabella:boolean}} */
+export function frequenzaAcqua(specie) {
+  const r = RADICI_FAO[specie]; const cm = (m) => Math.round(m * 100);
+  if (!r) { const classe = FREQ_SIMILI[specie] || 'medio';
+    return { classe, nome: FREQ_NOME[classe], daTabella: false,
+      perche: classe === 'spesso' ? 'Ortaggio da foglia con radici corte: è tra i più sensibili alla sete, quindi poca acqua ma spesso.' : 'Radici di media profondità: turni regolari, senza eccessi.' }; }
+  let classe = r[2] <= 0.30 || r[0] <= 0.3 ? 'spesso' : (r[2] >= 0.5 || r[0] >= 0.8 ? 'rado' : 'medio');
+  if (specie === 'patata') classe = 'spesso';   // la FAO la mette tra le colture più sensibili alla mancanza d'acqua
+  const perche = classe === 'spesso' ? `Radici corte (${cm(r[0])}–${cm(r[1])} cm): pesca acqua solo in superficie e patisce presto la sete. Poca acqua ma spesso.`
+    : classe === 'rado' ? `Radici profonde (${cm(r[0])}–${cm(r[1])} cm): trova acqua più in basso e regge turni più larghi, ma più abbondanti.`
+    : `Radici di media profondità (${cm(r[0])}–${cm(r[1])} cm): turni regolari.`;
+  return { classe, nome: FREQ_NOME[classe], perche, daTabella: true };
+}
+const OGNI_QUANTO = {   // [inverno, mezze stagioni, maggio e settembre, estate]. Su sabbia, con la goccia, d'estate i turni sono giornalieri o a giorni alterni
+  spesso: ['Di solito basta la pioggia; dai acqua se non piove da una settimana.', 'Ogni 2–3 giorni.', 'Ogni giorno, o un giorno sì e uno no.', 'Tutti i giorni all\'alba; con il caldo forte due turni brevi.'],
+  medio: ['Di solito basta la pioggia; dai acqua se non piove da 10–15 giorni.', 'Ogni 3–4 giorni.', 'Ogni 2 giorni.', 'Tutti i giorni, o un giorno sì e uno no.'],
+  rado: ['Basta la pioggia; acqua solo dopo due settimane senza piogge.', 'Una volta a settimana.', 'Ogni 2–3 giorni.', 'Un giorno sì e uno no, con turni più lunghi.'],
 };
+export const FONTI_ACQUA = [
+  ['FAO, Irrigation and Drainage Paper 56 (tabella 22: profondità delle radici)', 'https://www.fao.org/4/X0490e/x0490e0e.htm'],
+  ['FAO, Irrigation Water Management: sensibilità delle colture alla sete', 'https://www.fao.org/4/T7202E/t7202e05.htm'],
+];
 const STAGIONI_ACQUA = ['Da novembre a febbraio', 'Marzo, aprile e ottobre', 'Maggio e settembre', 'Da giugno ad agosto'];
 const stagioneAcqua = (m) => ([11, 12, 1, 2].includes(m) ? 0 : [3, 4, 10].includes(m) ? 1 : [5, 9].includes(m) ? 2 : 3);
-/** Acqua per una coltura: quando la metti, in questi giorni (col meteo) e nelle stagioni. livello = 'alta' | 'media' | 'bassa' */
-export function acquaImpianto(specie, livello = 'media', meteo = null, oggi = isoOggi()) {
-  const c = COLTURE[specie]; const tab = OGNI_QUANTO[livello] || OGNI_QUANTO.media;
+/** Acqua per una coltura: quando la metti, in questi giorni (col meteo) e nelle stagioni. */
+export function acquaImpianto(specie, meteo = null, oggi = isoOggi()) {
+  const c = COLTURE[specie]; const tab = OGNI_QUANTO[frequenzaAcqua(specie).classe];
   const impianto = [];
   if (specie === 'sovescio') return { impianto: ['Non si irriga: si semina prima delle piogge d\'autunno.'], adesso: null, stagioni: [], serveOra: false };
   if (c && c.semina.length) impianto.push('Dopo la semina: bagna a pioggia fine e tieni il terreno umido finché spunta (ogni 1–2 giorni se non piove).');

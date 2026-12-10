@@ -2091,10 +2091,10 @@ async function viewAdesso(q) {
     const testo = m.stato === 'presto' || m.stato === 'dopo' ? `dal ${corta(m.da)}` : m.stato === 'periodo' ? (mese ? 'è il suo periodo' : 'è il suo periodo (meteo non disponibile)') : m.sintesi;
     return `<div class="ad-modo ${cls}"><strong>${segno} ${R.TIPI_IMPIANTO[m.tipo].icona} ${esc(R.etichettaTipo(sp, m.tipo))}</strong> <span class="muted">${doveT[m.dove]}</span><div class="piccolo">${esc(testo)}</div></div>`; };
   const scheda = (v) => { const c = R.COLTURE[v.specie];
-    const liv = V.bisognoAcqua(v.specie, '').livello; const ac = R.acquaImpianto(v.specie, liv, mese ? null : meteo, oggi()); const te = R.teloPer(v.specie);
+    const fr = R.frequenzaAcqua(v.specie); const ac = R.acquaImpianto(v.specie, mese ? null : meteo, oggi()); const te = R.teloPer(v.specie);
     return `<a class="card ad-voce" href="#/adesso/${v.specie}" style="border-left:6px solid ${R.COLORE_ORTAGGIO[v.specie] || 'var(--verde)'}"><div class="riga-tit"><strong>${c.icona} ${esc(c.nome)}</strong><span class="piccolo ad-apri">come si fa ›</span></div>
       ${v.modi.map((m) => riga(v.specie, m)).join('')}
-      <div class="chips ad-chips"><span class="chip">💧 ${ac.serveOra === false ? 'ora basta la pioggia' : ac.serveOra ? 'ora va annaffiata' : 'acqua: ' + liv}</span><span class="chip">⬛ telo: ${te.livello === 'si' ? 'sì' : te.livello === 'utile' ? 'facoltativo' : 'no'}</span></div></a>`; };
+      <div class="chips ad-chips"><span class="chip">💧 ${ac.serveOra === false ? 'ora basta la pioggia' : ac.serveOra ? 'ora va annaffiata' : fr.nome.toLowerCase()}</span><span class="chip">⬛ telo: ${te.livello === 'si' ? 'sì' : te.livello === 'utile' ? 'facoltativo' : 'no'}</span></div></a>`; };
   const gruppo = (tit, sotto, lista) => (lista.length ? `<h2 class="sez">${tit} <span class="badge">${lista.length}</span></h2>${sotto ? `<p class="muted piccolo">${sotto}</p>` : ''}${lista.map(scheda).join('')}` : '');
   let testa = '';
   if (!mese) {
@@ -2168,7 +2168,7 @@ async function viewAdessoSpecie(specie) {
   const corta = (d) => fData(d).replace(/ \d{4}$/, '');
   const doveT = { campo: 'in campo', foro: 'nel foro o in semenzaio', semenzaio: 'in semenzaio' };
   const statoT = (m) => (m.stato === 'ok' ? `✅ Adesso si può. ${m.sintesi}` : m.stato === 'periodo' ? '🗓️ È il suo periodo.' : m.stato === 'sposta' || m.stato === 'aspetta' ? `⏳ ${m.sintesi}` : `Non adesso: dal ${corta(m.da)}.`);
-  const bis = V.bisognoAcqua(specie, ''); const ac = R.acquaImpianto(specie, bis.livello, meteo, oggi()); const te = R.teloPer(specie);
+  const bis = V.bisognoAcqua(specie, ''); const ac = R.acquaImpianto(specie, meteo, oggi()); const fr = R.frequenzaAcqua(specie); const te = R.teloPer(specie);
   const dist = R.DISTANZE[specie];
   const modi = (voce ? voce.modi : []).map((m) => { const info = R.infoImpianto(specie, m.tipo);
     return `<div class="card"><h2>${R.TIPI_IMPIANTO[m.tipo].icona} ${esc(R.etichettaTipo(specie, m.tipo))} <span class="muted piccolo">${doveT[m.dove]}</span></h2>
@@ -2182,12 +2182,15 @@ async function viewAdessoSpecie(specie) {
     ${modi}
     <div class="card"><h2>⬛ Telo nero: ${esc(te.titolo)}</h2><p>${esc(te.testo)}</p></div>
     <div class="card"><h2>💧 Acqua</h2>
-      <p><strong>${V.ETICHETTA_ACQUA[bis.livello]}.</strong> ${esc(bis.nota)}</p>
+      <p><strong>Quanta: ${V.ETICHETTA_ACQUA[bis.livello]}.</strong> ${esc(bis.nota)}</p>
+      <p><strong>Ogni quanto: ${esc(fr.nome.toLowerCase())}.</strong> ${esc(fr.perche)}</p>
+      <p class="piccolo">Il momento in cui non deve mai mancare: dalla fioritura a quando ingrossano frutti, cespi o radici. Verso la raccolta ne serve meno.</p>
       ${ac.adesso ? `<p class="ad-modo ${ac.serveOra ? 'aspetta' : 'ok'}"><strong>Se pianti in questi giorni:</strong> ${esc(ac.adesso)}</p>` : ''}
       <ul class="elenco">${ac.impianto.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
       ${ac.stagioni.length ? `<div class="etichetta">Ogni quanto, quando è cresciuta</div>
         <table class="tab-semplice">${ac.stagioni.map(([n, t], i) => `<tr class="${i === ac.attuale ? 'ad-ora' : ''}"><td><strong>${n}</strong>${i === ac.attuale ? ' <span class="pill">adesso</span>' : ''}</td><td>${esc(t)}</td></tr>`).join('')}</table>
-        <p class="muted piccolo">Con la goccia, su terreno sabbioso. Con il telo o la paglia serve meno acqua; a mano con la canna un po' di più. Meglio la mattina presto.</p>` : ''}</div>
+        <p class="muted piccolo">Con la goccia, su terreno sabbioso (asciuga in fretta: d'estate turni giornalieri o a giorni alterni). Con il telo o la paglia serve meno acqua; a mano con la canna un po' di più. Meglio la mattina presto.</p>
+        <p class="muted piccolo">Da dove vengono i dati: ${fr.daTabella ? 'profondità delle radici e sensibilità alla sete dalle tabelle FAO' : 'questo ortaggio non è nelle tabelle FAO, l\'ho classificato per somiglianza'}; i giorni tra un turno e l'altro sono una traduzione pratica per il nostro terreno, da aggiustare guardando la terra. ${R.FONTI_ACQUA.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' · ')}</p>` : ''}</div>
     ${G.GUIDA[specie] ? `<button class="btn grande" data-go="#/guida/${specie}">📖 Guida completa: sostegni, tagli, problemi</button>` : ''}
     ${S.lotti && S.lotti.length ? '<button class="btn secondario grande" data-go="#/piantato">🌱 Ho seminato o piantato</button>' : ''}`,
     { indietro: '#/adesso', attivo: 'adesso' });
