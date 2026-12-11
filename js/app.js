@@ -41,12 +41,12 @@ function toast(msg, tipo = 'ok') {
 }
 
 // Conferma dentro la pagina (i riquadri di conferma del browser non funzionano ovunque)
-function chiedi(msg, si = 'Conferma') {
+function chiedi(msg, si = 'Conferma', no = 'Annulla') {
   return new Promise((risolvi) => {
     const d = document.createElement('div');
     d.className = 'velo';
     d.innerHTML = `<div class="card dialogo" role="dialog" aria-modal="true"><p>${esc(msg)}</p>
-      <div class="riga-btn"><button type="button" class="btn secondario" data-r="0">Annulla</button>
+      <div class="riga-btn"><button type="button" class="btn secondario" data-r="0">${esc(no)}</button>
       <button type="button" class="btn" data-r="1">${esc(si)}</button></div></div>`;
     d.onclick = (e) => { const b = e.target.closest('[data-r]'); if (b || e.target === d) { d.remove(); risolvi(b?.dataset.r === '1'); } };
     document.body.appendChild(d);
@@ -1721,7 +1721,7 @@ function viewScegli(id, q) {
       if (poi === 'modifica') return vai(`#/piano/${l.id}?meta=${meta}`);
       const altra = altraMeta; if (dove === 'tutto') return vai(`#/lotto/${l.id}?meta=${meta}`);
       const altraVuota = S.dati.filari.some((f) => f.lotto_id === l.id && f.meta === altra && !S.dati.colture.some((c) => c.filare_id === f.id && c.stato !== 'finita'));
-      if (altraVuota && await chiedi(`Piano della metà ${meta} salvato. Vuoi scegliere adesso anche gli ortaggi della metà ${altra}?`, 'Sì, andiamo')) return vai(`#/scegli/${l.id}?meta=${altra}`);
+      if (altraVuota && await chiedi(`Piano della metà ${meta} salvato ✓\n\nVuoi configurare adesso anche la metà ${altra}?`, 'Sì, andiamo', 'No, salta')) return vai(`#/scegli/${l.id}?meta=${altra}`);
       vai(`#/lotto/${l.id}?meta=${meta}`);
     };
     document.getElementById('scSalva').onclick = () => salva('fine');
@@ -3889,7 +3889,7 @@ async function riordinaLotti() {
   let cima = Math.max(90, posLotto(conPos[0]).a); const mosse = [];
   for (const x of conPos) { const o = posLotto(x); const lung = o.a - o.da; const a = cima; const da = Math.round((cima - lung) * 10) / 10; if (Math.abs(a - o.a) > 0.01) mosse.push({ lotto: x, da, a }); cima = da; }
   if (!mosse.length) return toast('I lotti sono già uno attaccato all\'altro: non c\'è niente da spostare');
-  if (!(await chiedi(`Chiudo i buchi tra i lotti, partendo dal fondo?\n\n${testoMosse(mosse)}${avvisoMosse(mosse)}`, 'Sì, sposta'))) return;
+  if (!(await chiedi(`Chiudo i buchi tra i lotti, partendo dal fondo?\n\n${testoMosse(mosse)}${avvisoMosse(mosse)}`, 'Sì, sposta', 'No, lascia com\'è'))) return;
   const ok = await conErrore(async () => { for (const m of mosse) await db.aggiorna('lotti', m.lotto.id, { descrizione: conPosto(m.lotto, m.da, m.a) }); return true; });
   if (ok) { S.lotti = []; invalida(); toast('Posizioni aggiornate ✓'); vai('#/admin?vista=quote'); }
 }
@@ -3971,7 +3971,7 @@ function viewFormLotto(id) {
         const sc = scalaSotto(l, da);
         if (sc.mosse.length) {
           if (sc.mancano > 0) return toast(`Non c'è spazio: anche spostando gli altri lotti verso il cancello mancano ${kg(sc.mancano)} m prima della zona di parcheggio e pozzo.`, 'errore');
-          if (!(await chiedi(`${l.nome} diventa di ${riga.superficie_m2} m² (${kg(da)}–${kg(pos.a)} m dal cancello) e va sopra il lotto vicino.\n\nPer fargli posto sposto questi lotti:\n${testoMosse(sc.mosse)}${avvisoMosse(sc.mosse)}`, 'Sì, sposta gli altri'))) return;
+          if (!(await chiedi(`${l.nome} diventa di ${riga.superficie_m2} m² (${kg(da)}–${kg(pos.a)} m dal cancello) e va sopra il lotto vicino.\n\nPer fargli posto sposto questi lotti:\n${testoMosse(sc.mosse)}${avvisoMosse(sc.mosse)}`, 'Sì, sposta gli altri', 'No, lascia com\'è'))) return;
           const fatto = await conErrore(async () => { for (const m of sc.mosse.slice().reverse()) await db.aggiorna('lotti', m.lotto.id, { descrizione: conPosto(m.lotto, m.da, m.a) }); return true; });
           if (!fatto) return;
         }
@@ -3983,7 +3983,7 @@ function viewFormLotto(id) {
       if (r) { if (pers && pers.stato === 'in_attesa') await conErrore(() => db.impostaStato(pers.id, 'attivo'));
         const cambiata = (riga.assegnato_a || null) !== (l.assegnato_a || null); const haRoba = S.dati && S.dati.filari.some((f) => f.lotto_id === l.id);
         S.lotti = []; toast('Salvato');
-        if (cambiata && haRoba && await chiedi(`Hai cambiato la persona di ${l.nome}. Vuoi anche azzerare il lotto, così ${pers ? (pers.nome || pers.email) : 'chi arriva'} parte da zero?`, 'Sì, azzera')) { if (await azzeraLotto({ ...l, ...riga }, '#/admin?vista=lotti')) return; }
+        if (cambiata && haRoba && await chiedi(`Hai cambiato la persona di ${l.nome}. Vuoi anche azzerare il lotto, così ${pers ? (pers.nome || pers.email) : 'chi arriva'} parte da zero?`, 'Sì, azzera', 'No, lascia com\'è')) { if (await azzeraLotto({ ...l, ...riga }, '#/admin?vista=lotti')) return; }
         invalida(); vai('#/admin?vista=lotti'); }
     };
     document.getElementById('azz').onclick = () => azzeraLotto(l, '#/admin?vista=lotti');
