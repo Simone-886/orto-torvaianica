@@ -2102,11 +2102,12 @@ function viewColtura(id) {
 // REGISTRA ATTIVITÀ
 // ---------------------------------------------------------------------
 // Azzera un lotto: via filari, colture, raccolti e attività collegate. Poi riparte la configurazione guidata, con filari e distanze nuovi.
-async function azzeraLotto(l) {
+async function azzeraLotto(l, poi = null) {
   const filari = S.dati.filari.filter((f) => f.lotto_id === l.id); const idF = new Set(filari.map((f) => f.id));
   const colture = S.dati.colture.filter((c) => idF.has(c.filare_id)); const idC = new Set(colture.map((c) => c.id));
   const raccolti = S.dati.raccolti.filter((r) => idC.has(r.coltura_id)); const attivita = S.dati.attivita.filter((a) => idC.has(a.coltura_id) || idF.has(a.filare_id));
   const kgTot = raccolti.reduce((t, r) => t + (Number(r.kg) || 0), 0); const inCampo = colture.filter((c) => c.stato === 'attiva').length;
+  if (!filari.length && !poi) return toast('Questo lotto è già vuoto');
   if (!(await chiedi(`Azzero ${l.nome} e riparto da zero?\n\nCancello ${filari.length} filari con le loro misure, ${colture.length} colture${inCampo ? ` (${inCampo} già in campo)` : ''}, ${attivita.length} attività${raccolti.length ? ` e ${raccolti.length} raccolti (${kg(kgTot)} kg), anche dallo storico` : ''}.\n\nNon si può annullare.`))) return;
   if ((raccolti.length || inCampo) && !(await chiedi(`Sei sicuro? ${raccolti.length ? 'I raccolti registrati di questo lotto spariscono per sempre.' : 'Le colture già in campo spariscono dal sito.'}`))) return;
   const ok = await conErrore(async () => {
@@ -2114,10 +2115,14 @@ async function azzeraLotto(l) {
     for (const a of attivita) await db.elimina('attivita', a.id);
     for (const c of colture) await db.elimina('colture', c.id);
     for (const f of filari) await db.elimina('filari', f.id);
+    if (isAdmin()) await db.aggiorna('lotti', l.id, { configurato: false });   // così chi lo prende trova l'invito a configurarlo
     return true; });
-  if (!ok) return;
+  if (!ok) return false;
   try { ['invernale', 'estiva'].forEach((m) => { sessionStorage.removeItem(`orto-scelte-${l.id}-${m}`); sessionStorage.removeItem(`orto-dove-${l.id}-${m}`); }); } catch { /* pazienza */ }
-  S.dati = null; toast(`${l.nome} azzerato: rifai la configurazione`); vai(`#/configura/${l.id}`); if (location.hash === `#/configura/${l.id}`) render();
+  S.dati = null; S.lotti = [];
+  if (poi) { toast(`${l.nome} azzerato ✓`); vai(poi); return true; }
+  toast(`${l.nome} azzerato: rifai la configurazione`); vai(`#/configura/${l.id}`); if (location.hash === `#/configura/${l.id}`) render();
+  return true;
 }
 
 // Disegno quotato dei filari di un piano, visto dal parcheggio (muro a sinistra): distanze tra le file in cm, vuoti, lunghezza
@@ -3875,6 +3880,8 @@ function viewFormLotto(id) {
         <label>Ordine<input id="ordine" type="number" inputmode="numeric" value="${l.ordine ?? S.lotti.length + 1}"></label>
         <label>Assegnato a${scelta(l.assegnato_a)}</label>
         <button class="btn grande" type="submit">Salva</button>
+        <button type="button" class="btn secondario" id="azz">🗑️ Azzera il lotto (filari, colture, raccolti)</button>
+        <p class="muted piccolo">Quando cambia la persona: scegli la nuova qui sopra e salva. Ti chiedo io se azzerare il lotto, così chi arriva parte dalla configurazione guidata. Il lotto resta dov'è, con la sua misura.</p>
         <button type="button" class="btn pericolo" id="del">Elimina lotto</button>
       </form>`, { indietro: '#/admin?vista=lotti', attivo: 'altro' });
     document.getElementById('form').onsubmit = async (e) => {
@@ -3893,8 +3900,12 @@ function viewFormLotto(id) {
       const pers = elenco.find((p) => p.id === riga.assegnato_a);
       const r = await conErrore(() => db.aggiorna('lotti', l.id, riga));
       if (r) { if (pers && pers.stato === 'in_attesa') await conErrore(() => db.impostaStato(pers.id, 'attivo'));
-        S.lotti = []; invalida(); toast('Salvato'); vai('#/admin?vista=lotti'); }
+        const cambiata = (riga.assegnato_a || null) !== (l.assegnato_a || null); const haRoba = S.dati && S.dati.filari.some((f) => f.lotto_id === l.id);
+        S.lotti = []; toast('Salvato');
+        if (cambiata && haRoba && await chiedi(`Hai cambiato la persona di ${l.nome}. Vuoi anche azzerare il lotto, così ${pers ? (pers.nome || pers.email) : 'chi arriva'} parte da zero?`, 'Sì, azzera')) { if (await azzeraLotto({ ...l, ...riga }, '#/admin?vista=lotti')) return; }
+        invalida(); vai('#/admin?vista=lotti'); }
     };
+    document.getElementById('azz').onclick = () => azzeraLotto(l, '#/admin?vista=lotti');
     document.getElementById('del').onclick = async () => {
       if (!(await chiedi(`Eliminare ${l.nome} con TUTTI i filari, colture, attività e raccolti? Non si può annullare.`))) return;
       if (await conErrore(() => db.elimina('lotti', l.id)) !== undefined) { S.lotti = []; invalida(); toast('Eliminato'); vai('#/admin?vista=lotti'); }
