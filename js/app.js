@@ -1662,6 +1662,14 @@ function viewScegli(id, q) {
         <div class="sc-meta-testa">${['invernale', 'estiva'].filter((m) => interi.some((f) => f.meta === m)).map((m) => `<span style="flex:${interi.filter((f) => f.meta === m).length}" class="${dove === 'tutto' || m === meta ? 'on' : ''}">${nomeMeta(m)}${dove === 'tutto' || m === meta ? '' : ': non la tocco'}</span>`).join('')}</div>
         <div class="p-colonne ${fitto || interi.length > 12 ? 'fitto' : ''} sc-anteprima">${interi.map(colonna).join('')}</div>
         <div class="p-lati"><span></span><span>↓ cancello e parcheggio</span><span></span></div></div>
+      ${(() => { const dq = disegnoQuoteFile({ filari: tutti.map((f) => ({ id: f.id, lunghezza_m: f.lunghezza_m, passo: f.passo_cm || CONFIG.passoCm || 50 })), righe: piano.righe,
+          liberi: piano.liberi.map((x) => x.filareId), larghezzaCm: (dove === 'tutto' ? 20 : 10) * 100, offsetCm: dove !== 'tutto' && meta === 'estiva' && interi.some((f) => f.meta === 'invernale') ? 1000 : 0 });
+        return dq.svg ? `<div class="card dq-card"><h2>📐 Disegno con le quote</h2>
+          <p class="piccolo">Visto dal parcheggio: muro a sinistra, rete a destra, fondo in alto. Ogni pallino è una pianta, le righe tratteggiate sono i filari lasciati liberi. I filari sono a <strong>${dq.inter} cm</strong> uno dall'altro.</p>
+          <div class="p-lati"><span>🧱 muro</span><span>↑ fondo</span><span>rete 🕸️</span></div>${dq.svg}
+          <div class="scorri">${dq.tabella}</div>
+          <p class="muted piccolo">"Dal bordo lato muro" è misurato dal bordo del tuo lotto dalla parte del muro. Le misure partono dal centro del filare.</p>
+          <button type="button" class="btn secondario" id="dqStampa">🖨️ Stampa il piano</button></div>` : ''; })()}
       <div class="card"><h2>Dove va ogni ortaggio</h2>
         ${gruppi.map((g) => { const i = R.infoColtura(g.specie); const entro = R.entroQuando(g.specie, g.tipo, g.data);
           return `<div class="sc-voce" style="border-left:6px solid hsl(${tinta(g.specie)} 55% 45%)"><strong>${i.icona} ${esc(i.nome)}${g.varieta ? ' ' + esc(g.varieta) : ''}</strong> · ${g.da === g.a ? `filare ${g.da + 1}` : `filari ${g.da + 1}–${g.a + 1}`}${g.intero ? '' : ' (un tratto)'}
@@ -1677,6 +1685,7 @@ function viewScegli(id, q) {
         <button class="btn secondario grande" id="scIndietro">← Torna a scegliere gli ortaggi</button>
         <p class="muted piccolo">Con "modifica a mano" apri lo schema e sposti, togli o aggiungi quello che vuoi, foro per foro.</p></div>`, { indietro, attivo: 'lotto' });
     document.getElementById('scIndietro').onclick = () => { scrollTo(0, 0); elenco(); };
+    const dqS = document.getElementById('dqStampa'); if (dqS) dqS.onclick = () => window.print();
     const sm = document.getElementById('scSoloMeta'); if (sm) sm.onclick = () => { dove = 'meta'; try { sessionStorage.setItem(chiaveD, dove); } catch { /* pazienza */ } tutti = filariDi(dove); vuoti = tutti.filter(libero); scrollTo(0, 0); proposta(); };
     const salva = async (poi) => {
       document.getElementById('scSalva').disabled = true; document.getElementById('scModifica').disabled = true;
@@ -2077,6 +2086,47 @@ function viewColtura(id) {
 // ---------------------------------------------------------------------
 // REGISTRA ATTIVITÀ
 // ---------------------------------------------------------------------
+// Disegno quotato dei filari di un piano, visto dal parcheggio (muro a sinistra): distanze tra le file in cm, vuoti, lunghezza
+// filari: [{id, lunghezza_m, passo}] da sinistra a destra · righe: [{filareId, specie, fori, dist}] · larghezzaCm: quanto è larga la zona · offsetCm: da dove parte rispetto al bordo del lotto
+function disegnoQuoteFile({ filari, righe, liberi = [], larghezzaCm, offsetCm = 0 }) {
+  const n = filari.length; if (!n) return { svg: '', tabella: '' };
+  const inter = larghezzaCm / n; const lungCm = Math.max(...filari.map((f) => (Number(f.lunghezza_m) || 10) * 100));
+  const W = 360; const mL = 10; const mR = 34; const mT = 26; const sx = (W - mL - mR) / larghezzaCm; const altoPx = Math.max(110, Math.min(300, lungCm * sx)); const sy = altoPx / lungCm;
+  const H = mT + altoPx + 44; const X = (k) => mL + (k + 0.5) * inter * sx; const y0 = mT; const y1 = mT + altoPx;
+  const col = (sp) => R.COLORE_ORTAGGIO[sp] || '#2f6b3a'; const perF = (id) => righe.filter((r) => r.filareId === id);
+  let g = `<rect x="${mL}" y="${y0}" width="${larghezzaCm * sx}" height="${altoPx}" class="dq-area"/>`;
+  const piantati = [];
+  filari.forEach((f, k) => { const rr = perF(f.id); const x = X(k); const passo = f.passo || 50;
+    g += `<text x="${x}" y="${y0 - 6}" class="dq-num">${k + 1}</text>`;
+    if (!rr.length) { g += `<line x1="${x}" y1="${y0 + 4}" x2="${x}" y2="${y1 - 4}" class="${liberi.includes(f.id) ? 'dq-libero' : 'dq-altro'}"/>`; return; }
+    piantati.push(k);
+    rr.forEach((r) => { const ya = y0 + Math.max(0, (r.fori[0] - 0.5) * passo) * sy; const yb = y0 + Math.min(lungCm, (r.fori[r.fori.length - 1] - 0.5) * passo) * sy;
+      g += `<line x1="${x}" y1="${Math.min(ya, yb) - 3}" x2="${x}" y2="${Math.max(ya, yb) + 3}" stroke="${col(r.specie)}" class="dq-fila"/>`;
+      if (r.fori.length <= 45) r.fori.forEach((i) => { g += `<circle cx="${x}" cy="${y0 + (i - 0.5) * passo * sy}" r="2.6" fill="${col(r.specie)}" class="dq-pianta"/>`; }); }); });
+  // catena di quote in basso: dal bordo al primo filare piantato, poi da un filare piantato al successivo
+  const yq = y1 + 14; const tacca = (x) => `<line x1="${x}" y1="${yq - 5}" x2="${x}" y2="${yq + 5}" class="dq-quota"/>`;
+  if (piantati.length) {
+    g += `<line x1="${mL}" y1="${yq}" x2="${X(piantati[piantati.length - 1])}" y2="${yq}" class="dq-quota"/>${tacca(mL)}`;
+    let prima = mL; let cmPrima = 0;
+    piantati.forEach((k, j) => { const x = X(k); const cm = (k + 0.5) * inter; const d = Math.round(cm - cmPrima);
+      g += tacca(x) + `<line x1="${x}" y1="${y1}" x2="${x}" y2="${yq - 5}" class="dq-guida"/>`;
+      if (x - prima >= 15) g += `<text x="${(x + prima) / 2}" y="${yq + (j % 2 && x - prima < 26 ? 17 : -4)}" class="dq-cm">${d}</text>`;
+      prima = x; cmPrima = cm; });
+    g += `<text x="${mL}" y="${yq + 28}" class="dq-nota">quote in cm tra una fila piantata e la successiva</text>`;
+  }
+  // lunghezza a destra
+  const xr = mL + larghezzaCm * sx + 12;
+  g += `<line x1="${xr}" y1="${y0}" x2="${xr}" y2="${y1}" class="dq-quota"/><line x1="${xr - 5}" y1="${y0}" x2="${xr + 5}" y2="${y0}" class="dq-quota"/><line x1="${xr - 5}" y1="${y1}" x2="${xr + 5}" y2="${y1}" class="dq-quota"/>
+    <text x="${xr + 8}" y="${(y0 + y1) / 2}" class="dq-cm" transform="rotate(90 ${xr + 8} ${(y0 + y1) / 2})">${kg(lungCm / 100)} m</text>`;
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="dq-svg" role="img" aria-label="Disegno dei filari con le distanze">${g}</svg>`;
+  let cmPrec = null;
+  const tabella = `<table class="tab-semplice dq-tab"><thead><tr><th>Filare</th><th>Ortaggio</th><th>Dal bordo lato muro</th><th>Dalla fila prima</th><th>Tra le piante</th></tr></thead><tbody>${
+    filari.map((f, k) => { const rr = perF(f.id); if (!rr.length) return ''; const cm = (k + 0.5) * inter; const da = cmPrec == null ? '—' : `${Math.round(cm - cmPrec)} cm`; cmPrec = cm;
+      return `<tr><td><strong>${k + 1}</strong></td><td>${rr.map((r) => `<span class="dq-pallino" style="background:${col(r.specie)}"></span>${esc(R.infoColtura(r.specie).nome.split(/ \(| \//)[0])}`).join('<br>')}</td>
+        <td>${kg(Math.round(offsetCm + cm) / 100)} m</td><td>${da}</td><td>${rr.map((r) => `${r.dist} cm`).join('<br>')}</td></tr>`; }).join('')}</tbody></table>`;
+  return { svg, tabella, inter: Math.round(inter) };
+}
+
 // ---------- Cosa piantare adesso: periodo + meteo, senza bisogno di aver fatto un piano ----------
 async function viewAdesso(q) {
   if (q.get('vista') === 'anno') return viewAdessoAnno(q);
@@ -3006,7 +3056,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
-  [52, '↔️', 'Il piano rispetta la distanza tra le file', 'Quando ti fai preparare il piano, gli ortaggi che vogliono spazio (angurie, meloni, zucche, e i pomodori se i filari sono stretti) hanno un filare libero accanto, con scritto il perché.', '#/lotto'],
+  [53, '↔️', 'Piano con le distanze tra le file e disegno quotato', 'Quando ti fai preparare il piano, gli ortaggi che vogliono spazio (angurie, meloni, zucche, e i pomodori se i filari sono stretti) hanno un filare libero accanto. Nella proposta trovi anche il disegno con le misure in centimetri, da stampare.', '#/lotto'],
   [50, '⏱️', 'Giorni alla raccolta e pacciamatura', 'Nella scheda di ogni ortaggio trovi dopo quanti giorni si raccoglie. Piselli, broccoli e spinaci messi in primavera ora hanno tempi più corti. Nella sezione "Telo e pacciamatura" c\'è anche quale materiale naturale usare (paglia, foglie, compost).', '#/adesso?vista=anno'],
   [46, '🌿', 'Periodi e distanze secondo Orto Mio', 'Il calendario dei trapianti e le distanze tra le piante ora seguono le schede di Orto Mio. In ogni scheda di Piantare trovi anche quanta acqua dare e se serve il telo.', '#/adesso?vista=anno'],
   [43, '🌱', 'Cosa posso piantare adesso?', 'In Calendario → Piantare ora: ti dice subito cosa si può mettere in questi giorni (seme, piantina o innesto) guardando il periodo e il meteo. C\'è il calendario dell\'anno colorato per ortaggio: toccandone uno vedi come si mette, se serve il telo nero e quanta acqua dare.', '#/adesso'],

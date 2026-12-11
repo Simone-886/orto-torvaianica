@@ -1340,7 +1340,7 @@ export function acquaImpianto(specie, meteo = null, oggi = isoOggi()) {
   return { impianto, adesso, serveOra, attuale: st, stagioni: STAGIONI_ACQUA.map((n, i) => [n, tab[i]]) };
 }
 // un colore per ortaggio, per il calendario dell'anno (abbastanza scuri da leggerci sopra in bianco)
-export const COLORE_ORTAGGIO = { pomodoro: '#c0392b', peperone: '#d35400', melanzana: '#6c3483', patata: '#8d6e3f', zucchina: '#2e7d32', cetriolo: '#1b7a5a', melone: '#c77700', anguria: '#b0305a', zucca: '#bf5b04',
+export const COLORE_ORTAGGIO = { pomodoro: '#c0392b', peperone: '#d35400', melanzana: '#6c3483', patata: '#8d6e3f', zucchina: '#2e7d32', cetriolo: '#1b7a5a', melone: '#c77700', anguria: '#b0305a', zucca: '#8a6f00',
   fagiolino: '#3d8b37', fagiolo: '#7b4b2a', fava: '#4f7a28', pisello: '#5a9216', aglio: '#7a6f9b', cipolla: '#a0522d', lattuga: '#43a047', catalogna: '#2f6b3a', radicchio: '#8e244d',
   bietola: '#ad1457', spinacio: '#1e6b46', rucola: '#558b2f', ravanello: '#c2185b', carota: '#d2691e', finocchio: '#4a8f7b', cavolfiore: '#7d8a2e', broccolo: '#2d6a4f', cavolo: '#3f6f8f',
   cime_di_rapa: '#6b8e23', sedano: '#5c9e31', mais: '#b8860b', basilico: '#2e8b57', prezzemolo: '#3a7d44', carciofo: '#5b6ea8', fragola: '#c62839', asparago: '#4b7f52', sovescio: '#6d6d6d' };

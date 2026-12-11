@@ -744,3 +744,22 @@ details.card > summary { font-size: 1.05rem; }
 .sezioni button.on { background: var(--verde); color: #fff; }
 .img-coltura.mini { width: 22px; height: 22px; display: inline-block; vertical-align: middle; margin-right: 4px; }
 table.anno th { width: 112px; }
+
+/* disegno quotato del piano */
+.dq-svg { width: 100%; height: auto; display: block; margin: 6px 0; }
+.dq-area { fill: var(--verde-chiaro); stroke: var(--bordo); stroke-width: 1; }
+.dq-num { font-size: 9px; text-anchor: middle; fill: var(--muted); font-weight: 600; }
+.dq-fila { stroke-width: 2.2; stroke-linecap: round; opacity: .55; }
+.dq-pianta { stroke: var(--carta); stroke-width: .7; }
+.dq-libero { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.dq-altro { stroke: var(--bordo); stroke-width: 1; }
+.dq-quota { stroke: var(--testo); stroke-width: 1; }
+.dq-guida { stroke: var(--muted); stroke-width: .6; stroke-dasharray: 2 2; }
+.dq-cm { font-size: 9.5px; text-anchor: middle; fill: var(--testo); font-weight: 700; }
+.dq-nota { font-size: 8.5px; fill: var(--muted); }
+.dq-tab { font-size: .88rem; }
+.dq-tab th { font-size: .78rem; text-align: left; }
+.dq-pallino { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+.scorri { overflow-x: auto; }
+@media print { .dq-card { break-inside: avoid; } #dqStampa { display: none; } }
+.dq-tab td:nth-child(2) { white-space: nowrap; }
