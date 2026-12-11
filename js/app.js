@@ -1498,8 +1498,22 @@ function viewPiano(id, q) {
     <div class="card piano" id="pGriglia"></div>
     <div id="pConsiglio"></div>
     <button class="btn grande" id="pSalva">Salva il piano</button>
-    <p class="muted piccolo centro-testo">📅 = in programma (bordo tratteggiato): non genera lavori finché non la segni come piantata.</p>`,
+    <p class="muted piccolo centro-testo">📅 = in programma (bordo tratteggiato): non genera lavori finché non la segni come piantata.</p>
+    ${(() => { const salvate = S.dati.colture.filter((c) => c.stato !== 'finita' && righe.some((f) => f.id === c.filare_id)); if (!salvate.length) return '';
+      const tuttaMeta = S.dati.filari.filter((f) => f.lotto_id === l.id && f.meta === meta && foriDi(f)); const haInv = S.dati.filari.some((f) => f.lotto_id === l.id && f.meta === 'invernale');
+      const dq = disegnoQuoteFile({ filari: righe.map((f) => ({ id: f.id, lunghezza_m: f.lunghezza_m, passo: f.passo_cm || CONFIG.passoCm || 50 })),
+        righe: salvate.map((c) => { const f = righe.find((x) => x.id === c.filare_id); const N = foriDi(f); const fori = (c.fori && c.fori.length ? c.fori.slice().sort((x, y) => x - y) : Array.from({ length: N }, (_, i) => i + 1));
+          const passo = f.passo_cm || CONFIG.passoCm || 50; const dist = fori.length > 1 ? Math.max(passo, (fori[1] - fori[0]) * passo) : R.DISTANZE[c.specie] || passo;
+          return { filareId: c.filare_id, specie: c.specie, fori, dist: (c.quantita || 0) > fori.length ? R.DISTANZE[c.specie] || dist : dist }; }),
+        liberi: righe.filter((f) => /^Lasciato libero/.test(f.note || '')).map((f) => f.id), larghezzaCm: Math.round((10 * 100 * righe.length) / Math.max(1, tuttaMeta.length)), offsetCm: meta === 'estiva' && haInv ? 1000 : 0 });
+      return dq.svg ? `<details class="card dq-card"><summary>📐 Disegno con le quote del piano salvato</summary>
+        <p class="piccolo">Visto dal parcheggio: muro a sinistra, rete a destra, fondo in alto. Ogni pallino è una pianta, le righe tratteggiate sono i filari lasciati liberi apposta. I filari sono a <strong>${dq.inter} cm</strong> uno dall'altro.</p>
+        <div class="p-lati"><span>🧱 muro</span><span>↑ fondo</span><span>rete 🕸️</span></div>${dq.svg}
+        <div class="scorri">${dq.tabella}</div>
+        <p class="muted piccolo">Mostra quello che è salvato: se hai appena cambiato qualcosa qui sopra, salva il piano e riapri la pagina. Le misure partono dal centro del filare.</p>
+        <button type="button" class="btn secondario" id="dqStampa">🖨️ Stampa</button></details>` : ''; })()}`,
   { indietro: `#/lotto/${l.id}?meta=${meta}`, attivo: 'lotto' });
+  { const dqS = document.getElementById('dqStampa'); if (dqS) dqS.onclick = () => { dqS.closest('details').open = true; window.print(); }; }
 
   const disegna = () => {
     const conta = {}; Object.values(griglia).forEach((g) => g.forEach((k) => { if (k) conta[k] = (conta[k] || 0) + 1; }));
@@ -2351,7 +2365,7 @@ async function viewAdessoSpecie(specie) {
       <p class="ad-modo ${rAdesso[0]}"><strong>${esc(rAdesso[1])}</strong></p>
       <dl class="ad-dl">
         <dt>📏 Distanze</dt><dd>${om ? esc(om.distanze) : dist ? `circa ${dist} cm tra una pianta e l'altra` : '—'}</dd>
-        <dt>🕳️ Sui tubi</dt><dd>${esc(R.inFori(specie, CONFIG.passoCm || 50).testo)}, con i fori ogni ${CONFIG.passoCm || 50} cm</dd>
+        <dt>🕳️ Sui tubi</dt><dd>${esc((() => { const t = R.inFori(specie, CONFIG.passoCm || 50).testo; return t[0].toUpperCase() + t.slice(1); })())}</dd>
         <dt>💧 Acqua</dt><dd>${esc(rAcqua)}</dd>
         <dt>⬛ Telo nero</dt><dd>${esc(teF.titolo)}${pn && teF.livello !== 'si' ? `. Bene ${esc(pn.materiale.split(/,| o /)[0])} intorno alle piante` : ''}</dd>
         ${c.giorni && c.famiglia !== 'perenni' ? `<dt>⏱️ Raccolta</dt><dd>dopo circa ${R.giorniPrimavera(specie) ? `${R.giorniPrimavera(specie)[0]}–${R.giorniPrimavera(specie)[1]} giorni se la metti in primavera, ${c.giorni[0]}–${c.giorni[1]} in autunno-inverno` : `${c.giorni[0]}–${c.giorni[1]} giorni da quando la metti`}</dd>` : ''}
@@ -3192,6 +3206,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [68, '📐', 'Il disegno con le quote resta nel piano', 'Dopo aver salvato, il disegno con le misure lo ritrovi in fondo alla pagina del piano, pronto da stampare. In più: fagiolini, fagioli e piselli hanno ora i consigli di Orto Mio anche per le piantine, e i colori si leggono meglio con lo schermo scuro.', '#/lotto'],
   [65, '🤝', 'Buoni e cattivi vicini', 'Nel piano e nella scheda di ogni ortaggio trovi chi sta bene accanto a chi (il basilico tra i pomodori, la cipolla vicino a carote e cavoli) e chi è meglio tenere lontano. È scritto anche se la cosa è provata o solo tradizione.', '#/adesso?vista=anno'],
   [63, '🕳️', 'Distanze dette in fori, e piano che si può rifare', 'I fori dei tubi sono fissi: il piano ora ti dice "ogni foro" oppure "un foro sì e uno no". Puoi scegliere se lasciare il filare libero accanto ad angurie e zucche o riempire tutto, e dalla pagina del lotto puoi cancellare il piano e rifarlo.', '#/lotto'],
   [58, '✅', 'Hai piantato? Lista delle cose da fare', 'Quando segni che hai seminato o piantato (da Registra o dallo schema del lotto), il calendario si riempie da solo e ti compare la lista delle cose da fare, ortaggio per ortaggio.', '#/piantato'],

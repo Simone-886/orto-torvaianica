@@ -377,10 +377,11 @@ const TRAPIANTO_ORTOMIO = {
   bietola: [2, 3, 4, 5, 6, 7, 8, 9, 10], radicchio: [8, 9], catalogna: [8, 9], fragola: [3, 4, 9, 10], basilico: [5, 6, 7],
   prezzemolo: [3, 4, 5, 6, 7, 8, 9, 10], carciofo: [3, 4, 8, 9, 10], asparago: [4, 5, 6], cime_di_rapa: [8, 9, 10],
   spinacio: [2, 3, 9, 10], rucola: [3, 4, 5, 9, 10], mais: [4, 5, 6], carota: [3, 4, 5, 9],
+  fagiolino: [4, 5, 6, 7, 8], fagiolo: [4, 5, 6], pisello: [11, 12, 1, 2, 3, 4],
 };
 for (const k of Object.keys(TRAPIANTO_ORTOMIO)) if (COLTURE[k]) COLTURE[k].trapianto = TRAPIANTO_ORTOMIO[k];
 // si trovano anche come piantine, ma di solito si seminano direttamente in campo: il seme resta la scelta proposta
-const SEMINA_DIRETTA = new Set(['aglio', 'spinacio', 'rucola', 'carota', 'cime_di_rapa', 'mais', 'prezzemolo']);
+const SEMINA_DIRETTA = new Set(['aglio', 'spinacio', 'rucola', 'carota', 'cime_di_rapa', 'mais', 'prezzemolo', 'fagiolino', 'fagiolo', 'pisello']);
 const NON_SUGGERITE = new Set(['carciofo', 'asparago', 'fragola']); // perenni: angolo fisso, si scelgono a mano
 
 /**
@@ -1096,7 +1097,7 @@ const LARGHE = new Set(['zucchina', 'melone', 'anguria', 'zucca']); // si allarg
 // Distanza tra le file in cm, dalle schede Orto Mio (dove danno un intervallo, il valore di mezzo o il più comune)
 export const FILE_CM = { pomodoro: 100, peperone: 100, melanzana: 100, zucchina: 120, cetriolo: 100, melone: 150, anguria: 150, zucca: 200,
   lattuga: 40, cavolfiore: 60, broccolo: 50, cavolo: 60, finocchio: 50, sedano: 45, cipolla: 30, aglio: 30, bietola: 40, radicchio: 40, catalogna: 40,
-  fragola: 100, basilico: 30, prezzemolo: 25, carciofo: 120, asparago: 100, cime_di_rapa: 50, spinacio: 25, rucola: 15, mais: 50, carota: 25, fava: 45 };
+  fragola: 100, basilico: 30, prezzemolo: 25, carciofo: 120, asparago: 100, cime_di_rapa: 50, spinacio: 25, rucola: 15, mais: 50, carota: 25, fava: 45, fagiolino: 50, fagiolo: 50, pisello: 50 };
 export function coltureDiMeta(meta, oggi = isoOggi()) {
   return Object.keys(COLTURE).filter((k) => !NON_SUGGERITE.has(k) && k !== 'sovescio' && (meta === 'estiva' ? ESTIVE.has(k) : !ESTIVE.has(k)))
     .map((k) => ({ specie: k, data: prossimaData(k, tipoPredefinito(k), oggi) })).sort((a, b) => a.data.localeCompare(b.data) || a.specie.localeCompare(b.specie));

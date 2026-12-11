@@ -93,6 +93,20 @@ export const ORTOMIO = {
     acqua: ['Prime settimane: spesso e poca.', 'Poi lasciare asciugare tra un turno e l\'altro; poca nei periodi freschi.', 'Quando ingrossa la radice: 1–2 volte a settimana.'] },
 };
 // Ortaggi senza scheda Orto Mio letta: indicazioni riassunte da altre guide (il campo "fonte" dice quale)
+// Legumi: Orto Mio li vende anche come piantine (schede lette l'11 dicembre 2026). La patata non c'è: non la vendono come piantina.
+const PAGLIA_LEGUMI = 'Orto Mio qui consiglia la paglia, non il telo: uno strato che tiene l\'umido e ferma le erbacce, senza coprire la base delle piantine. Nylon o tessuto non tessuto servono solo a riparare dal freddo i trapianti di inizio primavera.';
+ORTOMIO.fagiolino = { pagina: 'legumi/fagiolino', trapianto: 'Da marzo (protetto) ad agosto; conviene metterne un po\' ogni mese, così la raccolta continua. Sotto i 10 °C si ferma, sopra i 35 °C perde i fiori.',
+  distanze: 'Nano: 10 cm sulla fila, 50 cm tra le file. Rampicante: 20 cm sulla fila, 70 cm tra le file.',
+  acqua: ['Appena trapiantato: poca acqua ma spesso.', 'Mentre cresce: moderata, lasciando asciugare un poco il terreno tra un turno e l\'altro.', 'In fioritura e quando si formano i baccelli è il momento delicato: niente sete e niente sbalzi.', 'In produzione: regolare; col caldo secco un po\' più spesso. Mai ristagni.'],
+  cure: ['Piantina nana: primi baccelli dopo circa 50 giorni dal trapianto, per circa un mese. Rampicante: dopo circa 70 giorni, e va avanti più di due mesi.', 'Il nano non vuole sostegni. Il rampicante vuole rete o canne alte 180–200 cm.', 'Paglia: strato di 6–8 cm, lasciando libera la base delle piantine.', 'Pieno sole, almeno 6–8 ore al giorno.', PAGLIA_LEGUMI] };
+ORTOMIO.fagiolo = { pagina: 'legumi/fagiolo', trapianto: 'Da marzo (protetto) a giugno. Sotto i 10 °C si ferma.',
+  distanze: '10 cm sulla fila, 50 cm tra le file (varietà nane).',
+  acqua: ['Col caldo: spesso ma poca per volta.', 'Non deve mancare in fioritura e quando si formano i baccelli.', 'Mai ristagni, e non bagnare le foglie a pioggia.'],
+  cure: ['Da piantina: baccello fresco dopo circa 60 giorni dal trapianto, fagiolo secco dopo circa 80.', 'Paglia da metà giugno, per tenere l\'umido e fermare le erbacce.', 'Pieno sole.', PAGLIA_LEGUMI] };
+ORTOMIO.pisello = { pagina: 'legumi/pisello', trapianto: 'Da fine ottobre ad aprile.',
+  distanze: '10 cm sulla fila, 50 cm tra le file.',
+  acqua: ['Nei periodi caldi: spesso ma poca per volta.', 'Non deve mancare in fioritura e quando si formano i baccelli.', 'Mai ristagni.'],
+  cure: ['Vuole un sostegno alto almeno 1 metro: rete di plastica o rametti piantati vicino.', 'I trapianti di inizio primavera si riparano con nylon o tessuto non tessuto: raccolto più precoce e meno danni dai ritorni di freddo.', 'Si raccoglie quando i semi sono gonfi ma non ancora duri.'] };
 ORTOMIO.fava = { fonte: 'la guida di SeminaLab',
   distanze: '15–20 cm tra un seme e l\'altro, 40–50 cm tra le file.',
   acqua: ['Dopo la semina: una bagnata leggera per farla germinare.', 'Poi solo quando il terreno è asciutto: non ama i ristagni.'],

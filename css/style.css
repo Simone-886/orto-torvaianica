@@ -783,3 +783,10 @@ input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
 .vic.attento { border-left-color: #c98a00; }
 .vic.idea { border-left-color: #2f7fb8; }
 .vic .pill { font-size: .72rem; white-space: nowrap; }
+
+/* modalità scura: i colori degli ortaggi sono scuri, li schiarisco perché si leggano sul fondo nero */
+@media (prefers-color-scheme: dark) {
+  table.anno td i.p, table.anno td i.s, .anno-leg i.p, .anno-leg i.s, .dq-fila, .dq-pianta, .dq-pallino { filter: brightness(1.5) saturate(1.15); }
+  .dq-fila { opacity: .8; }
+  .dq-pianta { stroke: #111; }
+}
