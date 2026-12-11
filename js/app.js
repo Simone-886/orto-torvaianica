@@ -1636,7 +1636,8 @@ function viewScegli(id, q) {
     const lista = [];
     catalogo.forEach(({ specie }) => { const s = scelte[specie]; if (!s || !s.on) return; const tipo = R.tipiPer(specie).includes(s.tipo) ? s.tipo : R.tipoPredefinito(specie);
       if (s.var && s.var.length) s.var.forEach((v) => lista.push({ specie, varieta: v, tipo })); else lista.push({ specie, varieta: null, tipo }); });
-    const piano = R.pianoAutomatico({ filari: vuoti.map((f) => ({ id: f.id, nome: f.nome, nFori: foriDi(f), passo_cm: f.passo_cm || CONFIG.passoCm || 50 })), meta, scelte: lista, colture: S.dati.colture, oggi: oggi() });
+    const piano = R.pianoAutomatico({ filari: vuoti.map((f) => ({ id: f.id, nome: f.nome, nFori: foriDi(f), passo_cm: f.passo_cm || CONFIG.passoCm || 50 })), meta, scelte: lista, colture: S.dati.colture, oggi: oggi(),
+      interfila: tutti.length ? Math.round(((dove === 'tutto' ? 20 : 10) * 100) / tutti.length) : 0 });
     const perFilare = (fid) => piano.righe.filter((r) => r.filareId === fid);
     const fitto = Math.max(...tutti.map(foriDi)) > 22;
     const interi = filariDi('tutto'); const nomeMeta = (m) => (m === 'invernale' ? '❄️ metà invernale' : '☀️ metà estiva');
@@ -3005,6 +3006,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [52, '↔️', 'Il piano rispetta la distanza tra le file', 'Quando ti fai preparare il piano, gli ortaggi che vogliono spazio (angurie, meloni, zucche, e i pomodori se i filari sono stretti) hanno un filare libero accanto, con scritto il perché.', '#/lotto'],
   [50, '⏱️', 'Giorni alla raccolta e pacciamatura', 'Nella scheda di ogni ortaggio trovi dopo quanti giorni si raccoglie. Piselli, broccoli e spinaci messi in primavera ora hanno tempi più corti. Nella sezione "Telo e pacciamatura" c\'è anche quale materiale naturale usare (paglia, foglie, compost).', '#/adesso?vista=anno'],
   [46, '🌿', 'Periodi e distanze secondo Orto Mio', 'Il calendario dei trapianti e le distanze tra le piante ora seguono le schede di Orto Mio. In ogni scheda di Piantare trovi anche quanta acqua dare e se serve il telo.', '#/adesso?vista=anno'],
   [43, '🌱', 'Cosa posso piantare adesso?', 'In Calendario → Piantare ora: ti dice subito cosa si può mettere in questi giorni (seme, piantina o innesto) guardando il periodo e il meteo. C\'è il calendario dell\'anno colorato per ortaggio: toccandone uno vedi come si mette, se serve il telo nero e quanta acqua dare.', '#/adesso'],

@@ -1093,6 +1093,10 @@ export function formatoData(iso) {
 // PIANO AUTOMATICO: l'ortolano sceglie gli ortaggi, il sito li dispone
 // ---------------------------------------------------------------------
 const LARGHE = new Set(['zucchina', 'melone', 'anguria', 'zucca']); // si allargano: meglio un filare libero accanto
+// Distanza tra le file in cm, dalle schede Orto Mio (dove danno un intervallo, il valore di mezzo o il più comune)
+export const FILE_CM = { pomodoro: 100, peperone: 100, melanzana: 100, zucchina: 120, cetriolo: 100, melone: 150, anguria: 150, zucca: 200,
+  lattuga: 40, cavolfiore: 60, broccolo: 50, cavolo: 60, finocchio: 50, sedano: 45, cipolla: 30, aglio: 30, bietola: 40, radicchio: 40, catalogna: 40,
+  fragola: 100, basilico: 30, prezzemolo: 25, carciofo: 120, asparago: 100, cime_di_rapa: 50, spinacio: 25, rucola: 15, mais: 50, carota: 25, fava: 45 };
 export function coltureDiMeta(meta, oggi = isoOggi()) {
   return Object.keys(COLTURE).filter((k) => !NON_SUGGERITE.has(k) && k !== 'sovescio' && (meta === 'estiva' ? ESTIVE.has(k) : !ESTIVE.has(k)))
     .map((k) => ({ specie: k, data: prossimaData(k, tipoPredefinito(k), oggi) })).sort((a, b) => a.data.localeCompare(b.data) || a.specie.localeCompare(b.specie));
@@ -1113,13 +1117,13 @@ export function entroQuando(specie, tipo, data) {
  * @param scelte [{specie, varieta|null, tipo}]
  * @returns {{righe: Array, liberi: Array, note: string[]}}
  */
-export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], oggi = isoOggi() }) {
+export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], oggi = isoOggi(), interfila = 0 }) {
   const n = filari.length; const note = []; const righe = []; const liberi = [];
   if (!n || !scelte.length) return { righe, liberi, note };
   const voci = scelte.map((s, ordine) => { const z = zonaConsigliata(s.specie, meta); const t = riconosci(s.specie, s.varieta);
     const tipo = s.tipo || tipoPredefinito(s.specie);
     return { ...s, tipo, ordine, centro: (z.da + z.a) / 2, motivo: z.motivo, h: altezzaColtura(s.specie, s.varieta), dist: (t && t.dist) || DISTANZE[s.specie] || 30,
-      larga: LARGHE.has(s.specie), data: prossimaData(s.specie, tipo, oggi) }; })
+      larga: LARGHE.has(s.specie), file: FILE_CM[s.specie] || 0, data: prossimaData(s.specie, tipo, oggi) }; })
     .sort((a, b) => (a.centro - b.centro) || (b.h - a.h) || (a.ordine - b.ordine));
   const metti = (f, v, da, a) => { const passo = f.passo_cm || 50; const ogni = Math.max(1, Math.round(v.dist / passo)); const fori = [];
     for (let i = da; i <= a; i += ogni) fori.push(i);
@@ -1130,18 +1134,49 @@ export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], 
       perForo: Math.max(1, Math.round(passo / v.dist)), motivo: v.motivo, altezza: v.h }); };
   if (voci.length > n) { // più ortaggi che filari: ogni filare si divide a tratti
     note.push(`Hai scelto ${voci.length} ortaggi per ${n} filari liberi: alcuni filari sono divisi a tratti.`);
+    voci.filter((v) => v.file && interfila && v.file * 0.8 > interfila).forEach((v) => note.push(`${infoColtura(v.specie).nome}: vorrebbe circa ${v.file} cm tra le file, qui i filari sono a ${interfila} cm e sono tutti occupati.`));
     filari.forEach((f, k) => { const gruppo = voci.filter((_, i) => Math.floor((i * n) / voci.length) === k); const N = f.nFori;
       gruppo.forEach((v, j) => metti(f, v, Math.floor((j * N) / gruppo.length) + 1, Math.floor(((j + 1) * N) / gruppo.length))); });
     return { righe, liberi, note };
   }
-  let extra = n - voci.length; const quanti = voci.map(() => 1); const vuotoDopo = voci.map(() => false);
-  voci.forEach((v, i) => { if (v.larga && extra > 0) { vuotoDopo[i] = true; extra--; } });
-  for (let i = 0; extra > 0; i = (i + 1) % voci.length) { quanti[i]++; extra--; }
+  // Distanza tra le file: se i filari sono più vicini di quanto serve alla coltura, accanto a ogni suo filare ne restano liberi uno o più
+  const salta = voci.map((v) => (v.file && interfila ? Math.max(0, Math.ceil((v.file * 0.8) / interfila) - 1) : (v.larga ? 1 : 0)));
+  const perche = (v, quantiLiberi) => (v.file && interfila
+    ? `Lasciato libero: ${infoColtura(v.specie).nome.toLowerCase()} vuole circa ${v.file} cm tra le file e qui i filari sono a ${interfila} cm. Così ne ha ${interfila * (quantiLiberi + 2)}.`
+    : `Lasciato libero: ${infoColtura(v.specie).nome.toLowerCase()} si allarga e ha bisogno di spazio.`);
+  // quanti filari costa mettere una fila in più di quella coltura (l'ultima del piano non ha bisogno del vuoto dopo)
+  const quanti = voci.map(() => 1);
+  // tra un ortaggio e il successivo conta chi dei due vuole più spazio
+  const traDue = voci.map((_, i) => (i === voci.length - 1 ? 0 : Math.max(salta[i], salta[i + 1])));
+  const chi = voci.map((v, i) => (i < voci.length - 1 && salta[i + 1] > salta[i] ? voci[i + 1] : v));
+  const vuoti = traDue.slice();
+  let usati = voci.length + vuoti.reduce((t, x) => t + x, 0);
+  // non ci sta tutto: tolgo i vuoti partendo da chi ne ha più bisogno per ultimo, e lo dico
+  if (usati > n) {
+    const ordine = voci.map((v, i) => i).sort((x, y) => (voci[x].file || 0) - (voci[y].file || 0));
+    for (const i of ordine) { while (usati > n && vuoti[i] > 0) { vuoti[i]--; usati--; } }
+    const detti = new Set();
+    voci.forEach((_, i) => { const v = chi[i]; if (v.file && interfila && vuoti[i] < traDue[i] && !detti.has(v.specie)) { detti.add(v.specie);
+      note.push(`${infoColtura(v.specie).nome}: vorrebbe circa ${v.file} cm tra le file, ma con tutti gli ortaggi scelti resta a ${interfila * (vuoti[i] + 1)} cm. Togli un ortaggio o lascia tu un filare libero accanto.`); } });
+  }
+  // filari avanzati: una fila in più a turno, con i suoi vuoti, finché ci sta
+  let fermo = 0;
+  for (let i = 0; usati < n && fermo < voci.length; i = (i + 1) % voci.length) {
+    const costo = 1 + salta[i];
+    if (usati + costo <= n) { quanti[i]++; vuoti[i] += salta[i]; usati += costo; fermo = 0; } else fermo++;
+  }
   let k = 0;
   voci.forEach((v, i) => {
-    for (let q = 0; q < quanti[i]; q++) { const f = filari[k++]; metti(f, v, 1, f.nFori); }
-    if (vuotoDopo[i]) { const f = filari[k++]; liberi.push({ filareId: f.id, filare: f.nome, perche: `Lasciato libero: ${infoColtura(v.specie).nome.toLowerCase()} si allarga e ha bisogno di spazio.` }); }
+    const liberiPerFila = quanti[i] > 1 ? salta[i] : 0; let daLasciare = vuoti[i];
+    for (let q = 0; q < quanti[i]; q++) {
+      const f = filari[k++]; if (!f) return; metti(f, v, 1, f.nFori);
+      const ora = q < quanti[i] - 1 ? Math.min(liberiPerFila, daLasciare) : daLasciare;   // tra le sue file, e in fondo quello che resta
+      const proprietario = q < quanti[i] - 1 ? v : chi[i];
+      for (let z = 0; z < ora && filari[k]; z++) { const fl = filari[k++]; liberi.push({ filareId: fl.id, filare: fl.nome, perche: perche(proprietario, ora - 1) }); }
+      daLasciare -= ora;
+    }
   });
+  while (k < n) { const fl = filari[k++]; liberi.push({ filareId: fl.id, filare: fl.nome, perche: 'Rimasto libero: non c\'era spazio per un\'altra fila con le distanze giuste.' }); }
   return { righe, liberi, note };
 }
 
