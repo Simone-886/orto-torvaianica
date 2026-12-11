@@ -1117,7 +1117,7 @@ export function entroQuando(specie, tipo, data) {
  * @param scelte [{specie, varieta|null, tipo}]
  * @returns {{righe: Array, liberi: Array, note: string[]}}
  */
-export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], oggi = isoOggi(), interfila = 0 }) {
+export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], oggi = isoOggi(), interfila = 0, riempi = false }) {
   const n = filari.length; const note = []; const righe = []; const liberi = [];
   if (!n || !scelte.length) return { righe, liberi, note };
   const voci = scelte.map((s, ordine) => { const z = zonaConsigliata(s.specie, meta); const t = riconosci(s.specie, s.varieta);
@@ -1140,7 +1140,10 @@ export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], 
     return { righe, liberi, note };
   }
   // Distanza tra le file: se i filari sono più vicini di quanto serve alla coltura, accanto a ogni suo filare ne restano liberi uno o più
-  const salta = voci.map((v) => (v.file && interfila ? Math.max(0, Math.ceil((v.file * 0.8) / interfila) - 1) : (v.larga ? 1 : 0)));
+  const servirebbe = voci.map((v) => (v.file && interfila ? Math.max(0, Math.ceil((v.file * 0.8) / interfila) - 1) : (v.larga ? 1 : 0)));
+  const salta = riempi ? voci.map(() => 0) : servirebbe;
+  if (riempi) { const detti = new Set(); voci.forEach((v, i) => { if (servirebbe[i] > 0 && !detti.has(v.specie)) { detti.add(v.specie);
+    note.push(`${infoColtura(v.specie).nome}: più stretta del consigliato, ${interfila || '?'} cm tra le file invece di circa ${v.file || '150'}. Hai scelto di riempire tutti i filari.`); } }); }
   const perche = (v, quantiLiberi) => (v.file && interfila
     ? `Lasciato libero: ${infoColtura(v.specie).nome.toLowerCase()} vuole circa ${v.file} cm tra le file e qui i filari sono a ${interfila} cm. Così ne ha ${interfila * (quantiLiberi + 2)}.`
     : `Lasciato libero: ${infoColtura(v.specie).nome.toLowerCase()} si allarga e ha bisogno di spazio.`);
@@ -1364,3 +1367,13 @@ export function pacciamaturaNaturale(specie) {
 export const REGOLE_PACCIAMATURA = ['Prima togli le erbacce, sgrana la superficie e bagna se il terreno è asciutto.',
   'Stendi uno strato uniforme intorno alle piante, lasciando libero il colletto (il punto dove il fusto esce da terra).',
   'Spessore 5–10 cm: di più favorisce i marciumi.', 'Col tempo si consuma: controllala e aggiungine quando serve.'];
+
+
+/** La distanza sulla fila detta in fori dell'ala gocciolante (i fori sono fissi, di solito ogni 50 cm). */
+export function inFori(specie, passo = 50, distanza = null) {
+  const dist = distanza || DISTANZE[specie] || 30; const ogni = Math.max(1, Math.round(dist / passo)); const perForo = ogni > 1 ? 1 : Math.max(1, Math.round(passo / dist));
+  if (dist < 15) return { ogni: 1, perForo, testo: `fila continua lungo il tubo, un seme o una piantina ogni ${dist} cm`, breve: 'fila continua' };
+  const testo = ogni > 1 ? `${ogni === 2 ? 'un foro sì e uno no' : `un foro sì e ${ogni - 1} no`} (una pianta ogni ${ogni * passo} cm)`
+    : perForo > 1 ? `tutti i fori, ${perForo} piante o semi per foro` : `una pianta per ogni foro (ogni ${passo} cm)`;
+  return { ogni, perForo, testo, breve: ogni > 1 ? (ogni === 2 ? 'foro sì, foro no' : `1 foro ogni ${ogni}`) : perForo > 1 ? `ogni foro × ${perForo}` : 'ogni foro' };
+}

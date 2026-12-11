@@ -778,3 +778,4 @@ input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
 .stato-piano { border-left: 6px solid var(--verde); }
 .stato-piano .btn { margin-top: 8px; }
 .filare-pieno { margin: 8px 0 0; }
+.info-lotto .largo .link { margin-right: 14px; }

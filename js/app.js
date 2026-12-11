@@ -1645,21 +1645,18 @@ function viewScegli(id, q) {
     document.getElementById('scVai').onclick = () => { scrollTo(0, 0); proposta(); };
     const azT = document.getElementById('scAzzeraTutto'); if (azT) azT.onclick = () => azzeraLotto(l);
     const az = document.getElementById('scAzzera'); if (az) az.onclick = async () => {
-      const prog = S.dati.colture.filter((c) => c.stato === 'programmata' && tutti.some((f) => f.id === c.filare_id));
-      if (!(await chiedi(`Cancello le ${prog.length} colture in programma ${dove === 'tutto' ? 'di tutto il lotto' : 'della metà ' + meta}? Quelle già in campo restano. Non si può annullare.`))) return;
-      az.disabled = true;
-      const ok = await conErrore(async () => { for (const c of prog) await db.elimina('colture', c.id); return true; });
-      if (!ok) { az.disabled = false; return; }
+      if (!(await cancellaPiano(tutti, dove === 'tutto' ? 'di tutto il lotto' : 'della metà ' + meta))) return;
       try { sessionStorage.removeItem(chiaveS); } catch { /* pazienza */ }
-      invalida(); toast('Piano cancellato: puoi ripartire da zero'); render();
+      render();
     };
   };
 
+  let riempi = false;
   const proposta = () => {
     const lista = [];
     catalogo.forEach(({ specie }) => { const s = scelte[specie]; if (!s || !s.on) return; const tipo = R.tipiPer(specie).includes(s.tipo) ? s.tipo : R.tipoPredefinito(specie);
       if (s.var && s.var.length) s.var.forEach((v) => lista.push({ specie, varieta: v, tipo })); else lista.push({ specie, varieta: null, tipo }); });
-    const piano = R.pianoAutomatico({ filari: vuoti.map((f) => ({ id: f.id, nome: f.nome, nFori: foriDi(f), passo_cm: f.passo_cm || CONFIG.passoCm || 50 })), meta, scelte: lista, colture: S.dati.colture, oggi: oggi(),
+    const piano = R.pianoAutomatico({ filari: vuoti.map((f) => ({ id: f.id, nome: f.nome, nFori: foriDi(f), passo_cm: f.passo_cm || CONFIG.passoCm || 50 })), meta, scelte: lista, colture: S.dati.colture, oggi: oggi(), riempi,
       interfila: tutti.length ? Math.round(((dove === 'tutto' ? 20 : 10) * 100) / tutti.length) : 0 });
     const perFilare = (fid) => piano.righe.filter((r) => r.filareId === fid);
     const fitto = Math.max(...tutti.map(foriDi)) > 22;
@@ -1685,6 +1682,10 @@ function viewScegli(id, q) {
         <div class="sc-meta-testa">${['invernale', 'estiva'].filter((m) => interi.some((f) => f.meta === m)).map((m) => `<span style="flex:${interi.filter((f) => f.meta === m).length}" class="${dove === 'tutto' || m === meta ? 'on' : ''}">${nomeMeta(m)}${dove === 'tutto' || m === meta ? '' : ': non la tocco'}</span>`).join('')}</div>
         <div class="p-colonne ${fitto || interi.length > 12 ? 'fitto' : ''} sc-anteprima">${interi.map(colonna).join('')}</div>
         <div class="p-lati"><span></span><span>↓ cancello e parcheggio</span><span></span></div></div>
+      ${riempi || piano.liberi.some((x) => x.perche.startsWith('Lasciato libero')) ? `<div class="card"><strong>Filari accanto agli ortaggi che si allargano</strong>
+        <div class="sc-chips"><button type="button" class="sc-chip ${riempi ? '' : 'on'}" data-riempi="0">${riempi ? '' : '✓ '}↔️ Rispetta le distanze (consigliato)</button>
+          <button type="button" class="sc-chip ${riempi ? 'on' : ''}" data-riempi="1">${riempi ? '✓ ' : ''}Riempi tutti i filari</button></div>
+        <p class="muted piccolo">${riempi ? 'Nessun filare vuoto: le piante che si allargano stanno più strette del consigliato (vedi gli avvisi sotto).' : 'Lascio vuoto il filare accanto a chi ha bisogno di spazio. I fori dei tubi sono fissi: sulla fila ti dico solo "ogni foro" oppure "un foro sì e uno no".'}</p></div>` : ''}
       ${(() => { const dq = disegnoQuoteFile({ filari: tutti.map((f) => ({ id: f.id, lunghezza_m: f.lunghezza_m, passo: f.passo_cm || CONFIG.passoCm || 50 })), righe: piano.righe,
           liberi: piano.liberi.map((x) => x.filareId), larghezzaCm: (dove === 'tutto' ? 20 : 10) * 100, offsetCm: dove !== 'tutto' && meta === 'estiva' && interi.some((f) => f.meta === 'invernale') ? 1000 : 0 });
         return dq.svg ? `<div class="card dq-card"><h2>📐 Disegno con le quote</h2>
@@ -1697,7 +1698,7 @@ function viewScegli(id, q) {
         ${gruppi.map((g) => { const i = R.infoColtura(g.specie); const entro = R.entroQuando(g.specie, g.tipo, g.data);
           return `<div class="sc-voce" style="border-left:6px solid hsl(${tinta(g.specie)} 55% 45%)"><strong>${i.icona} ${esc(i.nome)}${g.varieta ? ' ' + esc(g.varieta) : ''}</strong> · ${g.da === g.a ? `filare ${g.da + 1}` : `filari ${g.da + 1}–${g.a + 1}`}${g.intero ? '' : ' (un tratto)'}
             <div class="piccolo">${R.TIPI_IMPIANTO[g.tipo].icona} ${esc(R.etichettaTipo(g.specie, g.tipo))} · ${g.data <= oggi() ? 'da mettere adesso' : 'dal ' + corta(g.data)}${entro ? ', ' + entro : ''}</div>
-            <div class="piccolo">📏 ${g.perForo > 1 ? `circa ${g.perForo} piante o semi per foro (una ogni ${g.dist} cm)` : `una pianta ogni ${g.dist} cm${g.ogni > 1 ? `: un foro sì e ${g.ogni - 1} no` : ': una per foro'}`} · circa ${g.piante} in tutto</div>
+            <div class="piccolo">🕳️ <strong>${esc((() => { const x = R.inFori(g.specie, (tutti.find((f) => f.id === g.filareId) || {}).passo_cm || CONFIG.passoCm || 50, g.dist).testo; return x[0].toUpperCase() + x.slice(1); })())}</strong> · circa ${g.piante} in tutto</div>
             <div class="muted piccolo">📍 ${esc(g.motivo)}</div></div>`; }).join('')}
         ${piano.liberi.map((x) => `<div class="sc-voce"><strong>Filare ${tutti.findIndex((f) => f.id === x.filareId) + 1}</strong><div class="muted piccolo">${esc(x.perche)}</div></div>`).join('')}
         ${piano.note.length ? `<div class="consiglio">${piano.note.map((x) => `<div>⚠️ ${esc(x)}</div>`).join('')}</div>` : ''}
@@ -1709,12 +1710,15 @@ function viewScegli(id, q) {
         <p class="muted piccolo">Con "modifica a mano" apri lo schema e sposti, togli o aggiungi quello che vuoi, foro per foro.</p></div>`, { indietro, attivo: 'lotto' });
     document.getElementById('scIndietro').onclick = () => { scrollTo(0, 0); elenco(); };
     const dqS = document.getElementById('dqStampa'); if (dqS) dqS.onclick = () => window.print();
+    $app.querySelectorAll('[data-riempi]').forEach((x) => (x.onclick = () => { const y = scrollY; riempi = x.dataset.riempi === '1'; proposta(); scrollTo(0, y); }));
     const sm = document.getElementById('scSoloMeta'); if (sm) sm.onclick = () => { dove = 'meta'; try { sessionStorage.setItem(chiaveD, dove); } catch { /* pazienza */ } tutti = filariDi(dove); vuoti = tutti.filter(libero); scrollTo(0, 0); proposta(); };
     const salva = async (poi) => {
       document.getElementById('scSalva').disabled = true; document.getElementById('scModifica').disabled = true;
       const ok = await conErrore(async () => { for (const r of piano.righe) { const f = tutti.find((x) => x.id === r.filareId);
         await db.inserisci('colture', { filare_id: f.id, lotto_id: f.lotto_id, specie: r.specie, varieta: r.varieta, tipo_impianto: r.tipo, data_impianto: r.data, stato: 'programmata',
-          pacciamatura: !!R.haCopertura(f), fori: r.fori, quantita: r.fori.length * r.perForo }); } return true; });
+          pacciamatura: !!R.haCopertura(f), fori: r.fori, quantita: r.fori.length * r.perForo }); }
+        for (const x of piano.liberi.filter((y) => y.perche.startsWith('Lasciato libero'))) await db.aggiorna('filari', x.filareId, { note: `Lasciato libero per dare spazio: ${(/^Lasciato libero: (.+?) (vuole|si allarga)/.exec(x.perche) || [])[1] || 'ortaggio vicino'}.` });
+        return true; });
       if (!ok) { document.getElementById('scSalva').disabled = false; document.getElementById('scModifica').disabled = false; return; }
       try { sessionStorage.removeItem(chiaveS); } catch { /* pazienza */ }
       invalida(); toast('Piano salvato ✓');
@@ -1765,6 +1769,7 @@ function viewLotto(id, q = new URLSearchParams()) {
         ${cs.length ? cs.map((c) => `<a class="coltura-riga ${inProgramma(c) ? 'prog' : ''}" href="#/coltura/${c.id}">${etichetta(c)}
           <span class="muted piccolo">${quando(c)}${c.fori?.length ? ' · ' + c.fori.length + ' fori' : ''}</span></a>`).join('') : ''}
         ${cs.length ? `<p class="filare-pieno muted piccolo">✓ Filare occupato${nf ? ` · <button class="link" data-go="#/filare/${f.id}/disegno">cambia i fori</button>` : ''} · <button class="link" data-go="#/coltura/nuova?filare=${f.id}">aggiungi un'altra coltura</button></p>`
+          : /^Lasciato libero/.test(f.note || '') ? `<p class="filare-pieno muted piccolo">↔️ ${esc(f.note)} <button class="link" data-go="#/coltura/nuova?filare=${f.id}">Usalo lo stesso</button></p>`
           : `<div class="riga-btn">${nf ? `<button class="btn secondario piccolo-btn" data-go="#/filare/${f.id}/disegno">✏️ Cosa metto?</button>` : ''}
           <button class="btn secondario piccolo-btn" data-go="#/coltura/nuova?filare=${f.id}">＋ Coltura</button></div>`}
       </div>`;
@@ -1787,7 +1792,8 @@ function viewLotto(id, q = new URLSearchParams()) {
       <div><strong>${kg(kgAnno)} kg</strong><span class="muted piccolo">raccolti nel ${anno}</span></div>
       ${isAdmin() ? `<div><span class="muted piccolo">Assegnato a</span> ${esc(l.assegnatario?.nome || l.assegnatario?.email || 'nessuno')}</div>` : ''}
       ${l.configurato ? `<div class="largo"><span class="muted piccolo">${esc(conf.join(' · ') || 'Configurato')}</span>
-        <button class="link" data-go="#/configura/${l.id}">Cambia impostazioni</button></div>` : ''}
+        <button class="link" data-go="#/configura/${l.id}">Cambia impostazioni</button>
+        <button class="link pericolo-link" id="lAzzera">Azzera tutto il lotto</button></div>` : ''}
     </div>
     ${l.configurato ? (() => { const a = R.acquaLotto(l, S.dati.filari, R.et0Recente(S.meteo, oggi()));
       return `<details class="card acqua-lotto"><summary>💧 Quanta acqua serve a questo lotto${a.litri != null ? `: circa <strong>${a.litri.toFixed(1).replace('.', ',')} litri per m²</strong> al giorno` : ''}</summary>
@@ -1802,12 +1808,13 @@ function viewLotto(id, q = new URLSearchParams()) {
     </div>
     ${(parte === 'tutto' ? ['invernale', 'estiva'] : [parte]).map((m) => { const fm = filari.filter((f) => f.meta === m); if (!fm.length) return '';
       const cm = colture.filter((c) => c.stato !== 'finita' && fm.some((f) => f.id === c.filare_id)); const prog = cm.filter(inProgramma).length; const campo = cm.length - prog;
-      const pieni = fm.filter((f) => cm.some((c) => c.filare_id === f.id)).length; const nomeM = m === 'invernale' ? '❄️ invernale' : '☀️ estiva';
+      const pieni = fm.filter((f) => cm.some((c) => c.filare_id === f.id)).length; const apposta = fm.filter((f) => /^Lasciato libero/.test(f.note || '') && !cm.some((c) => c.filare_id === f.id)).length; const nomeM = m === 'invernale' ? '❄️ invernale' : '☀️ estiva';
       if (!cm.length) return `<button class="btn grande piano-btn" data-go="#/piano/${l.id}?meta=${m}">🗺️ Pianifica la parte ${m}</button>`;
       return `<div class="card stato-piano"><strong>✅ Piano della metà ${nomeM} fatto</strong>
-        <p class="piccolo">${pieni} filari su ${fm.length} occupati${prog ? ` · ${prog} ${prog === 1 ? 'coltura' : 'colture'} ancora da mettere` : ''}${campo ? ` · ${campo} già in campo` : ''}.</p>
+        <p class="piccolo">${pieni} filari su ${fm.length} occupati${apposta ? `, ${apposta} lasciati liberi apposta` : ''}${prog ? ` · ${prog} ${prog === 1 ? 'coltura' : 'colture'} ancora da mettere` : ''}${campo ? ` · ${campo} già in campo` : ''}.</p>
         ${prog ? `<button class="btn grande" data-go="#/piantato">🌱 Ho piantato: segna e prepara la lista</button>` : ''}
-        <button class="btn secondario" data-go="#/piano/${l.id}?meta=${m}">🗺️ Vedi o modifica il piano</button></div>`; }).join('')}
+        <button class="btn secondario" data-go="#/piano/${l.id}?meta=${m}">🗺️ Vedi o modifica il piano</button>
+        ${prog ? `<button class="btn pericolo piccolo-btn" data-rifai="${m}">🗑️ Cancella questo piano e rifallo</button>` : ''}</div>`; }).join('')}
     ${parte !== 'estiva' ? blocco('invernale', '❄️ Metà invernale (verso il muro)') : ''}
     ${parte === 'tutto' ? '<div class="riga-divisoria"><span>— dal muro verso la rete: qui finisce l\'invernale e comincia l\'estiva —</span></div>' : ''}
     ${parte !== 'invernale' ? blocco('estiva', '☀️ Metà estiva (verso la rete)') : ''}
@@ -1821,6 +1828,9 @@ function viewLotto(id, q = new URLSearchParams()) {
     ${bloccoCambiaLotto(l)}
   `, { attivo: 'lotto', indietro: null });
   attivaCambiaLotto(l);
+  const lAz = document.getElementById('lAzzera'); if (lAz) lAz.onclick = () => azzeraLotto(l);
+  $app.querySelectorAll('[data-rifai]').forEach((x) => (x.onclick = async () => { const m = x.dataset.rifai;
+    if (await cancellaPiano(filari.filter((f) => f.meta === m), `della metà ${m}`)) vai(`#/scegli/${l.id}?meta=${m}`); }));
 }
 
 const iconaScad = (tipo) => (tipo === 'raccolta' ? '🧺' : tipo === 'impianto' ? '📅' : R.TIPI_ATTIVITA[tipo].icona);
@@ -2121,7 +2131,8 @@ async function cancellaPiano(filari, dove) {
   const prog = S.dati.colture.filter((c) => c.stato === 'programmata' && filari.some((f) => f.id === c.filare_id));
   if (!prog.length) { toast('Non c\'è niente in programma da cancellare'); return false; }
   if (!(await chiedi(`Cancello le ${prog.length} colture in programma ${dove}? Quelle già in campo restano. Non si può annullare.`))) return false;
-  const ok = await conErrore(async () => { for (const c of prog) await db.elimina('colture', c.id); return true; });
+  const ok = await conErrore(async () => { for (const c of prog) await db.elimina('colture', c.id);
+    for (const f of filari.filter((x) => /^Lasciato libero/.test(x.note || ''))) await db.aggiorna('filari', f.id, { note: null }); return true; });
   if (!ok) return false;
   invalida(); toast('Piano cancellato: puoi ripartire da zero'); return true;
 }
@@ -2184,10 +2195,10 @@ function disegnoQuoteFile({ filari, righe, liberi = [], larghezzaCm, offsetCm = 
     <text x="${xr + 8}" y="${(y0 + y1) / 2}" class="dq-cm" transform="rotate(90 ${xr + 8} ${(y0 + y1) / 2})">${kg(lungCm / 100)} m</text>`;
   const svg = `<svg viewBox="0 0 ${W} ${H}" class="dq-svg" role="img" aria-label="Disegno dei filari con le distanze">${g}</svg>`;
   let cmPrec = null;
-  const tabella = `<table class="tab-semplice dq-tab"><thead><tr><th>Filare</th><th>Ortaggio</th><th>Dal bordo lato muro</th><th>Dalla fila prima</th><th>Tra le piante</th></tr></thead><tbody>${
+  const tabella = `<table class="tab-semplice dq-tab"><thead><tr><th>Filare</th><th>Ortaggio</th><th>Dal bordo lato muro</th><th>Dalla fila prima</th><th>Fori</th></tr></thead><tbody>${
     filari.map((f, k) => { const rr = perF(f.id); if (!rr.length) return ''; const cm = (k + 0.5) * inter; const da = cmPrec == null ? '—' : `${Math.round(cm - cmPrec)} cm`; cmPrec = cm;
       return `<tr><td><strong>${k + 1}</strong></td><td>${rr.map((r) => `<span class="dq-pallino" style="background:${col(r.specie)}"></span>${esc(R.infoColtura(r.specie).nome.split(/ \(| \//)[0])}`).join('<br>')}</td>
-        <td>${kg(Math.round(offsetCm + cm) / 100)} m</td><td>${da}</td><td>${rr.map((r) => `${r.dist} cm`).join('<br>')}</td></tr>`; }).join('')}</tbody></table>`;
+        <td>${kg(Math.round(offsetCm + cm) / 100)} m</td><td>${da}</td><td>${rr.map((r) => esc(R.inFori(r.specie, f.passo || 50, r.dist).breve)).join('<br>')}</td></tr>`; }).join('')}</tbody></table>`;
   return { svg, tabella, inter: Math.round(inter) };
 }
 
@@ -2311,6 +2322,7 @@ async function viewAdessoSpecie(specie) {
       <p class="ad-modo ${rAdesso[0]}"><strong>${esc(rAdesso[1])}</strong></p>
       <dl class="ad-dl">
         <dt>📏 Distanze</dt><dd>${om ? esc(om.distanze) : dist ? `circa ${dist} cm tra una pianta e l'altra` : '—'}</dd>
+        <dt>🕳️ Sui tubi</dt><dd>${esc(R.inFori(specie, CONFIG.passoCm || 50).testo)}, con i fori ogni ${CONFIG.passoCm || 50} cm</dd>
         <dt>💧 Acqua</dt><dd>${esc(rAcqua)}</dd>
         <dt>⬛ Telo nero</dt><dd>${esc(teF.titolo)}${pn && teF.livello !== 'si' ? `. Bene ${esc(pn.materiale.split(/,| o /)[0])} intorno alle piante` : ''}</dd>
         ${c.giorni && c.famiglia !== 'perenni' ? `<dt>⏱️ Raccolta</dt><dd>dopo circa ${R.giorniPrimavera(specie) ? `${R.giorniPrimavera(specie)[0]}–${R.giorniPrimavera(specie)[1]} giorni se la metti in primavera, ${c.giorni[0]}–${c.giorni[1]} in autunno-inverno` : `${c.giorni[0]}–${c.giorni[1]} giorni da quando la metti`}</dd>` : ''}
@@ -3144,6 +3156,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [63, '🕳️', 'Distanze dette in fori, e piano che si può rifare', 'I fori dei tubi sono fissi: il piano ora ti dice "ogni foro" oppure "un foro sì e uno no". Puoi scegliere se lasciare il filare libero accanto ad angurie e zucche o riempire tutto, e dalla pagina del lotto puoi cancellare il piano e rifarlo.', '#/lotto'],
   [58, '✅', 'Hai piantato? Lista delle cose da fare', 'Quando segni che hai seminato o piantato (da Registra o dallo schema del lotto), il calendario si riempie da solo e ti compare la lista delle cose da fare, ortaggio per ortaggio.', '#/piantato'],
   [53, '↔️', 'Piano con le distanze tra le file e disegno quotato', 'Quando ti fai preparare il piano, gli ortaggi che vogliono spazio (angurie, meloni, zucche, e i pomodori se i filari sono stretti) hanno un filare libero accanto. Nella proposta trovi anche il disegno con le misure in centimetri, da stampare.', '#/lotto'],
   [50, '⏱️', 'Giorni alla raccolta e pacciamatura', 'Nella scheda di ogni ortaggio trovi dopo quanti giorni si raccoglie. Piselli, broccoli e spinaci messi in primavera ora hanno tempi più corti. Nella sezione "Telo e pacciamatura" c\'è anche quale materiale naturale usare (paglia, foglie, compost).', '#/adesso?vista=anno'],
