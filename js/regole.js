@@ -1377,3 +1377,45 @@ export function inFori(specie, passo = 50, distanza = null) {
     : perForo > 1 ? `tutti i fori, ${perForo} piante o semi per foro` : `una pianta per ogni foro (ogni ${passo} cm)`;
   return { ogni, perForo, testo, breve: ogni > 1 ? (ogni === 2 ? 'foro sì, foro no' : `1 foro ogni ${ogni}`) : perForo > 1 ? `ogni foro × ${perForo}` : 'ogni foro' };
 }
+
+
+// ---- Buoni e cattivi vicini (consociazioni). livello: 'studi' = c'è ricerca a sostegno · 'tradizione' = abbinamento classico degli ortolani, senza prove solide ----
+const CAVOLI = ['cavolo', 'cavolfiore', 'broccolo', 'cime_di_rapa']; const LEGUMI = ['fagiolino', 'fagiolo', 'pisello', 'fava']; const LARGHE_V = ['zucca', 'zucchina', 'melone', 'anguria'];
+const VICINATO = [
+  { a: ['pomodoro'], b: ['basilico'], tipo: 'buona', livello: 'studi', forte: true, testo: 'Il basilico tra i pomodori riduce i tripidi e sembra aiutare la crescita. Un piede ogni 2–3 piante di pomodoro, a circa 30 cm dal fusto.' },
+  { a: ['carota'], b: ['cipolla'], tipo: 'buona', livello: 'studi', forte: true, testo: 'In file vicine si disturbano i parassiti a vicenda: meno mosca sulla carota e meno tripidi sulla cipolla. Funziona meglio finché le cipolle sono giovani.' },
+  { a: CAVOLI, b: ['cipolla'], tipo: 'buona', livello: 'studi', forte: true, testo: 'La cipolla accanto ai cavoli riduce i bruchi della cavolaia.' },
+  { a: ['lattuga', 'ravanello'], b: [...LARGHE_V, 'pomodoro', 'peperone', 'melanzana', ...CAVOLI], tipo: 'buona', livello: 'studi', testo: 'Lattuga e ravanello crescono in fretta: stanno bene tra le colture lente e larghe, e si raccolgono prima che queste occupino lo spazio.' },
+  { a: ['pomodoro'], b: ['cipolla', 'aglio'], tipo: 'buona', livello: 'tradizione', testo: 'Abbinamento classico: si dice che aglio e cipolla tengano lontani alcuni insetti e malattie del pomodoro. Prove solide non ce ne sono, ma non si danno fastidio: hanno radici corte e occupano poco.' },
+  { a: ['fragola'], b: ['aglio', 'cipolla'], tipo: 'buona', livello: 'tradizione', testo: 'Aglio e cipolla tra le fragole: abbinamento classico contro muffe e insetti, senza prove solide.' },
+  { a: ['mais'], b: ['fagiolo', 'fagiolino', 'zucca'], tipo: 'buona', livello: 'tradizione', testo: 'Le "tre sorelle": il mais fa da tutore al fagiolo, il fagiolo porta azoto, la zucca copre il terreno.' },
+  { a: ['sedano'], b: CAVOLI, tipo: 'buona', livello: 'tradizione', testo: 'Il sedano vicino ai cavoli è un abbinamento classico contro la cavolaia.' },
+  { a: ['pomodoro'], b: ['patata'], tipo: 'evita', livello: 'noto', testo: 'Stessa famiglia e stesse malattie: la peronospora passa dall\'una all\'altro. Meglio lontani, e non uno dopo l\'altra nello stesso filare.' },
+  { a: LEGUMI, b: ['aglio', 'cipolla'], tipo: 'evita', livello: 'tradizione', testo: 'Per tradizione legumi e aglio o cipolla non si mettono vicini: si dice che i legumi crescano peggio.' },
+  { a: ['finocchio'], b: ['pomodoro', ...LEGUMI], tipo: 'evita', livello: 'tradizione', testo: 'Il finocchio per tradizione si tiene in disparte: si dice che freni le piante vicine.' },
+  { a: CAVOLI, b: ['fragola'], tipo: 'evita', livello: 'tradizione', testo: 'Cavoli e fragole per tradizione non si mettono vicini.' },
+];
+const tocca = (r, x, y) => (r.a.includes(x) && r.b.includes(y)) || (r.a.includes(y) && r.b.includes(x));
+/** I vicini di un ortaggio. @returns {{buoni:Array, evita:Array}} ogni voce {con:[specie], livello, testo} */
+export function viciniDi(specie) {
+  const out = { buoni: [], evita: [] };
+  for (const r of VICINATO) { const con = r.a.includes(specie) ? r.b : r.b.includes(specie) ? r.a : null; if (!con) continue;
+    (r.tipo === 'buona' ? out.buoni : out.evita).push({ con: con.filter((k) => k !== specie), livello: r.livello, testo: r.testo }); }
+  return out;
+}
+/** Suggerimenti per un piano: scelte = [specie], fileOrdinate = [[specie del filare 1], [specie del filare 2], …] da sinistra a destra (i filari vuoti sono []). */
+export function suggerimentiVicinato(scelte, fileOrdinate = []) {
+  const S = new Set(scelte); const out = []; const nome = (k) => infoColtura(k).nome.split(/ \(| \//)[0].toLowerCase(); const detti = new Set();
+  const piene = fileOrdinate.map((x, i) => ({ sp: x, n: i + 1 })).filter((x) => x.sp.length);
+  for (let i = 0; i + 1 < piene.length; i++) { const A = piene[i]; const B = piene[i + 1]; if (B.n - A.n > 1) continue;   // con un filare vuoto in mezzo non sono vicini
+    for (const x of A.sp) for (const y of B.sp) { if (x === y) continue; const r = VICINATO.find((q) => tocca(q, x, y)); if (!r || detti.has(r)) continue; detti.add(r);
+      out.push({ tipo: r.tipo === 'evita' ? 'attento' : 'bene', livello: r.livello, testo: `${r.tipo === 'evita' ? 'Filari' : 'Bene i filari'} ${A.n} e ${B.n}, ${nome(x)} accanto a ${nome(y)}: ${r.testo}` }); } }
+  for (const r of VICINATO.filter((q) => q.tipo === 'buona' && q.forte && !detti.has(q))) {
+    const haA = r.a.filter((k) => S.has(k)); const haB = r.b.filter((k) => S.has(k));
+    if (haA.length && !haB.length) out.push({ tipo: 'idea', livello: r.livello, testo: `Hai ${haA.map(nome).join(', ')}: aggiungi ${r.b.map(nome).join(' o ')}. ${r.testo}` });
+    else if (haB.length && !haA.length && r.a.length === 1) out.push({ tipo: 'idea', livello: r.livello, testo: `Hai ${haB.map(nome).join(', ')}: sta bene con ${r.a.map(nome).join(' o ')}. ${r.testo}` });
+    else if (haA.length && haB.length) out.push({ tipo: 'idea', livello: r.livello, testo: `${haA.map(nome).join(', ')} e ${haB.map(nome).join(', ')}: mettili in filari vicini. ${r.testo}` });
+  }
+  return out;
+}
+export const ETICHETTA_VICINATO = { studi: 'sostenuto da studi', noto: 'stessa malattia, cosa nota', tradizione: 'tradizione, non provato' };

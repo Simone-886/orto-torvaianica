@@ -1708,6 +1708,10 @@ function viewScegli(id, q) {
           <div class="scorri">${dq.tabella}</div>
           <p class="muted piccolo">"Dal bordo lato muro" è misurato dal bordo del tuo lotto dalla parte del muro. Le misure partono dal centro del filare.</p>
           <button type="button" class="btn secondario" id="dqStampa">🖨️ Stampa il piano</button></div>` : ''; })()}
+      ${(() => { const sv = R.suggerimentiVicinato([...new Set(piano.righe.map((r) => r.specie))], tutti.map((f) => [...new Set(perFilare(f.id).map((r) => r.specie))]));
+        return sv.length ? `<div class="card"><h2>🤝 Buoni e cattivi vicini</h2>
+          <p class="muted piccolo">Sono suggerimenti: il piano non cambia da solo. Se vuoi seguirli, torna a scegliere gli ortaggi o usa "modifica a mano".</p>
+          ${sv.map((x) => `<div class="vic ${x.tipo}">${x.tipo === 'attento' ? '⚠️' : x.tipo === 'bene' ? '✅' : '💡'} ${esc(x.testo)} <span class="pill">${R.ETICHETTA_VICINATO[x.livello]}</span></div>`).join('')}</div>` : ''; })()}
       <div class="card"><h2>Dove va ogni ortaggio</h2>
         ${gruppi.map((g) => { const i = R.infoColtura(g.specie); const entro = R.entroQuando(g.specie, g.tipo, g.data);
           return `<div class="sc-voce" style="border-left:6px solid hsl(${tinta(g.specie)} 55% 45%)"><strong>${i.icona} ${esc(i.nome)}${g.varieta ? ' ' + esc(g.varieta) : ''}</strong> · ${g.da === g.a ? `filare ${g.da + 1}` : `filari ${g.da + 1}–${g.a + 1}`}${g.intero ? '' : ' (un tratto)'}
@@ -2350,6 +2354,12 @@ async function viewAdessoSpecie(specie) {
     <details class="card"><summary>⬛ Telo e pacciamatura</summary><p><strong>Telo nero: ${esc(teF.titolo.toLowerCase())}.</strong> ${esc(teF.testo)}</p>
       <p class="muted piccolo">${teloOm ? 'Indicazione di Orto Mio.' : om && om.pagina ? 'La scheda Orto Mio non parla di pacciamatura per questo ortaggio: questa è un\'indicazione generale.' : 'Indicazione generale.'}</p>
       ${pn ? `<div class="ad-sez"><h3>🌾 Pacciamatura naturale</h3><p>Per questo ortaggio va bene <strong>${esc(pn.materiale)}</strong>: ${esc(pn.perche)}.</p><ul class="elenco">${R.REGOLE_PACCIAMATURA.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted piccolo">La paglia è leggera ed economica ma va rimessa; le foglie secche sono gratis ma vanno sminuzzate perché si compattano; il compost nutre ma si consuma in fretta; il cippato dura a lungo ma all'inizio toglie un po' di azoto. Riassunto dalla guida di SeminaLab.</p></div>` : ''}</details>
+    ${(() => { const v = R.viciniDi(specie); const nomi = (l) => l.map((k) => R.infoColtura(k).nome.split(/ \(| \//)[0].toLowerCase()).join(', ');
+      const riga = (x, segno) => `<div class="vic ${segno === '⚠️' ? 'attento' : 'bene'}">${segno} <strong>${esc(nomi(x.con))}</strong> <span class="pill">${R.ETICHETTA_VICINATO[x.livello]}</span><div class="piccolo">${esc(x.testo)}</div></div>`;
+      return v.buoni.length || v.evita.length ? `<details class="card"><summary>🤝 Buoni e cattivi vicini</summary>
+        ${v.buoni.length ? `<div class="etichetta">Sta bene con</div>${v.buoni.map((x) => riga(x, '✅')).join('')}` : ''}
+        ${v.evita.length ? `<div class="etichetta">Meglio lontano da</div>${v.evita.map((x) => riga(x, '⚠️')).join('')}` : ''}
+        <p class="muted piccolo">Dove è scritto "tradizione" è un abbinamento tramandato dagli ortolani, senza prove solide: provalo, ma non aspettarti miracoli.</p></details>` : ''; })()}
     <details class="card"><summary>💧 Acqua: quanta e ogni quanto</summary>
       <p><strong>Quanta: ${V.ETICHETTA_ACQUA[bis.livello]}.</strong> ${esc(bis.nota)}</p>
       <p><strong>Ogni quanto: ${esc(fr.nome.toLowerCase())}.</strong> ${esc(fr.perche)}</p>
@@ -3171,6 +3181,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [65, '🤝', 'Buoni e cattivi vicini', 'Nel piano e nella scheda di ogni ortaggio trovi chi sta bene accanto a chi (il basilico tra i pomodori, la cipolla vicino a carote e cavoli) e chi è meglio tenere lontano. È scritto anche se la cosa è provata o solo tradizione.', '#/adesso?vista=anno'],
   [63, '🕳️', 'Distanze dette in fori, e piano che si può rifare', 'I fori dei tubi sono fissi: il piano ora ti dice "ogni foro" oppure "un foro sì e uno no". Puoi scegliere se lasciare il filare libero accanto ad angurie e zucche o riempire tutto, e dalla pagina del lotto puoi cancellare il piano e rifarlo.', '#/lotto'],
   [58, '✅', 'Hai piantato? Lista delle cose da fare', 'Quando segni che hai seminato o piantato (da Registra o dallo schema del lotto), il calendario si riempie da solo e ti compare la lista delle cose da fare, ortaggio per ortaggio.', '#/piantato'],
   [53, '↔️', 'Piano con le distanze tra le file e disegno quotato', 'Quando ti fai preparare il piano, gli ortaggi che vogliono spazio (angurie, meloni, zucche, e i pomodori se i filari sono stretti) hanno un filare libero accanto. Nella proposta trovi anche il disegno con le misure in centimetri, da stampare.', '#/lotto'],

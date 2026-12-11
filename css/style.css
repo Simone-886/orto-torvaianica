@@ -779,3 +779,7 @@ input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
 .stato-piano .btn { margin-top: 8px; }
 .filare-pieno { margin: 8px 0 0; }
 .info-lotto .largo .link { margin-right: 14px; }
+.vic { padding: 8px 0 8px 10px; border-left: 5px solid var(--verde); margin: 8px 0; }
+.vic.attento { border-left-color: #c98a00; }
+.vic.idea { border-left-color: #2f7fb8; }
+.vic .pill { font-size: .72rem; white-space: nowrap; }
