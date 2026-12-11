@@ -11,7 +11,7 @@ import * as P from './problemi.js';
 import { immagine } from './immagini.js';
 import { passiImpianto, haAiuto, linkVideo } from './aiuto.js';
 import * as V from './varieta.js';
-import { ORTOMIO, urlOrtoMio } from './ortomio.js';
+import { ORTOMIO, urlOrtoMio, VIDEO_ORTAGGIO } from './ortomio.js';
 import { creaScena } from './scena3d.js';
 import { PAROLE, paroleIn, linkVideoParola } from './parole.js';
 
@@ -2221,9 +2221,11 @@ async function viewAdessoSpecie(specie) {
         <p class="muted piccolo">Con la goccia, su terreno sabbioso (asciuga in fretta: d'estate turni giornalieri o a giorni alterni). Con il telo o la paglia serve meno acqua; a mano con la canna un po' di più. Meglio la mattina presto.</p>
         <p class="muted piccolo">Da dove vengono i dati: ${fr.daTabella ? 'profondità delle radici e sensibilità alla sete dalle tabelle FAO' : 'questo ortaggio non è nelle tabelle FAO, l\'ho classificato per somiglianza'}; i giorni tra un turno e l'altro sono una traduzione pratica per il nostro terreno, da aggiustare guardando la terra. ${R.FONTI_ACQUA.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' · ')}</p>` : ''}</details>
     ${G.GUIDA[specie] ? `<button class="btn grande" data-go="#/guida/${specie}">📖 Guida completa: sostegni, tagli, problemi</button>` : ''}
-    <details class="card"><summary>🎬 Video e schede</summary>
-      <p class="piccolo"><a href="https://www.youtube.com/@mattthefarmerofficial/search?query=${encodeURIComponent(c.nome.split(/ \(| \//)[0])}" target="_blank" rel="noopener">I video di Matt The Farmer su ${esc(c.nome.split(/ \(| \//)[0].toLowerCase())}</a>${urlOrtoMio(specie) ? ` · <a href="${urlOrtoMio(specie)}" target="_blank" rel="noopener">La scheda Orto Mio</a>` : ''}</p>
-      <p class="muted piccolo">Matt coltiva nel Nord Italia: i consigli sul come valgono anche qui, ma per le date guarda il calendario di questa pagina, perché da noi sulla costa la stagione parte prima.</p></details>
+    ${(() => { const v = VIDEO_ORTAGGIO[specie]; const u = urlOrtoMio(specie); if (!v && !u) return '';
+      return `<details class="card"><summary>${v ? '🎬 Video' : '📄 Scheda Orto Mio'}${v && u ? ' e scheda Orto Mio' : ''}</summary>
+        ${v ? `<p><a href="https://www.youtube.com/watch?v=${v[0]}" target="_blank" rel="noopener">▶️ ${esc(v[1])}</a>${v[2] ? ` <span class="muted piccolo">· ${esc(v[2])}</span>` : ''}</p>` : ''}
+        ${v && v[2] ? '<p class="muted piccolo">Matt coltiva nel Nord Italia: i consigli sul come valgono anche qui, ma per le date guarda il calendario di questa pagina, perché da noi sulla costa la stagione parte prima.</p>' : ''}
+        ${u ? `<p><a href="${u}" target="_blank" rel="noopener">📄 La scheda di Orto Mio</a></p>` : ''}</details>`; })()}
     ${S.lotti && S.lotti.length ? '<button class="btn secondario grande" data-go="#/piantato">🌱 Ho seminato o piantato</button>' : ''}`,
     { indietro: '#/adesso', attivo: 'adesso', senzaLotto: true });
   attaccaOrtaggio();

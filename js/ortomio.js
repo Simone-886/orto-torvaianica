@@ -109,3 +109,20 @@ ORTOMIO.fava = { fonte: 'la guida di SeminaLab',
 export const urlOrtoMio = (specie) => (ORTOMIO[specie] && ORTOMIO[specie].pagina ? U + ORTOMIO[specie].pagina : null);
 // scala dell'acqua usata da Orto Mio nelle sue legende
 export const SCALA_ORTOMIO = 'Scala Orto Mio: irrigazioni moderate = ogni 4–10 giorni in primavera e autunno e ogni 2–4 d\'estate; abbastanza frequenti = ogni 3–7 giorni in primavera e autunno e ogni 1–2 d\'estate.';
+
+// Un video preciso per ortaggio, dove ne ho trovato uno: [id YouTube, titolo, autore]. Chi non è qui non ha link.
+const MTF = 'Matt The Farmer'; const AGOSTO = ['w-sfTJMDWlc', '20 ortaggi che puoi coltivare ad agosto', MTF];
+export const VIDEO_ORTAGGIO = {
+  pomodoro: ['xkxkXVTpp6M', 'Come coltivare i pomodori in modo professionale', MTF],
+  peperone: ['zn9qs0m6HgQ', 'Coltivare il peperone: concimazione, distanze, trapianto', MTF],
+  zucchina: ['JcZWut5Ve7U', 'Come coltivare le zucchine in modo professionale', MTF],
+  melone: ['C2Lx8A4v6Ug', 'Coltivare angurie e meloni in modo professionale', MTF],
+  anguria: ['C2Lx8A4v6Ug', 'Coltivare angurie e meloni in modo professionale', MTF],
+  zucca: ['P6G9YKXhs7A', 'Coltivo la zucca con tecnica mantovana', MTF],
+  lattuga: ['ya4mZuWGzv4', 'Coltivare insalate gigantesche, i trucchi dei professionisti', MTF],
+  cipolla: ['flYEZu0yPPE', 'Ho trapiantato tutte le cipolle nell\'orto', MTF],
+  patata: ['5Du20E_Jh44', 'Coltivare le patate: alcune accortezze', MTF],
+  cavolfiore: AGOSTO, broccolo: AGOSTO, cavolo: AGOSTO, finocchio: AGOSTO, radicchio: AGOSTO, catalogna: AGOSTO, bietola: AGOSTO,
+  melanzana: ['AhngRlPB6oA', 'Come trapianto le melanzane e i peperoni nell\'orto', ''],
+  fava: ['9GSlubJQBfE', 'Semina delle fave: semplici da coltivare', ''],
+};
