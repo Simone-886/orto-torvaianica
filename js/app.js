@@ -3706,6 +3706,7 @@ async function viewAdmin(q) {
         <div class="muted piccolo">👤 ${esc(l.assegnatario?.nome || l.assegnatario?.email || 'non assegnato')}</div></div>
         <button class="btn secondario piccolo-btn" data-go="#/admin/lotto/${l.id}">Modifica</button></div>`).join('')}
       <button class="btn grande" data-go="#/admin/lotto/nuovo">＋ Aggiungi un lotto e assegnalo</button>
+      <button class="btn secondario" id="riordina">↕️ Chiudi i buchi tra i lotti</button>
       <p class="muted piccolo">Scegli tu la grandezza e la persona: il lotto nasce nel primo spazio libero partendo dal fondo, senza spostare quelli esistenti. Per rimpicciolire o ingrandire un lotto: Modifica → cambia la superficie.</p>`;
   }
 
@@ -3770,6 +3771,7 @@ async function viewAdmin(q) {
 
   layout('Amministrazione', schede + corpo, { indietro: '#/altro', attivo: 'altro' });
   const qs = document.getElementById('qStampa'); if (qs) qs.onclick = () => window.print();
+  const rio = document.getElementById('riordina'); if (rio) rio.onclick = riordinaLotti;
 
   if (vista === 'persone') {
     const chi = (id) => { const p = (S.personeAdmin || []).find((x) => x.id === id); return p ? (p.nome || p.email) : 'questa persona'; };
@@ -3818,6 +3820,36 @@ function postoPer(metri, escludi) {
   return cima - LIMITE_GIU >= lung ? { da: cima - lung, a: cima } : null;
 }
 const testoPosto = (po) => `${kg(po.da)}–${kg(po.a)} m dal cancello, lungo il muro`.replace(/,(\d)/g, '.$1');
+
+// --- Spostare i lotti: descrizione con i metri nuovi, anteprima e conferma ---
+const conPosto = (l, da, a) => (l.descrizione || '').replace(/(\d+(?:\.\d+)?)(\s*[–-]\s*)(\d+(?:\.\d+)?)/, `${da}$2${a}`);
+const haInCampo = (l) => !!(S.dati && S.dati.colture.some((c) => c.lotto_id === l.id && c.stato === 'attiva'));
+/** mosse: [{lotto, da, a}] → testo per la conferma */
+function testoMosse(mosse) {
+  return mosse.map((m) => { const o = posLotto(m.lotto); const metri = Math.round((o.a - m.a) * 10) / 10;
+    return `• ${m.lotto.nome}: da ${kg(o.da)}–${kg(o.a)} m a ${kg(m.da)}–${kg(m.a)} m (${metri > 0 ? `${kg(metri)} m verso il cancello` : `${kg(-metri)} m verso il fondo`})${haInCampo(m.lotto) ? ' ⚠️ ha colture in campo' : ''}`; }).join('\n');
+}
+const avvisoMosse = (mosse) => (mosse.some((m) => haInCampo(m.lotto))
+  ? '\n\nAttenzione: sul sito cambiano solo le misure. I lotti con colture in campo sul terreno non si spostano da soli: vanno spostati davvero paletti e piante, oppure aspetta che siano vuoti.'
+  : '\n\nRicordati di spostare i paletti: le misure nuove le trovi nella scheda Quote.');
+// se un lotto cresce verso il cancello, quelli sotto scalano: restituisce le mosse, oppure quanti metri mancano
+function scalaSotto(l, daNuovo) {
+  const pos = posLotto(l); const sotto = S.lotti.filter((x) => x.id !== l.id && posLotto(x) && posLotto(x).a <= pos.a + 0.001).sort((x, y) => posLotto(y).a - posLotto(x).a);
+  const mosse = []; let limite = daNuovo;
+  for (const x of sotto) { const o = posLotto(x); if (o.a <= limite + 0.001) break; const lung = o.a - o.da; mosse.push({ lotto: x, a: limite, da: Math.round((limite - lung) * 10) / 10 }); limite = limite - lung; }
+  const fondo = mosse.length ? mosse[mosse.length - 1].da : daNuovo;
+  return { mosse, mancano: Math.max(0, Math.round((LIMITE_GIU - Math.min(fondo, daNuovo)) * 10) / 10) };
+}
+// tutti i lotti uno attaccato all'altro partendo dal fondo, nell'ordine in cui sono
+async function riordinaLotti() {
+  const conPos = S.lotti.filter(posLotto).sort((x, y) => posLotto(y).a - posLotto(x).a); if (!conPos.length) return;
+  let cima = Math.max(90, posLotto(conPos[0]).a); const mosse = [];
+  for (const x of conPos) { const o = posLotto(x); const lung = o.a - o.da; const a = cima; const da = Math.round((cima - lung) * 10) / 10; if (Math.abs(a - o.a) > 0.01) mosse.push({ lotto: x, da, a }); cima = da; }
+  if (!mosse.length) return toast('I lotti sono già uno attaccato all\'altro: non c\'è niente da spostare');
+  if (!(await chiedi(`Chiudo i buchi tra i lotti, partendo dal fondo?\n\n${testoMosse(mosse)}${avvisoMosse(mosse)}`, 'Sì, sposta'))) return;
+  const ok = await conErrore(async () => { for (const m of mosse) await db.aggiorna('lotti', m.lotto.id, { descrizione: conPosto(m.lotto, m.da, m.a) }); return true; });
+  if (ok) { S.lotti = []; invalida(); toast('Posizioni aggiornate ✓'); vai('#/admin?vista=quote'); }
+}
 
 function viewFormLotto(id) {
   const l = id ? S.lotti.find((x) => String(x.id) === String(id)) : null;
@@ -3875,7 +3907,7 @@ function viewFormLotto(id) {
       <form class="card" id="form">
         <label>Nome<input id="nome" required value="${esc(l.nome)}"></label>
         <label>Superficie (m²)<input id="sup" type="number" inputmode="numeric" min="1" value="${l.superficie_m2 ?? 100}"></label>
-        ${pos ? '<p class="muted piccolo">Se cambi la superficie sposto io il confine verso il cancello: il lato in fondo resta dov\'è e la posizione qui sotto si aggiorna da sola. I filari già creati non li tocco.</p>' : ''}
+        ${pos ? '<p class="muted piccolo">Se cambi la superficie sposto io il confine verso il cancello: il lato in fondo resta dov\'è e la posizione qui sotto si aggiorna da sola. Se ingrandendo va sopra il lotto vicino, ti propongo di far scalare gli altri verso il cancello. I filari già creati non li tocco.</p>' : ''}
         <label>Posizione / descrizione<input id="desc" value="${esc(l.descrizione || '')}" placeholder="es. 45–50 m dal cancello · attacco A1"></label>
         <label>Ordine<input id="ordine" type="number" inputmode="numeric" value="${l.ordine ?? S.lotti.length + 1}"></label>
         <label>Assegnato a${scelta(l.assegnato_a)}</label>
@@ -3892,8 +3924,14 @@ function viewFormLotto(id) {
       // superficie cambiata e posizione lasciata com'era: ricalcolo io il confine verso il cancello
       if (pos && riga.superficie_m2 && riga.superficie_m2 !== l.superficie_m2 && (riga.descrizione || '') === (l.descrizione || '')) {
         const da = pos.a - lungoDi(riga.superficie_m2);
-        const urta = S.lotti.some((x) => { const o = x.id !== l.id && posLotto(x); return o && o.a > da && o.da < pos.a; });
-        if (da < LIMITE_GIU || urta) return toast(`Non c'è spazio per ${riga.superficie_m2} m² in quel punto: ${da < LIMITE_GIU ? 'si entra nella zona di parcheggio e pozzo' : 'si va sopra il lotto vicino'}.`, 'errore');
+        if (da < LIMITE_GIU) return toast(`Non c'è spazio per ${riga.superficie_m2} m² in quel punto: si entra nella zona di parcheggio e pozzo.`, 'errore');
+        const sc = scalaSotto(l, da);
+        if (sc.mosse.length) {
+          if (sc.mancano > 0) return toast(`Non c'è spazio: anche spostando gli altri lotti verso il cancello mancano ${kg(sc.mancano)} m prima della zona di parcheggio e pozzo.`, 'errore');
+          if (!(await chiedi(`${l.nome} diventa di ${riga.superficie_m2} m² (${kg(da)}–${kg(pos.a)} m dal cancello) e va sopra il lotto vicino.\n\nPer fargli posto sposto questi lotti:\n${testoMosse(sc.mosse)}${avvisoMosse(sc.mosse)}`, 'Sì, sposta gli altri'))) return;
+          const fatto = await conErrore(async () => { for (const m of sc.mosse.slice().reverse()) await db.aggiorna('lotti', m.lotto.id, { descrizione: conPosto(m.lotto, m.da, m.a) }); return true; });
+          if (!fatto) return;
+        }
         riga.superficie_m2 = Math.round((pos.a - da) * 20);
         riga.descrizione = l.descrizione.replace(/(\d+(?:\.\d+)?)(\s*[–-]\s*)(\d+(?:\.\d+)?)/, `${da}$2$3`);
       }
