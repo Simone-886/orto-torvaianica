@@ -1764,8 +1764,9 @@ function viewLotto(id, q = new URLSearchParams()) {
         ${miniFori(f, cs)}
         ${cs.length ? cs.map((c) => `<a class="coltura-riga ${inProgramma(c) ? 'prog' : ''}" href="#/coltura/${c.id}">${etichetta(c)}
           <span class="muted piccolo">${quando(c)}${c.fori?.length ? ' · ' + c.fori.length + ' fori' : ''}</span></a>`).join('') : ''}
-        <div class="riga-btn">${nf ? `<button class="btn secondario piccolo-btn" data-go="#/filare/${f.id}/disegno">✏️ ${cs.length ? 'Fori' : 'Cosa metto?'}</button>` : ''}
-          <button class="btn secondario piccolo-btn" data-go="#/coltura/nuova?filare=${f.id}">＋ Coltura</button></div>
+        ${cs.length ? `<p class="filare-pieno muted piccolo">✓ Filare occupato${nf ? ` · <button class="link" data-go="#/filare/${f.id}/disegno">cambia i fori</button>` : ''} · <button class="link" data-go="#/coltura/nuova?filare=${f.id}">aggiungi un'altra coltura</button></p>`
+          : `<div class="riga-btn">${nf ? `<button class="btn secondario piccolo-btn" data-go="#/filare/${f.id}/disegno">✏️ Cosa metto?</button>` : ''}
+          <button class="btn secondario piccolo-btn" data-go="#/coltura/nuova?filare=${f.id}">＋ Coltura</button></div>`}
       </div>`;
     }).join('') : '<p class="muted piccolo">Nessun filare.</p>'}`;
   };
@@ -1799,8 +1800,14 @@ function viewLotto(id, q = new URLSearchParams()) {
       <button class="parte est ${parte === 'estiva' ? 'on' : ''}" data-go="#/lotto/${l.id}?meta=estiva">☀️ Estiva<small>verso la rete · ${nEst} ${nEst === 1 ? 'filare' : 'filari'}</small></button>
       <button class="parte tutto ${parte === 'tutto' ? 'on' : ''}" data-go="#/lotto/${l.id}?meta=tutto">Tutto</button>
     </div>
-    ${parte !== 'tutto' ? `<button class="btn grande piano-btn" data-go="#/piano/${l.id}?meta=${parte}">🗺️ Pianifica la parte ${parte}</button>`
-      : `<div class="riga-btn"><button class="btn piano-btn" data-go="#/piano/${l.id}?meta=invernale">🗺️ Pianifica l'invernale</button><button class="btn piano-btn" data-go="#/piano/${l.id}?meta=estiva">🗺️ Pianifica l'estiva</button></div>`}
+    ${(parte === 'tutto' ? ['invernale', 'estiva'] : [parte]).map((m) => { const fm = filari.filter((f) => f.meta === m); if (!fm.length) return '';
+      const cm = colture.filter((c) => c.stato !== 'finita' && fm.some((f) => f.id === c.filare_id)); const prog = cm.filter(inProgramma).length; const campo = cm.length - prog;
+      const pieni = fm.filter((f) => cm.some((c) => c.filare_id === f.id)).length; const nomeM = m === 'invernale' ? '❄️ invernale' : '☀️ estiva';
+      if (!cm.length) return `<button class="btn grande piano-btn" data-go="#/piano/${l.id}?meta=${m}">🗺️ Pianifica la parte ${m}</button>`;
+      return `<div class="card stato-piano"><strong>✅ Piano della metà ${nomeM} fatto</strong>
+        <p class="piccolo">${pieni} filari su ${fm.length} occupati${prog ? ` · ${prog} ${prog === 1 ? 'coltura' : 'colture'} ancora da mettere` : ''}${campo ? ` · ${campo} già in campo` : ''}.</p>
+        ${prog ? `<button class="btn grande" data-go="#/piantato">🌱 Ho piantato: segna e prepara la lista</button>` : ''}
+        <button class="btn secondario" data-go="#/piano/${l.id}?meta=${m}">🗺️ Vedi o modifica il piano</button></div>`; }).join('')}
     ${parte !== 'estiva' ? blocco('invernale', '❄️ Metà invernale (verso il muro)') : ''}
     ${parte === 'tutto' ? '<div class="riga-divisoria"><span>— dal muro verso la rete: qui finisce l\'invernale e comincia l\'estiva —</span></div>' : ''}
     ${parte !== 'invernale' ? blocco('estiva', '☀️ Metà estiva (verso la rete)') : ''}

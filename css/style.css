@@ -775,3 +775,6 @@ main { overflow-x: clip; }
 .piano-reset span { flex-basis: 100%; }
 /* iPhone ingrandisce la pagina quando si tocca un campo con caratteri sotto i 16px, e poi resta ingrandita e tagliata: mai sotto i 16px */
 input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
+.stato-piano { border-left: 6px solid var(--verde); }
+.stato-piano .btn { margin-top: 8px; }
+.filare-pieno { margin: 8px 0 0; }
