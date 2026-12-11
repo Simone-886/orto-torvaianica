@@ -714,7 +714,8 @@ function viewConfigura(id) {
   layout(nuovo ? `Nuovo orto · ${l.nome}` : `Configura ${l.nome}`, `
     <form class="card wizard" id="form">
       <p class="muted">${l.superficie_m2 || '–'} m² · ${esc(l.descrizione || '')}</p>
-      ${nuovo ? '' : `<p class="consiglio">Questo lotto ha già ${esistenti.length} filari: non ne creo altri, aggiorno solo irrigazione, telo e pacciamatura.</p>`}
+      ${nuovo ? '' : `<p class="consiglio">Questo lotto ha già ${esistenti.length} filari: non ne creo altri, aggiorno solo irrigazione, telo e pacciamatura.</p>
+        <p class="piccolo">Vuoi cambiare numero di filari, lunghezze o distanze? <button type="button" class="link pericolo-link" id="wAzzera">🗑️ Azzera tutto il lotto e riparti da zero</button></p>`}
       <div class="wizard-barra" id="wBarra" aria-hidden="true">${Array.from({ length: totale }, () => '<span></span>').join('')}</div>
       ${passiW.map((x, k) => `<section class="wizard-passo ${k ? 'nascosto' : ''}" data-passo="${k}">
         <div class="wizard-num">Passo ${k + primo} di ${totale}</div>
@@ -778,6 +779,7 @@ function viewConfigura(id) {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT' && passoW < passiW.length - 1) { e.preventDefault(); avanti(); }
   };
   mostraPasso();
+  const wAz = document.getElementById('wAzzera'); if (wAz) wAz.onclick = () => azzeraLotto(l);
 
   document.getElementById('form').onsubmit = async (e) => {
     e.preventDefault();
@@ -1611,7 +1613,8 @@ function viewScegli(id, q) {
         <p class="muted piccolo">${dove === 'tutto' ? `<strong>Attenzione:</strong> programmo anche i ${liberiAltra} filari liberi della metà ${altraMeta}. Il piano viene rifatto su tutto il lotto, dal muro alla rete.` : `Programmo <strong>solo la metà ${meta}</strong>. La metà ${altraMeta} <strong>non viene programmata</strong>: resta com'è.`}</p>` : ''}
         ${vuoti.length < tutti.length ? `<p class="consiglio">${vuoti.length ? `Uso solo i ${vuoti.length} filari ancora vuoti su ${tutti.length}: quelli già occupati non li tocco.` : 'Tutti i filari sono già occupati: per rifare il piano cancella quello in programma qui sotto, o svuotali dallo schema.'}</p>` : ''}
         ${(() => { const prog = S.dati.colture.filter((c) => c.stato === 'programmata' && tutti.some((f) => f.id === c.filare_id)); return prog.length ? `<button type="button" class="btn pericolo" id="scAzzera">🗑️ Cancella il piano e riparti da zero</button>
-          <p class="muted piccolo">Toglie le ${prog.length} colture ancora "in programma" ${dove === 'tutto' ? 'di tutto il lotto' : 'di questa metà'}. Quelle già in campo, i raccolti e le attività non si toccano.</p>` : ''; })()}</div>
+          <p class="muted piccolo">Toglie le ${prog.length} colture ancora "in programma" ${dove === 'tutto' ? 'di tutto il lotto' : 'di questa metà'}. Quelle già in campo, i raccolti e le attività non si toccano.</p>` : ''; })()}
+        <p class="piccolo"><button type="button" class="link pericolo-link" id="scAzzeraTutto">🗑️ Azzera tutto il lotto, anche filari e distanze</button></p></div>
       <div class="card sc-lista">${catalogo.map(({ specie }) => { const i = R.infoColtura(specie); const s = scelte[specie] || {}; const tipi = R.tipiPer(specie); const tipo = tipi.includes(s.tipo) ? s.tipo : R.tipoPredefinito(specie);
         const data = R.prossimaData(specie, tipo, oggi()); const entro = R.entroQuando(specie, tipo, data);
         return `<div class="sc-riga ${s.on ? 'on' : ''}">
@@ -1632,6 +1635,7 @@ function viewScegli(id, q) {
     $app.querySelectorAll('[data-dove]').forEach((x) => (x.onclick = () => { const y = scrollY; dove = x.dataset.dove; try { sessionStorage.setItem(chiaveD, dove); } catch { /* pazienza */ }
       tutti = filariDi(dove); vuoti = tutti.filter(libero); elenco(); scrollTo(0, y); }));
     document.getElementById('scVai').onclick = () => { scrollTo(0, 0); proposta(); };
+    const azT = document.getElementById('scAzzeraTutto'); if (azT) azT.onclick = () => azzeraLotto(l);
     const az = document.getElementById('scAzzera'); if (az) az.onclick = async () => {
       const prog = S.dati.colture.filter((c) => c.stato === 'programmata' && tutti.some((f) => f.id === c.filare_id));
       if (!(await chiedi(`Cancello le ${prog.length} colture in programma ${dove === 'tutto' ? 'di tutto il lotto' : 'della metà ' + meta}? Quelle già in campo restano. Non si può annullare.`))) return;
@@ -2097,6 +2101,25 @@ function viewColtura(id) {
 // ---------------------------------------------------------------------
 // REGISTRA ATTIVITÀ
 // ---------------------------------------------------------------------
+// Azzera un lotto: via filari, colture, raccolti e attività collegate. Poi riparte la configurazione guidata, con filari e distanze nuovi.
+async function azzeraLotto(l) {
+  const filari = S.dati.filari.filter((f) => f.lotto_id === l.id); const idF = new Set(filari.map((f) => f.id));
+  const colture = S.dati.colture.filter((c) => idF.has(c.filare_id)); const idC = new Set(colture.map((c) => c.id));
+  const raccolti = S.dati.raccolti.filter((r) => idC.has(r.coltura_id)); const attivita = S.dati.attivita.filter((a) => idC.has(a.coltura_id) || idF.has(a.filare_id));
+  const kgTot = raccolti.reduce((t, r) => t + (Number(r.kg) || 0), 0); const inCampo = colture.filter((c) => c.stato === 'attiva').length;
+  if (!(await chiedi(`Azzero ${l.nome} e riparto da zero?\n\nCancello ${filari.length} filari con le loro misure, ${colture.length} colture${inCampo ? ` (${inCampo} già in campo)` : ''}, ${attivita.length} attività${raccolti.length ? ` e ${raccolti.length} raccolti (${kg(kgTot)} kg), anche dallo storico` : ''}.\n\nNon si può annullare.`))) return;
+  if ((raccolti.length || inCampo) && !(await chiedi(`Sei sicuro? ${raccolti.length ? 'I raccolti registrati di questo lotto spariscono per sempre.' : 'Le colture già in campo spariscono dal sito.'}`))) return;
+  const ok = await conErrore(async () => {
+    for (const r of raccolti) await db.elimina('raccolti', r.id);
+    for (const a of attivita) await db.elimina('attivita', a.id);
+    for (const c of colture) await db.elimina('colture', c.id);
+    for (const f of filari) await db.elimina('filari', f.id);
+    return true; });
+  if (!ok) return;
+  try { ['invernale', 'estiva'].forEach((m) => { sessionStorage.removeItem(`orto-scelte-${l.id}-${m}`); sessionStorage.removeItem(`orto-dove-${l.id}-${m}`); }); } catch { /* pazienza */ }
+  S.dati = null; toast(`${l.nome} azzerato: rifai la configurazione`); vai(`#/configura/${l.id}`); if (location.hash === `#/configura/${l.id}`) render();
+}
+
 // Disegno quotato dei filari di un piano, visto dal parcheggio (muro a sinistra): distanze tra le file in cm, vuoti, lunghezza
 // filari: [{id, lunghezza_m, passo}] da sinistra a destra · righe: [{filareId, specie, fori, dist}] · larghezzaCm: quanto è larga la zona · offsetCm: da dove parte rispetto al bordo del lotto
 function disegnoQuoteFile({ filari, righe, liberi = [], larghezzaCm, offsetCm = 0 }) {
