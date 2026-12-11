@@ -1609,7 +1609,9 @@ function viewScegli(id, q) {
         <div class="sc-chips"><button type="button" class="sc-chip ${dove === 'meta' ? 'on' : ''}" data-dove="meta">${dove === 'meta' ? '✓ ' : ''}Solo nella metà ${meta}</button>
           <button type="button" class="sc-chip ${dove === 'tutto' ? 'on' : ''}" data-dove="tutto">${dove === 'tutto' ? '✓ ' : ''}In tutto il lotto, anche nella metà ${altraMeta}</button></div>
         <p class="muted piccolo">${dove === 'tutto' ? `<strong>Attenzione:</strong> programmo anche i ${liberiAltra} filari liberi della metà ${altraMeta}. Il piano viene rifatto su tutto il lotto, dal muro alla rete.` : `Programmo <strong>solo la metà ${meta}</strong>. La metà ${altraMeta} <strong>non viene programmata</strong>: resta com'è.`}</p>` : ''}
-        ${vuoti.length < tutti.length ? `<p class="consiglio">${vuoti.length ? `Uso solo i ${vuoti.length} filari ancora vuoti su ${tutti.length}: quelli già occupati non li tocco.` : 'Tutti i filari sono già occupati: per rifare il piano svuotali prima dallo schema.'}</p>` : ''}</div>
+        ${vuoti.length < tutti.length ? `<p class="consiglio">${vuoti.length ? `Uso solo i ${vuoti.length} filari ancora vuoti su ${tutti.length}: quelli già occupati non li tocco.` : 'Tutti i filari sono già occupati: per rifare il piano cancella quello in programma qui sotto, o svuotali dallo schema.'}</p>` : ''}
+        ${(() => { const prog = S.dati.colture.filter((c) => c.stato === 'programmata' && tutti.some((f) => f.id === c.filare_id)); return prog.length ? `<button type="button" class="btn pericolo" id="scAzzera">🗑️ Cancella il piano e riparti da zero</button>
+          <p class="muted piccolo">Toglie le ${prog.length} colture ancora "in programma" ${dove === 'tutto' ? 'di tutto il lotto' : 'di questa metà'}. Quelle già in campo, i raccolti e le attività non si toccano.</p>` : ''; })()}</div>
       <div class="card sc-lista">${catalogo.map(({ specie }) => { const i = R.infoColtura(specie); const s = scelte[specie] || {}; const tipi = R.tipiPer(specie); const tipo = tipi.includes(s.tipo) ? s.tipo : R.tipoPredefinito(specie);
         const data = R.prossimaData(specie, tipo, oggi()); const entro = R.entroQuando(specie, tipo, data);
         return `<div class="sc-riga ${s.on ? 'on' : ''}">
@@ -1630,6 +1632,15 @@ function viewScegli(id, q) {
     $app.querySelectorAll('[data-dove]').forEach((x) => (x.onclick = () => { const y = scrollY; dove = x.dataset.dove; try { sessionStorage.setItem(chiaveD, dove); } catch { /* pazienza */ }
       tutti = filariDi(dove); vuoti = tutti.filter(libero); elenco(); scrollTo(0, y); }));
     document.getElementById('scVai').onclick = () => { scrollTo(0, 0); proposta(); };
+    const az = document.getElementById('scAzzera'); if (az) az.onclick = async () => {
+      const prog = S.dati.colture.filter((c) => c.stato === 'programmata' && tutti.some((f) => f.id === c.filare_id));
+      if (!(await chiedi(`Cancello le ${prog.length} colture in programma ${dove === 'tutto' ? 'di tutto il lotto' : 'della metà ' + meta}? Quelle già in campo restano. Non si può annullare.`))) return;
+      az.disabled = true;
+      const ok = await conErrore(async () => { for (const c of prog) await db.elimina('colture', c.id); return true; });
+      if (!ok) { az.disabled = false; return; }
+      try { sessionStorage.removeItem(chiaveS); } catch { /* pazienza */ }
+      invalida(); toast('Piano cancellato: puoi ripartire da zero'); render();
+    };
   };
 
   const proposta = () => {
