@@ -1386,7 +1386,7 @@ const VICINATO = [
   { a: ['carota'], b: ['cipolla'], tipo: 'buona', livello: 'studi', forte: true, testo: 'In file vicine si disturbano i parassiti a vicenda: meno mosca sulla carota e meno tripidi sulla cipolla. Funziona meglio finché le cipolle sono giovani.' },
   { a: CAVOLI, b: ['cipolla'], tipo: 'buona', livello: 'studi', forte: true, testo: 'La cipolla accanto ai cavoli riduce i bruchi della cavolaia.' },
   { a: ['lattuga', 'ravanello'], b: [...LARGHE_V, 'pomodoro', 'peperone', 'melanzana', ...CAVOLI], tipo: 'buona', livello: 'studi', testo: 'Lattuga e ravanello crescono in fretta: stanno bene tra le colture lente e larghe, e si raccolgono prima che queste occupino lo spazio.' },
-  { a: ['pomodoro'], b: ['cipolla', 'aglio'], tipo: 'buona', livello: 'tradizione', testo: 'Abbinamento classico: si dice che aglio e cipolla tengano lontani alcuni insetti e malattie del pomodoro. Prove solide non ce ne sono, ma non si danno fastidio: hanno radici corte e occupano poco.' },
+  { a: ['pomodoro'], b: ['cipolla', 'aglio'], tipo: 'buona', livello: 'orto', forte: true, testo: 'Abbinamento classico: si dice che aglio e cipolla tengano lontani alcuni insetti e malattie del pomodoro. Studi che lo provino non ce ne sono, ma nel nostro orto la cipolla tra i pomodori si mette da anni senza problemi di crescita: hanno radici corte e occupano poco.' },
   { a: ['fragola'], b: ['aglio', 'cipolla'], tipo: 'buona', livello: 'tradizione', testo: 'Aglio e cipolla tra le fragole: abbinamento classico contro muffe e insetti, senza prove solide.' },
   { a: ['mais'], b: ['fagiolo', 'fagiolino', 'zucca'], tipo: 'buona', livello: 'tradizione', testo: 'Le "tre sorelle": il mais fa da tutore al fagiolo, il fagiolo porta azoto, la zucca copre il terreno.' },
   { a: ['sedano'], b: CAVOLI, tipo: 'buona', livello: 'tradizione', testo: 'Il sedano vicino ai cavoli è un abbinamento classico contro la cavolaia.' },
@@ -1418,4 +1418,4 @@ export function suggerimentiVicinato(scelte, fileOrdinate = []) {
   }
   return out;
 }
-export const ETICHETTA_VICINATO = { studi: 'sostenuto da studi', noto: 'stessa malattia, cosa nota', tradizione: 'tradizione, non provato' };
+export const ETICHETTA_VICINATO = { studi: 'sostenuto da studi', noto: 'stessa malattia, cosa nota', orto: 'tradizione, provata nel nostro orto', tradizione: 'tradizione, non provato' };
