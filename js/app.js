@@ -1651,13 +1651,26 @@ function viewScegli(id, q) {
     };
   };
 
-  let riempi = false;
+  let riempi = false; let passaggio = false;
   const proposta = () => {
     const lista = [];
     catalogo.forEach(({ specie }) => { const s = scelte[specie]; if (!s || !s.on) return; const tipo = R.tipiPer(specie).includes(s.tipo) ? s.tipo : R.tipoPredefinito(specie);
       if (s.var && s.var.length) s.var.forEach((v) => lista.push({ specie, varieta: v, tipo })); else lista.push({ specie, varieta: null, tipo }); });
     const piano = R.pianoAutomatico({ filari: vuoti.map((f) => ({ id: f.id, nome: f.nome, nFori: foriDi(f), passo_cm: f.passo_cm || CONFIG.passoCm || 50 })), meta, scelte: lista, colture: S.dati.colture, oggi: oggi(), riempi,
       interfila: tutti.length ? Math.round(((dove === 'tutto' ? 20 : 10) * 100) / tutti.length) : 0 });
+    // coltura di passaggio: nei filari lasciati liberi accanto a chi si allarga ci sta una lattuga, che si raccoglie prima che serva lo spazio
+    // la lattuga va messa circa un mese prima della coltura vicina (o subito, se quel giorno è già passato)
+    const quandoLattuga = (x) => { const da = R.aggiungiGiorni(x.data, -30); return R.prossimaData('lattuga', 'piantina', da > oggi() ? da : oggi()); };
+    const adatti = piano.liberi.filter((x) => x.per && x.data && quandoLattuga(x) <= R.aggiungiGiorni(x.data, 15));
+    const dataLattuga = adatti.length ? quandoLattuga(adatti[0]) : oggi();
+    if (passaggio && !riempi) {
+      adatti.forEach((x) => { const f = tutti.find((y) => y.id === x.filareId); const N = foriDi(f); const passo = f.passo_cm || CONFIG.passoCm || 50; const entro = R.aggiungiGiorni(x.data, 50);
+        piano.righe.push({ filareId: f.id, filare: f.nome, specie: 'lattuga', varieta: null, tipo: 'piantina', data: quandoLattuga(x), fori: Array.from({ length: N }, (_, i) => i + 1), ogni: 1, dist: R.DISTANZE.lattuga,
+          perForo: R.inFori('lattuga', passo).perForo, altezza: 0.3, motivo: `Di passaggio: va raccolta entro il ${corta(entro)}, prima che ${R.infoColtura(x.per).nome.toLowerCase()} si allarghi. Poi il filare resta libero.` });
+        piano.note.push(`Filare ${tutti.indexOf(f) + 1}: lattuga di passaggio, da raccogliere entro il ${corta(entro)}.`); });
+      piano.liberi = piano.liberi.filter((x) => !adatti.includes(x));
+      piano.righe.sort((a, b) => tutti.findIndex((f) => f.id === a.filareId) - tutti.findIndex((f) => f.id === b.filareId));
+    }
     const perFilare = (fid) => piano.righe.filter((r) => r.filareId === fid);
     const fitto = Math.max(...tutti.map(foriDi)) > 22;
     const interi = filariDi('tutto'); const nomeMeta = (m) => (m === 'invernale' ? '❄️ metà invernale' : '☀️ metà estiva');
@@ -1682,10 +1695,11 @@ function viewScegli(id, q) {
         <div class="sc-meta-testa">${['invernale', 'estiva'].filter((m) => interi.some((f) => f.meta === m)).map((m) => `<span style="flex:${interi.filter((f) => f.meta === m).length}" class="${dove === 'tutto' || m === meta ? 'on' : ''}">${nomeMeta(m)}${dove === 'tutto' || m === meta ? '' : ': non la tocco'}</span>`).join('')}</div>
         <div class="p-colonne ${fitto || interi.length > 12 ? 'fitto' : ''} sc-anteprima">${interi.map(colonna).join('')}</div>
         <div class="p-lati"><span></span><span>↓ cancello e parcheggio</span><span></span></div></div>
-      ${riempi || piano.liberi.some((x) => x.perche.startsWith('Lasciato libero')) ? `<div class="card"><strong>Filari accanto agli ortaggi che si allargano</strong>
+      ${riempi || passaggio || piano.liberi.some((x) => x.perche.startsWith('Lasciato libero')) ? `<div class="card"><strong>Filari accanto agli ortaggi che si allargano</strong>
         <div class="sc-chips"><button type="button" class="sc-chip ${riempi ? '' : 'on'}" data-riempi="0">${riempi ? '' : '✓ '}↔️ Rispetta le distanze (consigliato)</button>
           <button type="button" class="sc-chip ${riempi ? 'on' : ''}" data-riempi="1">${riempi ? '✓ ' : ''}Riempi tutti i filari</button></div>
-        <p class="muted piccolo">${riempi ? 'Nessun filare vuoto: le piante che si allargano stanno più strette del consigliato (vedi gli avvisi sotto).' : 'Lascio vuoto il filare accanto a chi ha bisogno di spazio. I fori dei tubi sono fissi: sulla fila ti dico solo "ogni foro" oppure "un foro sì e uno no".'}</p></div>` : ''}
+        <p class="muted piccolo">${riempi ? 'Nessun filare vuoto: le piante che si allargano stanno più strette del consigliato (vedi gli avvisi sotto).' : 'Lascio vuoto il filare accanto a chi ha bisogno di spazio. I fori dei tubi sono fissi: sulla fila ti dico solo "ogni foro" oppure "un foro sì e uno no".'}</p>
+        ${!riempi && (adatti.length || passaggio) ? `<label class="check-riga"><input type="checkbox" id="scPassaggio" ${passaggio ? 'checked' : ''}> <span>🥬 <strong>Nel frattempo metti una lattuga nei filari liberi</strong><br><span class="muted piccolo">Quei filari servono solo quando le piante vicine si allargano, circa un mese e mezzo dopo il trapianto. La lattuga si mette ${dataLattuga <= oggi() ? 'adesso' : 'dal ' + corta(dataLattuga)} e si raccoglie prima. È una coltura di passaggio: poi il filare torna libero.</span></span></label>` : ''}</div>` : ''}
       ${(() => { const dq = disegnoQuoteFile({ filari: tutti.map((f) => ({ id: f.id, lunghezza_m: f.lunghezza_m, passo: f.passo_cm || CONFIG.passoCm || 50 })), righe: piano.righe,
           liberi: piano.liberi.map((x) => x.filareId), larghezzaCm: (dove === 'tutto' ? 20 : 10) * 100, offsetCm: dove !== 'tutto' && meta === 'estiva' && interi.some((f) => f.meta === 'invernale') ? 1000 : 0 });
         return dq.svg ? `<div class="card dq-card"><h2>📐 Disegno con le quote</h2>
@@ -1711,6 +1725,7 @@ function viewScegli(id, q) {
     document.getElementById('scIndietro').onclick = () => { scrollTo(0, 0); elenco(); };
     const dqS = document.getElementById('dqStampa'); if (dqS) dqS.onclick = () => window.print();
     $app.querySelectorAll('[data-riempi]').forEach((x) => (x.onclick = () => { const y = scrollY; riempi = x.dataset.riempi === '1'; proposta(); scrollTo(0, y); }));
+    const scP = document.getElementById('scPassaggio'); if (scP) scP.onchange = () => { const y = scrollY; passaggio = scP.checked; proposta(); scrollTo(0, y); };
     const sm = document.getElementById('scSoloMeta'); if (sm) sm.onclick = () => { dove = 'meta'; try { sessionStorage.setItem(chiaveD, dove); } catch { /* pazienza */ } tutti = filariDi(dove); vuoti = tutti.filter(libero); scrollTo(0, 0); proposta(); };
     const salva = async (poi) => {
       document.getElementById('scSalva').disabled = true; document.getElementById('scModifica').disabled = true;

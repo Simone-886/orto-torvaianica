@@ -1175,7 +1175,7 @@ export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], 
       const f = filari[k++]; if (!f) return; metti(f, v, 1, f.nFori);
       const ora = q < quanti[i] - 1 ? Math.min(liberiPerFila, daLasciare) : daLasciare;   // tra le sue file, e in fondo quello che resta
       const proprietario = q < quanti[i] - 1 ? v : chi[i];
-      for (let z = 0; z < ora && filari[k]; z++) { const fl = filari[k++]; liberi.push({ filareId: fl.id, filare: fl.nome, perche: perche(proprietario, ora - 1) }); }
+      for (let z = 0; z < ora && filari[k]; z++) { const fl = filari[k++]; liberi.push({ filareId: fl.id, filare: fl.nome, perche: perche(proprietario, ora - 1), per: proprietario.specie, data: proprietario.data }); }
       daLasciare -= ora;
     }
   });
