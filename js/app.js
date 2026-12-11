@@ -1487,6 +1487,9 @@ function viewPiano(id, q) {
       <div class="riga-btn"><button type="button" class="btn secondario piccolo-btn" id="pAggiungi">＋ Coltura</button>
         <button type="button" class="btn secondario piccolo-btn" id="pProponi">✨ Proponi tu uno schema</button></div>
       <button type="button" class="btn secondario piccolo-btn" data-go="#/scegli/${l.id}?meta=${meta}">🧺 Scelgo io gli ortaggi, il piano fallo tu</button>
+      ${S.dati.colture.some((c) => c.stato === 'programmata' && righe.some((f) => f.id === c.filare_id)) ? `<div class="consiglio piano-fatto"><strong>Hai già piantato qualcosa di questo piano?</strong>
+        <p class="piccolo">Segnalo qui: il calendario si riempie da solo con tutte le attività di quell'ortaggio, e ti preparo la lista delle cose da fare.</p>
+        <button type="button" class="btn" data-go="#/piantato">🌱 Ho piantato: segna e prepara la lista</button></div>` : ''}
     </div>
     <div class="piano-testa"><div class="p-striscia" id="pTavolozza"></div></div>
     <div class="card piano" id="pGriglia"></div>
@@ -2359,13 +2362,37 @@ function viewPiantato() {
     if (!ok) { e.submitter.disabled = false; return; }
     const specie = [...new Set(scelti.map((idC) => prog.find((c) => c.id === idC).specie))];
     invalida();
+    // lista delle cose da fare: subito, e poi le scadenze che da oggi compaiono nel calendario
+    const messe = scelti.map((idC) => ({ ...prog.find((c) => c.id === idC), stato: 'attiva', data_impianto: data }));
+    const scad = R.prossimeScadenze({ colture: messe, attivita: [], oggi: oggi(), giorni: 150, filari: S.dati.filari });
+    const corta = (d) => fData(d).replace(/ \d{4}$/, '');
+    const blocchi = specie.map((sp) => { const i = R.infoColtura(sp); const g = G.GUIDA[sp] || {}; const om = ORTOMIO[sp];
+      const ac = R.acquaImpianto(sp, S.meteo, oggi()); const pn = R.pacciamaturaNaturale(sp); const te = om && om.telo ? om.telo : R.teloPer(sp).livello;
+      const tipi = new Set(messe.filter((c) => c.specie === sp).map((c) => c.tipo_impianto || R.tipoPredefinito(sp)));
+      const subito = [
+        tipi.has('seme') && tipi.size === 1 ? 'Bagna a pioggia fine dopo la semina e tieni umido finché spunta.' : 'Bagna bene ogni foro subito dopo aver piantato.',
+        ac.adesso ? ac.adesso.split('. ')[0] + '.' : null,
+        te === 'si' ? 'Controlla che il telo sia teso e ben fermato intorno ai fori.' : pn ? `Quando le piante sono alte una spanna, metti ${pn.materiale.split(/,| o /)[0]} intorno (5–10 cm, lasciando libero il colletto).` : null,
+        (g.sostegno || []).length || (g.legatura || []).length ? 'Prepara i sostegni: meglio metterli adesso che quando le radici sono cresciute.' : null,
+        'Tra una settimana fai un giro: sostituisci le piantine che non hanno attecchito.',
+      ].filter(Boolean);
+      const perTesto = new Map(); scad.filter((e) => e.coltura && e.coltura.specie === sp).sort((x, y) => x.data.localeCompare(y.data))
+        .forEach((e) => { const v = perTesto.get(e.testo); if (!v) perTesto.set(e.testo, { data: e.data, testo: e.testo, date: new Set([e.data]) }); else v.date.add(e.data); });
+      const poi = [...perTesto.values()].slice(0, 8);
+      return `<div class="card"><h2>${immagine(sp, 'img-coltura media') || i.icona} ${esc(i.nome)}</h2>
+        <div class="etichetta">Da fare adesso</div>
+        ${subito.map((t, k) => `<label class="check-riga"><input type="checkbox" data-fatto="${sp}-${data}-${k}"> ${esc(t)}</label>`).join('')}
+        <div class="etichetta">Nei prossimi mesi (già nel calendario)</div>
+        ${poi.length ? `<ul class="riepilogo">${poi.map((e) => `<li><span>${corta(e.data)}</span><span class="piccolo">${esc(e.testo)}${e.date.size > 1 ? ` <span class="muted">(poi altre ${e.date.size - 1} ${e.date.size === 2 ? 'volta' : 'volte'})</span>` : ''}</span></li>`).join('')}</ul>` : '<p class="muted piccolo">Le scadenze compaiono nel calendario man mano che si avvicinano.</p>'}
+        <p class="piccolo"><a href="#/adesso/${sp}">Scheda completa: acqua, telo, distanze ›</a></p></div>`; }).join('');
     $app.querySelector('main').innerHTML = `<div class="card fatto-ordine"><div class="logo-grande">🌱</div><h2>Segnato: ${scelti.length === 1 ? '1 filare' : scelti.length + ' filari'} in campo dal ${fData(data)}</h2>
-        <p>Da questa data ti avviso io quando è ora di:</p>
-        <ul class="riepilogo">${specie.map((sp) => { const i = R.infoColtura(sp); const g = G.GUIDA[sp] || {};
-          const cose = ['dare acqua e concime', (g.taglio || []).length ? 'fare i tagli' : null, (g.legatura || []).length || (g.sostegno || []).length ? 'mettere i sostegni e legare' : null, R.COLTURE[sp] && R.COLTURE[sp].rame ? 'dare l\'acqua ramata' : null, 'cominciare a raccogliere'].filter(Boolean);
-          return `<li><span>${i.icona} <strong>${esc(i.nome)}</strong></span><span class="piccolo">${cose.join(', ')}</span></li>`; }).join('')}</ul></div>
-      <button class="btn grande" data-go="#/">Vai a Oggi</button>
+        <p>Ho messo nel <strong>Calendario</strong> tutte le attività che partono da questa data: acqua, concime, tagli, sostegni, trattamenti e inizio raccolta. Qui sotto la lista delle cose da fare, ortaggio per ortaggio.</p></div>
+      ${blocchi}
+      <button class="btn grande" data-go="#/calendario">📅 Apri il calendario</button>
+      <button class="btn secondario grande" data-go="#/">Vai a Oggi</button>
       <button class="btn secondario grande" data-go="#/piantato">Segna altro</button>`;
+    $app.querySelectorAll('[data-fatto]').forEach((x) => { const k = 'orto-fatto-' + x.dataset.fatto; try { x.checked = localStorage.getItem(k) === '1'; } catch { /* pazienza */ }
+      x.onchange = () => { try { if (x.checked) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch { /* pazienza */ } }; });
     scrollTo(0, 0);
   };
 }
@@ -3095,6 +3122,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [58, '✅', 'Hai piantato? Lista delle cose da fare', 'Quando segni che hai seminato o piantato (da Registra o dallo schema del lotto), il calendario si riempie da solo e ti compare la lista delle cose da fare, ortaggio per ortaggio.', '#/piantato'],
   [53, '↔️', 'Piano con le distanze tra le file e disegno quotato', 'Quando ti fai preparare il piano, gli ortaggi che vogliono spazio (angurie, meloni, zucche, e i pomodori se i filari sono stretti) hanno un filare libero accanto. Nella proposta trovi anche il disegno con le misure in centimetri, da stampare.', '#/lotto'],
   [50, '⏱️', 'Giorni alla raccolta e pacciamatura', 'Nella scheda di ogni ortaggio trovi dopo quanti giorni si raccoglie. Piselli, broccoli e spinaci messi in primavera ora hanno tempi più corti. Nella sezione "Telo e pacciamatura" c\'è anche quale materiale naturale usare (paglia, foglie, compost).', '#/adesso?vista=anno'],
   [46, '🌿', 'Periodi e distanze secondo Orto Mio', 'Il calendario dei trapianti e le distanze tra le piante ora seguono le schede di Orto Mio. In ogni scheda di Piantare trovi anche quanta acqua dare e se serve il telo.', '#/adesso?vista=anno'],

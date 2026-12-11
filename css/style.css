@@ -765,3 +765,6 @@ table.anno th { width: 112px; }
 .dq-tab td:nth-child(2) { white-space: nowrap; }
 .pericolo-link { color: #b3261e; }
 .dialogo p { white-space: pre-line; }
+.piano-fatto { margin-top: 12px; }
+.piano-fatto .btn { margin-top: 6px; }
+.riepilogo li > span:first-child { white-space: nowrap; }
