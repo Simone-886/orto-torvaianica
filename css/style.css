@@ -768,3 +768,8 @@ table.anno th { width: 112px; }
 .piano-fatto { margin-top: 12px; }
 .piano-fatto .btn { margin-top: 6px; }
 .riepilogo li > span:first-child { white-space: nowrap; }
+/* l'ultima distanza dalla vena usciva dallo schermo: nell'ultimo filare il testo sta a sinistra della tacca */
+.p-colonne .p-riga:last-child .p-stacco { margin-left: 0; margin-right: calc(50% - 1.5px); border-left: 0; border-right: 3px solid #2f7fb8; padding: 3px 2px 3px 0; display: flex; justify-content: flex-end; }
+main { overflow-x: clip; }
+.piano-reset { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--bordo); }
+.piano-reset span { flex-basis: 100%; }

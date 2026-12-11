@@ -1490,6 +1490,9 @@ function viewPiano(id, q) {
       ${S.dati.colture.some((c) => c.stato === 'programmata' && righe.some((f) => f.id === c.filare_id)) ? `<div class="consiglio piano-fatto"><strong>Hai già piantato qualcosa di questo piano?</strong>
         <p class="piccolo">Segnalo qui: il calendario si riempie da solo con tutte le attività di quell'ortaggio, e ti preparo la lista delle cose da fare.</p>
         <button type="button" class="btn" data-go="#/piantato">🌱 Ho piantato: segna e prepara la lista</button></div>` : ''}
+      <div class="piano-reset"><span class="muted piccolo">Vuoi rifare tutto?</span>
+        <button type="button" class="btn pericolo piccolo-btn" id="pCancella">🗑️ Cancella il piano di questa metà</button>
+        <button type="button" class="btn pericolo piccolo-btn" id="pAzzera">🗑️ Azzera tutto il lotto (anche filari e distanze)</button></div>
     </div>
     <div class="piano-testa"><div class="p-striscia" id="pTavolozza"></div></div>
     <div class="card piano" id="pGriglia"></div>
@@ -1544,6 +1547,8 @@ function viewPiano(id, q) {
     const r = await sceltaColtura(meta);
     if (r) { pen = nuovoPennello(r.specie, r.stato, null, r.tipo); disegna(); }
   };
+  document.getElementById('pCancella').onclick = async () => { if (await cancellaPiano(righe, `della metà ${meta}`)) render(); };
+  document.getElementById('pAzzera').onclick = () => azzeraLotto(l);
   document.getElementById('pProponi').onclick = async () => {
     const vuoti = righe.filter((f) => !griglia[f.id].some(Boolean));
     if (!vuoti.length) { toast('Non ci sono filari vuoti da riempire', 'errore'); return; }
@@ -2104,6 +2109,16 @@ function viewColtura(id) {
 // ---------------------------------------------------------------------
 // REGISTRA ATTIVITÀ
 // ---------------------------------------------------------------------
+// Cancella le colture ancora "in programma" di un gruppo di filari (una metà o tutto il lotto)
+async function cancellaPiano(filari, dove) {
+  const prog = S.dati.colture.filter((c) => c.stato === 'programmata' && filari.some((f) => f.id === c.filare_id));
+  if (!prog.length) { toast('Non c\'è niente in programma da cancellare'); return false; }
+  if (!(await chiedi(`Cancello le ${prog.length} colture in programma ${dove}? Quelle già in campo restano. Non si può annullare.`))) return false;
+  const ok = await conErrore(async () => { for (const c of prog) await db.elimina('colture', c.id); return true; });
+  if (!ok) return false;
+  invalida(); toast('Piano cancellato: puoi ripartire da zero'); return true;
+}
+
 // Azzera un lotto: via filari, colture, raccolti e attività collegate. Poi riparte la configurazione guidata, con filari e distanze nuovi.
 async function azzeraLotto(l, poi = null) {
   const filari = S.dati.filari.filter((f) => f.lotto_id === l.id); const idF = new Set(filari.map((f) => f.id));
