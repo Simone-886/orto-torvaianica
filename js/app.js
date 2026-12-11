@@ -1711,6 +1711,16 @@ function viewScegli(id, q) {
       ${(() => { const sv = R.suggerimentiVicinato([...new Set(piano.righe.map((r) => r.specie))], tutti.map((f) => [...new Set(perFilare(f.id).map((r) => r.specie))]));
         return sv.length ? `<div class="card"><h2>🤝 Buoni e cattivi vicini</h2>
           <p class="muted piccolo">Sono suggerimenti: il piano non cambia da solo. Se vuoi seguirli, torna a scegliere gli ortaggi o usa "modifica a mano".</p>
+          ${(() => { const pom = piano.righe.filter((r) => r.specie === 'pomodoro'); if (!pom.length || piano.righe.some((r) => r.specie === 'basilico')) return '';
+            const perFila = pom.map((r) => r.fori.filter((_, i) => i % 3 === 1)); const tot = perFila.reduce((t, x) => t + x.length, 0); const nF = [...new Set(pom.map((r) => tutti.findIndex((f) => f.id === r.filareId) + 1))];
+            const quando = R.prossimaData('basilico', 'piantina', pom[0].data > oggi() ? pom[0].data : oggi());
+            return `<div class="vic idea"><strong>🌿 Come mettere il basilico tra i pomodori</strong>
+              <ul class="elenco"><li>Una piantina di basilico <strong>ogni 3 pomodori</strong>: nei ${nF.length === 1 ? `filare ${nF[0]}` : `filari ${nF.join(', ')}`} vicino ai fori ${perFila[0].slice(0, 6).join(', ')}${perFila[0].length > 6 ? '…' : ''}.</li>
+              <li>Non serve un foro suo: mettila a <strong>15–20 cm dal foro del pomodoro</strong>, dalla parte dove batte il sole, così beve dallo stesso gocciolatore.</li>
+              <li>In tutto servono circa <strong>${tot} piantine</strong>.</li>
+              <li>Mettile ${quando <= oggi() ? 'adesso' : 'dal ' + corta(quando)}, quando i pomodori hanno attecchito e le notti non sono più fresche.</li>
+              <li>Cimalo spesso (togli le punte prima che fiorisca): resta basso e folto e non fa ombra al pomodoro.</li></ul>
+              <p class="muted piccolo">Che il basilico aiuti il pomodoro è sostenuto da studi. Il modo di disporlo con i tubi a fori fissi è una mia proposta pratica: nel piano non occupa fori e non compare nello schema.</p></div>`; })()}
           ${sv.map((x) => `<div class="vic ${x.tipo}">${x.tipo === 'attento' ? '⚠️' : x.tipo === 'bene' ? '✅' : '💡'} ${esc(x.testo)} <span class="pill">${R.ETICHETTA_VICINATO[x.livello]}</span></div>`).join('')}</div>` : ''; })()}
       <div class="card"><h2>Dove va ogni ortaggio</h2>
         ${gruppi.map((g) => { const i = R.infoColtura(g.specie); const entro = R.entroQuando(g.specie, g.tipo, g.data);
@@ -2434,6 +2444,7 @@ function viewPiantato() {
         te === 'si' ? 'Controlla che il telo sia teso e ben fermato intorno ai fori.' : pn ? `Quando le piante sono alte una spanna, metti ${pn.materiale.split(/,| o /)[0]} intorno (5–10 cm, lasciando libero il colletto).` : null,
         (g.sostegno || []).length || (g.legatura || []).length ? 'Prepara i sostegni: meglio metterli adesso che quando le radici sono cresciute.' : null,
         'Tra una settimana fai un giro: sostituisci le piantine che non hanno attecchito.',
+        sp === 'pomodoro' ? 'Quando hanno attecchito, metti una piantina di basilico ogni 3 pomodori, a 15–20 cm dal foro dalla parte del sole.' : null,
       ].filter(Boolean);
       const perTesto = new Map(); scad.filter((e) => e.coltura && e.coltura.specie === sp).sort((x, y) => x.data.localeCompare(y.data))
         .forEach((e) => { const v = perTesto.get(e.testo); if (!v) perTesto.set(e.testo, { data: e.data, testo: e.testo, date: new Set([e.data]) }); else v.date.add(e.data); });
