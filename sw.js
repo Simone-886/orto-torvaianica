@@ -1,6 +1,6 @@
 // Service worker: il sito si apre anche senza rete (dati e meteo restano quelli dell'ultima apertura)
 // Quando modifichi i file del sito, aumenta il numero di VERSIONE.
-const VERSIONE = 'orto-v59';
+const VERSIONE = 'orto-v60';
 const FILE = [
   './', './index.html', './privacy.html', './manifest.webmanifest', './css/style.css',
   './img/irrigazione-vena.jpg', './img/irrigazione-ala.jpg', './js/app.js', './js/db.js', './js/regole.js', './js/meteo.js', './js/sole.js', './js/scena3d.js', './js/guida.js', './js/aiuto.js', './js/parole.js', './js/demo.js', './js/varieta.js', './js/ortomio.js', './js/problemi.js', './js/immagini.js', './js/config.js',

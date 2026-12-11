@@ -773,3 +773,5 @@ table.anno th { width: 112px; }
 main { overflow-x: clip; }
 .piano-reset { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--bordo); }
 .piano-reset span { flex-basis: 100%; }
+/* iPhone ingrandisce la pagina quando si tocca un campo con caratteri sotto i 16px, e poi resta ingrandita e tagliata: mai sotto i 16px */
+input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
