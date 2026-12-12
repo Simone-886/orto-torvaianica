@@ -127,6 +127,11 @@ piu('lattuga', ['Acqua possibilmente al mattino, terreno sempre fresco.']);
 piu('cavolfiore', ['In pianura il periodo migliore per il trapianto è tra luglio e agosto.', 'Quando la testa bianca si vede bene, raccoglila senza aspettare.']);
 piu('cipolla', ['È matura quando il fusto si piega a terra; poi va lasciata asciugare 15 giorni all\'aria, al riparo dalla pioggia.']);
 piu('bietola', ['Da costa: le foglie esterne si tagliano dopo circa 60 giorni. Da taglio: più raccolte, tagliando a 3–5 cm da terra.']);
+piu('zucchina', ['Per raccogliere fino ad autunno inoltrato conviene un secondo trapianto a luglio.', 'Poca acqua nelle prime settimane; troppa fa tante foglie e pochi frutti.', 'Le foglie vecchie prese dal mal bianco si tagliano e si buttano nei rifiuti, non nel compost.', 'Dove si può, scegli varietà resistenti ai virus: li portano gli afidi e rovinano la pianta in pochi giorni.']);
+piu('sedano', ['25 cm sulla fila e 40 tra le file; concime nella buca e poi una volta al mese.', 'Terreno sempre fresco. Per gli odori, le coste esterne si raccolgono da 60 giorni dopo il trapianto.']);
+piu('pomodoro', ['Vicino al mare e nel Lazio conviene scegliere varietà che resistono al virus TSWV: lo portano i tripidi e non si cura.', 'Contro la peronospora, che in campo aperto nei periodi piovosi è difficile da fermare, esistono varietà resistenti (per esempio Honey Moon, Fantasio, Super Roma, Rio Grande Heinz).']);
+piu('cavolfiore', ['L\'ernia del cavolo gonfia le radici e fa appassire le piante nelle ore calde: dove c\'è stata, servono varietà resistenti oppure più di 6 anni senza cavoli nello stesso punto.']);
+piu('peperone', ['Peperoncini piccanti: acqua solo quando la terra in superficie è ben asciutta. Le foglie gialle di solito vogliono dire troppa acqua.', 'Peperoncini: tutore quando la pianta supera i 35 cm; concime povero di azoto, altrimenti fa foglie grandi e scure e pochi frutti.', 'Con i peperoncini molto piccanti usa sempre i guanti; semi e filamenti interni sono le parti che bruciano di più.']);
 ORTOMIO.fava = { fonte: 'la guida di SeminaLab',
   distanze: '15–20 cm tra un seme e l\'altro, 40–50 cm tra le file.',
   acqua: ['Dopo la semina: una bagnata leggera per farla germinare.', 'Poi solo quando il terreno è asciutto: non ama i ristagni.'],

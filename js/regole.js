@@ -97,7 +97,7 @@ export const COLTURE = {
   },
   zucchina: {
     nome: 'Zucchina', icona: '🥒', famiglia: 'cucurbitacee',
-    semina: [4, 5, 6], trapianto: [4, 5], raccolta: [6, 7, 8, 9], giorni: [45, 110], rame: false,
+    semina: [4, 5, 6], trapianto: [4, 5], raccolta: [6, 7, 8, 9], giorni: [40, 110], rame: false,
     regole: [ATTECCHIMENTO, SARCHIATURA,
       { tipo: 'concimazione', da: 25, a: 100, ogni: 20, testo: 'Concimazione in copertura con compost o concime organico.' },
       { tipo: 'potatura', da: 45, a: 120, ogni: 14, testo: 'Togliere le foglie basse vecchie o con oidio (mal bianco): più aria alla pianta.' }],

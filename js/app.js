@@ -3231,6 +3231,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [75, '🏷️', 'Zucchine, zucche e pomodori da salsa', 'Altre varietà Orto Mio: zucchine, zucche, sedano, prezzemolo, datterini, pomodori nani da salsa e 39 peperoncini piccanti. Con l\'indicazione di quali resistono a virus, peronospora e mal bianco.', '#/adesso/zucchina'],
   [74, '🏷️', 'Altre varietà Orto Mio', 'Aggiunte cipolle, lattughe, cavolfiori, angurie, cetrioli, peperoni, fagiolini, fagioli e tanti altri pomodori dal catalogo Orto Mio.', '#/adesso/cipolla'],
   [73, '🏷️', 'Le varietà Orto Mio', 'Nella scheda di pomodori, peperoni, melanzane, meloni, angurie, cetrioli e aglio trovi le varietà del catalogo Orto Mio, con cosa le distingue e quando sono in vendita. Il nome lo ritrovi tra i suggerimenti quando aggiungi una coltura.', '#/adesso/pomodoro'],
   [72, '🎈', 'Area di prova', 'L\'amministratore può creare un pezzo di terra per fare prove, staccato dagli orti programmati, dalla parte del cancello. Funziona come un lotto normale.', '#/admin?vista=lotti'],
