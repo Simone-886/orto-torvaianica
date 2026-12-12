@@ -120,6 +120,13 @@ piu('finocchio', ['Trapianti scalari ogni 15 giorni: così non va a seme tutto i
 piu('basilico', ['Da tarda primavera a fine estate sta meglio a mezz\'ombra.']);
 piu('cipolla', ['Acqua solo se c\'è siccità. Al trapianto si possono accorciare le foglie, anche a metà.']);
 piu('aglio', ['Acqua solo in caso di siccità, e niente negli ultimi 15 giorni prima della raccolta.', 'Per mangiarlo fresco si raccoglie a bulbo formato; per conservarlo, quando le foglie ingialliscono, e si fa asciugare all\'aria al riparo dalla pioggia.']);
+// Dai riquadri "consigli di coltivazione" del catalogo cartaceo
+piu('pomodoro', ['Per raccogliere fino all\'autunno conviene fare più trapianti, da aprile ai primi di luglio.', 'Concime nella buca al trapianto, poi una volta al mese.', 'Da metà agosto, su ciliegini e datterini, si possono lasciare crescere 3–4 getti.']);
+piu('anguria', ['Il catalogo indica 1 metro sulla fila e 2 metri tra le file.', 'È matura quando il ricciolo più vicino al frutto è secco, la buccia diventa opaca e battendola suona sordo.', 'Poca acqua nelle prime settimane, mai sete in fioritura, abbondante quando i frutti ingrossano.']);
+piu('lattuga', ['Acqua possibilmente al mattino, terreno sempre fresco.']);
+piu('cavolfiore', ['In pianura il periodo migliore per il trapianto è tra luglio e agosto.', 'Quando la testa bianca si vede bene, raccoglila senza aspettare.']);
+piu('cipolla', ['È matura quando il fusto si piega a terra; poi va lasciata asciugare 15 giorni all\'aria, al riparo dalla pioggia.']);
+piu('bietola', ['Da costa: le foglie esterne si tagliano dopo circa 60 giorni. Da taglio: più raccolte, tagliando a 3–5 cm da terra.']);
 ORTOMIO.fava = { fonte: 'la guida di SeminaLab',
   distanze: '15–20 cm tra un seme e l\'altro, 40–50 cm tra le file.',
   acqua: ['Dopo la semina: una bagnata leggera per farla germinare.', 'Poi solo quando il terreno è asciutto: non ama i ristagni.'],

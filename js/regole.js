@@ -127,7 +127,7 @@ export const COLTURE = {
   },
   anguria: {
     nome: 'Anguria', icona: '🍉', famiglia: 'cucurbitacee',
-    semina: [], trapianto: [5], raccolta: [7, 8], giorni: [85, 115], rame: true,
+    semina: [], trapianto: [5], raccolta: [7, 8], giorni: [70, 115], rame: true,
     regole: [ATTECCHIMENTO, { tipo: 'concimazione', da: 25, a: 60, ogni: 20, testo: 'Concimazione con potassio in fioritura.' }],
     consigli: ['Trapianto a maggio su telo pacciamante; serve molto spazio (1,5–2 m² per pianta).', 'Ridurre l\'acqua a maturazione.'],
   },
@@ -178,7 +178,7 @@ export const COLTURE = {
   },
   lattuga: {
     nome: 'Lattuga / insalate', icona: '🥬', famiglia: 'foglie_radici',
-    semina: [2, 3, 8, 9], trapianto: [3, 4, 5, 9, 10, 11, 12], raccolta: [1, 2, 3, 4, 5, 6, 10, 11, 12], giorni: [40, 75], rame: false,
+    semina: [2, 3, 8, 9], trapianto: [3, 4, 5, 9, 10, 11, 12], raccolta: [1, 2, 3, 4, 5, 6, 10, 11, 12], giorni: [30, 75], rame: false,
     regole: [ATTECCHIMENTO, { ...SARCHIATURA, a: 40 }],
     consigli: ['D\'estate solo a mezz\'ombra, vicino ai pomodori: con il caldo va a seme.', 'Trapianti scalari ogni 2–3 settimane per avere sempre insalata.'],
   },
@@ -230,7 +230,7 @@ export const COLTURE = {
   },
   cavolfiore: {
     nome: 'Cavolfiore', icona: '🥦', famiglia: 'foglie_radici',
-    semina: [6, 7, 8], trapianto: [9, 10, 11], raccolta: [12, 1, 2, 3, 4], giorni: [90, 160], rame: false,
+    semina: [6, 7, 8], trapianto: [9, 10, 11], raccolta: [12, 1, 2, 3, 4], giorni: [70, 160], rame: false,
     regole: [ATTECCHIMENTO, SARCHIATURA, CONCIME_FOGLIA],
     consigli: ['Ama i terreni calcarei. Controllare le uova di cavolaia sotto le foglie.'],
   },

@@ -2408,7 +2408,7 @@ async function viewAdessoSpecie(specie) {
         <p class="muted piccolo">Dal catalogo Orto Mio "Piante da orto". Quando aggiungi una coltura, scrivi il nome nella casella Varietà: il sito lo propone da solo e adatta distanze e lavori al tipo.</p>
         ${gruppi.map(([nome, lista]) => `${gruppi.length > 1 ? `<div class="etichetta">${esc(nome)}</div>` : ''}${lista.map((x) => `<div class="cat-v"><strong>${esc(x.n)}</strong> ${x.come.map((c) => `<span class="pill">${ETICHETTA_COME[c]}</span>`).join(' ')}<div class="piccolo">${esc(x.nota)} <span class="muted">In vendita ${esc(x.disp)}.</span></div></div>`).join('')}`).join('')}
         ${R.INNESTABILI.has(specie) ? '<p class="piccolo">🌿 <strong>Innestata</strong> vuol dire che la varietà è montata su una radice più forte: resiste meglio alle malattie del terreno, parte prima e produce più a lungo. Al trapianto non interrarla e non rincalzarla: il punto d\'innesto deve restare fuori dalla terra.</p>' : ''}
-        <p class="muted piccolo">Elenco in costruzione: per ora ci sono le pagine delle novità e delle piante innestate.</p></details>`; })()}
+        <p class="muted piccolo">Elenco in costruzione: ci sono le pagine del catalogo lette finora, non tutte.</p></details>`; })()}
     <details class="card"><summary>💧 Acqua: quanta e ogni quanto</summary>
       <p><strong>Quanta: ${V.ETICHETTA_ACQUA[bis.livello]}.</strong> ${esc(bis.nota)}</p>
       <p><strong>Ogni quanto: ${esc(fr.nome.toLowerCase())}.</strong> ${esc(fr.perche)}</p>
@@ -3231,6 +3231,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [74, '🏷️', 'Altre varietà Orto Mio', 'Aggiunte cipolle, lattughe, cavolfiori, angurie, cetrioli, peperoni, fagiolini, fagioli e tanti altri pomodori dal catalogo Orto Mio.', '#/adesso/cipolla'],
   [73, '🏷️', 'Le varietà Orto Mio', 'Nella scheda di pomodori, peperoni, melanzane, meloni, angurie, cetrioli e aglio trovi le varietà del catalogo Orto Mio, con cosa le distingue e quando sono in vendita. Il nome lo ritrovi tra i suggerimenti quando aggiungi una coltura.', '#/adesso/pomodoro'],
   [72, '🎈', 'Area di prova', 'L\'amministratore può creare un pezzo di terra per fare prove, staccato dagli orti programmati, dalla parte del cancello. Funziona come un lotto normale.', '#/admin?vista=lotti'],
   [71, '⏱️', 'Tempi di raccolta tarati sulla nostra zona', 'Con le foto di un orto di Pomezia del 2024 ho accorciato i giorni al primo raccolto di melanzane, fagiolini, cetrioli e pomodorini: qui arrivano un po\' prima di quanto dicono le tabelle generali.', '#/adesso'],
