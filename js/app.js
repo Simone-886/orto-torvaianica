@@ -2180,6 +2180,21 @@ async function cancellaPiano(filari, dove) {
   invalida(); toast('Piano cancellato: puoi ripartire da zero'); return true;
 }
 
+// Copia di sicurezza di tutto l'orto in un file. Parte da sola prima di ogni cancellazione grossa fatta dall'amministratore.
+async function scaricaCopia(motivo = '') {
+  try {
+    const d = S.dati; if (!d) return false;
+    const persone = isAdmin() ? (await db.profili().catch(() => [])) || [] : [];
+    const copia = { sito: CONFIG.nomeSito, creataIl: new Date().toISOString(), ...(motivo ? { motivo } : {}), lotti: S.lotti.map(({ assegnatario, ...l }) => l),
+      persone: persone.map((x) => ({ id: x.id, nome: x.nome, email: x.email, ruolo: x.ruolo, stato: x.stato })),
+      filari: d.filari, colture: d.colture, attivita: d.attivita, raccolti: d.raccolti, ricorrenze: d.ricorrenze || [] };
+    const a2 = document.createElement('a');
+    a2.href = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' }));
+    a2.download = `orto-copia-${oggi()}${motivo ? '-prima-di-cancellare' : ''}.json`; document.body.appendChild(a2); a2.click(); a2.remove();
+    return true;
+  } catch { return false; }
+}
+
 // Azzera un lotto: via filari, colture, raccolti e attività collegate. Poi riparte la configurazione guidata, con filari e distanze nuovi.
 async function azzeraLotto(l, poi = null) {
   const filari = S.dati.filari.filter((f) => f.lotto_id === l.id); const idF = new Set(filari.map((f) => f.id));
@@ -2188,8 +2203,9 @@ async function azzeraLotto(l, poi = null) {
   const kgTot = raccolti.reduce((t, r) => t + (Number(r.kg) || 0), 0); const inCampo = colture.filter((c) => c.stato === 'attiva').length;
   if (!isAdmin()) return toast('Solo l\'amministratore può azzerare un lotto');
   if (!filari.length && !poi) return toast('Questo lotto è già vuoto');
-  if (!(await chiedi(`Azzero ${l.nome} e riparto da zero?\n\nCancello ${filari.length} filari con le loro misure, ${colture.length} colture${inCampo ? ` (${inCampo} già in campo)` : ''}, ${attivita.length} attività${raccolti.length ? ` e ${raccolti.length} raccolti (${kg(kgTot)} kg), anche dallo storico` : ''}.\n\nNon si può annullare.`))) return;
+  if (!(await chiedi(`Azzero ${l.nome} e riparto da zero?\n\nCancello ${filari.length} filari con le loro misure, ${colture.length} colture${inCampo ? ` (${inCampo} già in campo)` : ''}, ${attivita.length} attività${raccolti.length ? ` e ${raccolti.length} raccolti (${kg(kgTot)} kg), anche dallo storico` : ''}.\n\nNon si può annullare: prima ti scarico una copia di sicurezza.`))) return;
   if ((raccolti.length || inCampo) && !(await chiedi(`Sei sicuro? ${raccolti.length ? 'I raccolti registrati di questo lotto spariscono per sempre.' : 'Le colture già in campo spariscono dal sito.'}`))) return;
+  if (filari.length) await scaricaCopia(`prima di azzerare ${l.nome}`);
   const ok = await conErrore(async () => {
     for (const r of raccolti) await db.elimina('raccolti', r.id);
     for (const a of attivita) await db.elimina('attivita', a.id);
@@ -3207,6 +3223,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [70, '💾', 'Copia di sicurezza prima di cancellare', 'Quando l\'amministratore azzera un lotto o cancella un utente, il sito scarica prima da solo una copia di tutto l\'orto in un file.', '#/admin?vista=esporta'],
   [69, '🔒', 'Azzerare tutto: solo l\'amministratore', 'Per non perdere niente per sbaglio, il pulsante che azzera tutto il lotto (filari, colture e raccolti) ora lo vede solo l\'amministratore. Ognuno può sempre cancellare il proprio piano non ancora piantato e rifarlo.', '#/lotto'],
   [68, '📐', 'Il disegno con le quote resta nel piano', 'Dopo aver salvato, il disegno con le misure lo ritrovi in fondo alla pagina del piano, pronto da stampare. In più: fagiolini, fagioli e piselli hanno ora i consigli di Orto Mio anche per le piantine, e i colori si leggono meglio con lo schermo scuro.', '#/lotto'],
   [65, '🤝', 'Buoni e cattivi vicini', 'Nel piano e nella scheda di ogni ortaggio trovi chi sta bene accanto a chi (il basilico tra i pomodori, la cipolla vicino a carote e cavoli) e chi è meglio tenere lontano. È scritto anche se la cosa è provata o solo tradizione.', '#/adesso?vista=anno'],
@@ -3909,9 +3926,9 @@ async function viewAdmin(q) {
       const id = b.dataset.elimina; const nomeP = chi(id); const suoi = S.lotti.filter((l) => l.assegnato_a === id); const idL = new Set(suoi.map((l) => l.id));
       const nF = d.filari.filter((f) => idL.has(f.lotto_id)).length; const nC = d.colture.filter((c) => idL.has(c.lotto_id)).length; const racc = d.raccolti.filter((r) => idL.has(r.lotto_id));
       const cosa = suoi.length ? `Cancello tutto quello che ha fatto in ${suoi.map((l) => l.nome).join(' e ')}: ${nF} filari, ${nC} colture${racc.length ? `, ${racc.length} raccolti (${kg(racc.reduce((t, r) => t + (Number(r.kg) || 0), 0))} kg) anche dallo storico` : ''} e le attività. ${suoi.length > 1 ? 'I lotti tornano liberi' : 'Il lotto torna libero'} sulla piantina.` : 'Non ha lotti: tolgo solo la persona.';
-      if (!(await chiedi(`Cancellare ${nomeP}?\n\n${cosa}\n\nTolgo anche il suo accesso, il nome e l'email. Non si può annullare.`, 'Sì, cancella', 'No, lascia com\'è'))) return;
+      if (!(await chiedi(`Cancellare ${nomeP}?\n\n${cosa}\n\nTolgo anche il suo accesso, il nome e l'email. Non si può annullare: prima ti scarico una copia di sicurezza sul telefono.`, 'Sì, cancella', 'No, lascia com\'è'))) return;
       if (suoi.length && !(await chiedi(`Sei sicuro? I dati di ${nomeP} spariscono per sempre. Gli altri lotti non vengono toccati.`, 'Sì, cancella tutto', 'No, lascia com\'è'))) return;
-      b.disabled = true;
+      b.disabled = true; if (suoi.length) await scaricaCopia(`prima di cancellare un utente`);
       const fatto = await conErrore(async () => { const r = await db.eliminaUtente(id); if (!r.manca) return 'tolto';
         for (const l of suoi) await db.liberaLotto(l.id, true);        // senza l'aggiornamento del database: svuoto, libero e blocco
         await db.impostaStato(id, 'bloccato'); return 'bloccato'; });
@@ -3926,21 +3943,14 @@ async function viewAdmin(q) {
       if (!(await chiedi(`Togliere ${l.nome} a ${nomeP}? Il lotto torna libero sulla piantina.`, 'Sì, togli il lotto'))) return;
       const nDati = d.colture.filter((c) => c.lotto_id === l.id).length + d.filari.filter((f) => f.lotto_id === l.id).length;
       const svuota = nDati ? await chiedi(`Vuoi anche svuotare ${l.nome}? Cancello filari, colture, attività e raccolti di questo lotto, così chi arriva lo trova come nuovo. Non si può annullare. Se rispondi "Annulla" i dati restano.`, 'Sì, svuota il lotto') : false;
+      if (svuota) await scaricaCopia(`prima di svuotare ${l.nome}`);
       if (await conErrore(() => db.liberaLotto(l.id, svuota)) !== undefined) { invalida(); toast(`${l.nome} è di nuovo libero`); render(); }
     }));
   }
   if (vista === 'esporta') {
     document.getElementById('csvRacc').onclick = () => esportaRaccolti(anno);
     document.getElementById('csvAtt').onclick = () => esportaAttivita(anno);
-    document.getElementById('copiaTutto').onclick = async () => {
-      const persone = await conErrore(() => db.profili()) || [];
-      const copia = { sito: CONFIG.nomeSito, creataIl: new Date().toISOString(), lotti: S.lotti.map(({ assegnatario, ...l }) => l), persone: persone.map((x) => ({ id: x.id, nome: x.nome, email: x.email, ruolo: x.ruolo, stato: x.stato })),
-        filari: d.filari, colture: d.colture, attivita: d.attivita, raccolti: d.raccolti, ricorrenze: S.dati.ricorrenze || [] };
-      const a2 = document.createElement('a');
-      a2.href = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' }));
-      a2.download = `orto-copia-${oggi()}.json`; document.body.appendChild(a2); a2.click(); a2.remove();
-      toast('Copia scaricata ✓');
-    };
+    document.getElementById('copiaTutto').onclick = async () => { if (await scaricaCopia()) toast('Copia scaricata ✓'); };
   }
 }
 
