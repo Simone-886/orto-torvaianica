@@ -3258,6 +3258,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [80, '✋', 'Lotti da trascinare', 'Nella pagina Quote l\'amministratore può allungare, accorciare o spostare un lotto trascinandolo col dito o col mouse: area e misure dei paletti si ricalcolano da sole.', '#/admin?vista=quote'],
   [78, '🌰', 'Il piano parte da quello che hai', 'Quando scegli gli ortaggi puoi scrivere quanti semi o piantine hai già: il piano riempie solo i filari che bastano e ti dice se ne avanzano. Se lasci vuoto, decide il sito come prima.', '#/lotto'],
   [77, '🗺️', 'Piantina corretta', 'Sulla piantina il pozzo è ora dietro la casetta e il cancello sul lato del muro, come sono davvero.', '#/'],
   [76, '🌿', 'Aromatiche e peperoncini', 'Nuova sezione accanto a "Piantare ora": 55 erbe aromatiche e 39 peperoncini piccanti del catalogo Orto Mio, con acqua, cure e piccantezza. Le Erbe aromatiche si possono anche aggiungere al lotto.', '#/adesso?vista=aromi'],
@@ -3825,12 +3826,18 @@ function quoteTerreno(lotti) {
     ${linee.map((m) => `<line x1="5" y1="${Y(m)}" x2="${W + 5}" y2="${Y(m)}" class="q-guida"/><text x="${W + 5.4}" y="${Y(m) + 0.6}" class="q-q sx">${n1(giu(m))} m</text>`).join('')}
     <text transform="translate(${W + 11} ${Y((cima + basso) / 2)}) rotate(90)" class="q-qs">↕ dal paletto 1 verso il cancello</text>
     ${paletti.map((p) => `<circle cx="${p.a}" cy="${Y(p.m)}" r="${p.n === 1 ? 1.25 : 0.95}" class="q-pal ${p.n === 1 ? 'zero' : ''}"/><text x="${p.a}" y="${Y(p.m) + 0.5}" class="q-num">${p.n}</text>`).join('')}
+    ${dis.map((x) => `<g class="q-drag" data-lotto="${x.l.id}">
+      <rect x="5" y="${Y(x.a)}" width="20" height="${x.a - x.da}" class="q-corpo" data-bordo="tutto"><title>Trascina per spostare ${esc(x.l.nome)}</title></rect>
+      <rect x="8" y="${Y(x.a) - 0.9}" width="14" height="1.8" rx="0.9" class="q-man" data-bordo="a"><title>Trascina per spostare il lato verso il fondo</title></rect>
+      <rect x="8" y="${Y(x.da) - 0.9}" width="14" height="1.8" rx="0.9" class="q-man" data-bordo="da"><title>Trascina per spostare il lato verso il cancello</title></rect></g>`).join('')}
+    <text x="15" y="50" class="q-vivo" id="qVivo"></text>
   </svg>`;
   return `
     <div class="card"><h2>📐 Quote per i paletti</h2>
       <p class="muted piccolo">Solo tu vedi questa pagina. Il disegno è visto dal parcheggio: muro a sinistra, cancello in basso.</p>
       <div class="consiglio"><strong>Il punto 0 è il paletto 1</strong> (quello più grosso nel disegno): l'angolo in fondo del primo lotto, <strong>a 5 m dal muro</strong>. Tutte le misure partono da lì: verso la rete (0, 10 e 20 m) e verso il cancello.</div>
       <p class="piccolo">📍 Dove va il paletto 1: <strong>a ${n1(L - cima)} m dalla recinzione di fondo</strong> e <strong>a 5 m dal muro</strong>. Piantato quello, tutto il resto si misura da lui.</p>
+      <p class="consiglio non-stampa">✋ <strong>Puoi cambiare le misure col dito o col mouse:</strong> trascina una delle due maniglie verdi di un lotto per allungarlo o accorciarlo, oppure, col mouse, trascina il centro per spostarlo tutto. Area e quote si ricalcolano da sole; prima di salvare ti chiedo conferma.</p>
       ${svg}
       <button class="btn secondario grande" id="qStampa">🖨️ Stampa questa pagina</button></div>
     <div class="card"><h2>Elenco dei paletti (${paletti.length})</h2>
@@ -3951,6 +3958,7 @@ async function viewAdmin(q) {
 
   layout('Amministrazione', schede + corpo, { indietro: '#/altro', attivo: 'altro' });
   const qs = document.getElementById('qStampa'); if (qs) qs.onclick = () => window.print();
+  attaccaQuote();
   const rio = document.getElementById('riordina'); if (rio) rio.onclick = riordinaLotti;
 
   if (vista === 'persone') {
@@ -4037,6 +4045,39 @@ function scalaSotto(l, daNuovo) {
   for (const x of sotto) { const o = posLotto(x); if (o.a <= limite + 0.001) break; const lung = o.a - o.da; mosse.push({ lotto: x, a: limite, da: Math.round((limite - lung) * 10) / 10 }); limite = limite - lung; }
   const fondo = mosse.length ? mosse[mosse.length - 1].da : daNuovo;
   return { mosse, mancano: Math.max(0, Math.round((pav - Math.min(fondo, daNuovo)) * 10) / 10) };
+}
+// Pagina Quote: i lotti si allungano, accorciano e spostano trascinandoli, come le celle di un foglio di calcolo
+function attaccaQuote() {
+  const svg = document.querySelector('svg.quote-svg'); if (!svg) return;
+  const L = 93; const CIMA = 90; const PASSO = 0.5; const MIN = 2; const vivo = document.getElementById('qVivo');
+  const metri = (ev) => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; return L - pt.matrixTransform(svg.getScreenCTM().inverse()).y; };
+  const tondo = (m) => Math.round(m / PASSO) * PASSO;
+  svg.querySelectorAll('.q-drag [data-bordo]').forEach((el) => {
+    el.addEventListener('pointerdown', (ev) => {
+      if (el.dataset.bordo === 'tutto' && ev.pointerType === 'touch') return;   // col dito il centro serve a scorrere la pagina
+      const g = el.closest('.q-drag'); const l = S.lotti.find((x) => String(x.id) === g.dataset.lotto); const p0 = posLotto(l); if (!l || !p0) return;
+      ev.preventDefault(); el.setPointerCapture(ev.pointerId);
+      const altri = S.lotti.filter((x) => x.id !== l.id).map(posLotto).filter(Boolean);
+      const sotto = Math.max(LIMITE_GIU, ...altri.filter((o) => o.a <= p0.da + 0.001).map((o) => o.a));
+      const sopra = Math.min(CIMA, ...altri.filter((o) => o.da >= p0.a - 0.001).map((o) => o.da));
+      const m0 = metri(ev); let da = p0.da; let a = p0.a; const bordo = el.dataset.bordo;
+      const [corpo, manA, manDa] = [g.querySelector('[data-bordo="tutto"]'), g.querySelector('[data-bordo="a"]'), g.querySelector('[data-bordo="da"]')];
+      const mostra = () => { corpo.setAttribute('y', L - a); corpo.setAttribute('height', a - da); manA.setAttribute('y', L - a - 0.9); manDa.setAttribute('y', L - da - 0.9); g.classList.add('mosso');
+        vivo.setAttribute('y', L - (da + a) / 2 + 3.2); vivo.textContent = `${kg(da)}–${kg(a)} m · 20 × ${kg(a - da)} m = ${Math.round((a - da) * 20)} m²`; };
+      const muovi = (e2) => { const d = tondo(metri(e2) - m0);
+        if (bordo === 'a') a = Math.min(sopra, Math.max(da + MIN, p0.a + d));
+        else if (bordo === 'da') da = Math.max(sotto, Math.min(a - MIN, p0.da + d));
+        else { const lung = p0.a - p0.da; da = Math.max(sotto, Math.min(sopra - lung, p0.da + d)); a = da + lung; }
+        mostra(); };
+      const fine = async () => { el.removeEventListener('pointermove', muovi); el.removeEventListener('pointerup', fine); el.removeEventListener('pointercancel', fine);
+        if (Math.abs(da - p0.da) < 0.01 && Math.abs(a - p0.a) < 0.01) { g.classList.remove('mosso'); vivo.textContent = ''; return; }
+        const nF = S.dati ? S.dati.filari.filter((f) => f.lotto_id === l.id).length : 0; const cambiaMisura = Math.abs((a - da) - (p0.a - p0.da)) > 0.01;
+        const ok = await chiedi(`${l.nome}: da ${kg(p0.da)}–${kg(p0.a)} m a ${kg(da)}–${kg(a)} m dal cancello.\n\n${cambiaMisura ? `Diventa 20 × ${kg(a - da)} m = ${Math.round((a - da) * 20)} m² (prima ${Math.round((p0.a - p0.da) * 20)} m²).` : 'La grandezza non cambia, si sposta soltanto.'}${nF && cambiaMisura ? `\n\nAttenzione: i ${nF} filari già creati restano com'erano. Se vuoi filari più lunghi o più corti, dopo azzera il lotto e riconfiguralo.` : ''}${haInCampo(l) ? '\n\nQuesto lotto ha colture in campo: sul sito cambiano solo le misure.' : ''}\n\nRicordati di spostare i paletti.`, 'Sì, salva', 'No, lascia com\'è');
+        if (ok && await conErrore(() => db.aggiorna('lotti', l.id, { descrizione: conPosto(l, da, a), superficie_m2: Math.round((a - da) * 20) })) !== undefined) { S.lotti = []; invalida(); toast('Misure aggiornate ✓'); }
+        render(); };
+      el.addEventListener('pointermove', muovi); el.addEventListener('pointerup', fine); el.addEventListener('pointercancel', fine);
+    });
+  });
 }
 // tutti i lotti uno attaccato all'altro partendo dal fondo, nell'ordine in cui sono
 async function riordinaLotti() {

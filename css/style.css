@@ -797,3 +797,11 @@ input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
 
 .sc-quanti { display: block; margin-top: .6rem; font-weight: 600; }
 .sc-quanti input { display: block; width: 100%; max-width: 16rem; margin-top: .25rem; }
+
+/* Quote: lotti da trascinare */
+.q-drag .q-corpo { fill: transparent; cursor: grab; }
+.q-drag .q-man { fill: #2e7d32; fill-opacity: .55; stroke: #fff; stroke-width: .25; cursor: ns-resize; touch-action: none; }
+.q-drag .q-man:hover, .q-drag.mosso .q-man { fill-opacity: 1; }
+.q-drag.mosso .q-corpo { fill: #2e7d32; fill-opacity: .28; stroke: #2e7d32; stroke-width: .4; stroke-dasharray: 1 .6; }
+.q-vivo { font-size: 1.9px; font-weight: 700; text-anchor: middle; fill: #1b5e20; paint-order: stroke; stroke: #fff; stroke-width: .6px; pointer-events: none; }
+@media print { .q-drag, .non-stampa { display: none !important; } }
