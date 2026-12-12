@@ -208,7 +208,7 @@ async function render() {
     if (a === 'altro') return viewAltro();
     if (a === 'profilo') return viewProfilo();
     if (a === 'admin' && isAdmin()) {
-      if (b === 'lotto') return viewFormLotto(c === 'nuovo' ? null : c);
+      if (b === 'lotto') return viewFormLotto(c === 'nuovo' || c === 'prova' ? null : c, c === 'prova');
       return viewAdmin(q);
     }
     vai('#/');
@@ -3883,6 +3883,8 @@ async function viewAdmin(q) {
         <div class="muted piccolo">👤 ${esc(l.assegnatario?.nome || l.assegnatario?.email || 'non assegnato')}</div></div>
         <button class="btn secondario piccolo-btn" data-go="#/admin/lotto/${l.id}">Modifica</button></div>`).join('')}
       <button class="btn grande" data-go="#/admin/lotto/nuovo">＋ Aggiungi un lotto e assegnalo</button>
+      <button class="btn secondario grande" data-go="#/admin/lotto/prova">🎈 Crea un'area di prova</button>
+      <p class="muted piccolo">L'area di prova è un pezzo di terra staccato dagli orti programmati, dalla parte del cancello: per seminare qualcosa fuori dal piano.</p>
       <button class="btn secondario" id="riordina">↕️ Chiudi i buchi tra i lotti</button>
       <p class="muted piccolo">Scegli tu la grandezza e la persona: il lotto nasce nel primo spazio libero partendo dal fondo, senza spostare quelli esistenti. Per rimpicciolire o ingrandire un lotto: Modifica → cambia la superficie.</p>`;
   }
@@ -4047,7 +4049,7 @@ async function riordinaLotti() {
   if (ok) { S.lotti = []; invalida(); toast('Posizioni aggiornate ✓'); vai('#/admin?vista=quote'); }
 }
 
-function viewFormLotto(id) {
+function viewFormLotto(id, apriProva = false) {
   const l = id ? S.lotti.find((x) => String(x.id) === String(id)) : null;
   db.profili().then((persone) => {
     const elenco = persone.filter((p) => p.stato !== 'bloccato');
@@ -4055,7 +4057,7 @@ function viewFormLotto(id) {
       ${elenco.map((p) => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(p.nome || p.email)} (${esc(p.email)})${p.stato === 'in_attesa' ? ' · in attesa' : ''}</option>`).join('')}</select>`;
     if (!l) {
       const num = Math.max(0, ...S.lotti.map((x) => Number((/^Lotto (\d+)$/.exec(x.nome) || [])[1]) || 0)) + 1;
-      layout('Aggiungi un lotto', `
+      layout(apriProva ? 'Crea un\'area di prova' : 'Aggiungi un lotto', `
         <form class="card" id="form">
           <p class="muted piccolo">Scegli la grandezza e a chi darlo. Il posto lo trovo io: il primo spazio libero partendo dal fondo, largo 20 m. I filari li crea poi la persona con la configurazione guidata.</p>
           <div class="etichetta">Quanto grande?</div>
@@ -4094,7 +4096,7 @@ function viewFormLotto(id) {
         if (prova && /^Lotto \d+$/.test(nomeIn.value)) nomeIn.value = nomeProva; else if (!prova && /^Area di prova/.test(nomeIn.value)) nomeIn.value = `Lotto ${num}`;
         if (prova && S.profilo) { const sel = document.getElementById('assegna'); if (!sel.value) sel.value = S.profilo.id; }
         aggiorna(); }));
-      aggiorna();
+      if (apriProva) document.querySelector('#doveScelta [data-dove="prova"]').click(); else aggiorna();
       document.getElementById('form').onsubmit = async (e) => {
         e.preventDefault(); if (!posto) return;
         const chiId = document.getElementById('assegna').value || null;
