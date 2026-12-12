@@ -235,6 +235,10 @@ export async function creaLottoAdmin(riga) {   // lotto creato a mano dall'ammin
   try { await sb.from('negozio_lotto').insert({ lotto_id: l.id }); } catch { /* tabella assente o riga già presente */ }
   return l;
 }
+// Cancella l'account di una persona (serve la funzione elimina_utente nel database). Se la funzione non c'è ancora risponde { manca: true }.
+export async function eliminaUtente(id) { const r = await sb.rpc('elimina_utente', { p_utente: id });
+  if (r.error && /Could not find the function|elimina_utente.*does not exist|PGRST202/i.test((r.error.message || '') + (r.error.code || ''))) return { manca: true };
+  ok(r); return { manca: false }; }
 export async function liberaLotto(id, svuota) { return ok(await sb.rpc('libera_lotto', { p_lotto: id, p_svuota: !!svuota })); }
 export async function inserisciMolti(tabella, righe) {
   return ok(await sb.from(tabella).insert(righe).select());

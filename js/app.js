@@ -715,7 +715,7 @@ function viewConfigura(id) {
     <form class="card wizard" id="form">
       <p class="muted">${l.superficie_m2 || '–'} m² · ${esc(l.descrizione || '')}</p>
       ${nuovo ? '' : `<p class="consiglio">Questo lotto ha già ${esistenti.length} filari: non ne creo altri, aggiorno solo irrigazione, telo e pacciamatura.</p>
-        <p class="piccolo">Vuoi cambiare numero di filari, lunghezze o distanze? <button type="button" class="link pericolo-link" id="wAzzera">🗑️ Azzera tutto il lotto e riparti da zero</button></p>`}
+        ${isAdmin() ? `<p class="piccolo">Vuoi cambiare numero di filari, lunghezze o distanze? <button type="button" class="link pericolo-link" id="wAzzera">🗑️ Azzera tutto il lotto e riparti da zero</button></p>` : '<p class="muted piccolo">Per cambiare numero di filari, lunghezze o distanze bisogna azzerare il lotto: lo può fare solo l\'amministratore, chiedilo a lui.</p>'}`}
       <div class="wizard-barra" id="wBarra" aria-hidden="true">${Array.from({ length: totale }, () => '<span></span>').join('')}</div>
       ${passiW.map((x, k) => `<section class="wizard-passo ${k ? 'nascosto' : ''}" data-passo="${k}">
         <div class="wizard-num">Passo ${k + primo} di ${totale}</div>
@@ -1492,7 +1492,7 @@ function viewPiano(id, q) {
         <button type="button" class="btn" data-go="#/piantato">🌱 Ho piantato: segna e prepara la lista</button></div>` : ''}
       <div class="piano-reset"><span class="muted piccolo">Vuoi rifare tutto?</span>
         <button type="button" class="btn pericolo piccolo-btn" id="pCancella">🗑️ Cancella il piano di questa metà</button>
-        <button type="button" class="btn pericolo piccolo-btn" id="pAzzera">🗑️ Azzera tutto il lotto (anche filari e distanze)</button></div>
+        ${isAdmin() ? '<button type="button" class="btn pericolo piccolo-btn" id="pAzzera">🗑️ Azzera tutto il lotto (anche filari e distanze)</button>' : ''}</div>
     </div>
     <div class="piano-testa"><div class="p-striscia" id="pTavolozza"></div></div>
     <div class="card piano" id="pGriglia"></div>
@@ -1562,7 +1562,7 @@ function viewPiano(id, q) {
     if (r) { pen = nuovoPennello(r.specie, r.stato, null, r.tipo); disegna(); }
   };
   document.getElementById('pCancella').onclick = async () => { if (await cancellaPiano(righe, `della metà ${meta}`)) render(); };
-  document.getElementById('pAzzera').onclick = () => azzeraLotto(l);
+  { const pAz = document.getElementById('pAzzera'); if (pAz) pAz.onclick = () => azzeraLotto(l); }
   document.getElementById('pProponi').onclick = async () => {
     const vuoti = righe.filter((f) => !griglia[f.id].some(Boolean));
     if (!vuoti.length) { toast('Non ci sono filari vuoti da riempire', 'errore'); return; }
@@ -1636,7 +1636,7 @@ function viewScegli(id, q) {
         ${vuoti.length < tutti.length ? `<p class="consiglio">${vuoti.length ? `Uso solo i ${vuoti.length} filari ancora vuoti su ${tutti.length}: quelli già occupati non li tocco.` : 'Tutti i filari sono già occupati: per rifare il piano cancella quello in programma qui sotto, o svuotali dallo schema.'}</p>` : ''}
         ${(() => { const prog = S.dati.colture.filter((c) => c.stato === 'programmata' && tutti.some((f) => f.id === c.filare_id)); return prog.length ? `<button type="button" class="btn pericolo" id="scAzzera">🗑️ Cancella il piano e riparti da zero</button>
           <p class="muted piccolo">Toglie le ${prog.length} colture ancora "in programma" ${dove === 'tutto' ? 'di tutto il lotto' : 'di questa metà'}. Quelle già in campo, i raccolti e le attività non si toccano.</p>` : ''; })()}
-        <p class="piccolo"><button type="button" class="link pericolo-link" id="scAzzeraTutto">🗑️ Azzera tutto il lotto, anche filari e distanze</button></p></div>
+        ${isAdmin() ? '<p class="piccolo"><button type="button" class="link pericolo-link" id="scAzzeraTutto">🗑️ Azzera tutto il lotto, anche filari e distanze</button></p>' : ''}</div>
       <div class="card sc-lista">${catalogo.map(({ specie }) => { const i = R.infoColtura(specie); const s = scelte[specie] || {}; const tipi = R.tipiPer(specie); const tipo = tipi.includes(s.tipo) ? s.tipo : R.tipoPredefinito(specie);
         const data = R.prossimaData(specie, tipo, oggi()); const entro = R.entroQuando(specie, tipo, data);
         return `<div class="sc-riga ${s.on ? 'on' : ''}">
@@ -1836,7 +1836,7 @@ function viewLotto(id, q = new URLSearchParams()) {
       ${isAdmin() ? `<div><span class="muted piccolo">Assegnato a</span> ${esc(l.assegnatario?.nome || l.assegnatario?.email || 'nessuno')}</div>` : ''}
       ${l.configurato ? `<div class="largo"><span class="muted piccolo">${esc(conf.join(' · ') || 'Configurato')}</span>
         <button class="link" data-go="#/configura/${l.id}">Cambia impostazioni</button>
-        <button class="link pericolo-link" id="lAzzera">Azzera tutto il lotto</button></div>` : ''}
+        ${isAdmin() ? '<button class="link pericolo-link" id="lAzzera">Azzera tutto il lotto</button>' : ''}</div>` : ''}
     </div>
     ${l.configurato ? (() => { const a = R.acquaLotto(l, S.dati.filari, R.et0Recente(S.meteo, oggi()));
       return `<details class="card acqua-lotto"><summary>💧 Quanta acqua serve a questo lotto${a.litri != null ? `: circa <strong>${a.litri.toFixed(1).replace('.', ',')} litri per m²</strong> al giorno` : ''}</summary>
@@ -2186,6 +2186,7 @@ async function azzeraLotto(l, poi = null) {
   const colture = S.dati.colture.filter((c) => idF.has(c.filare_id)); const idC = new Set(colture.map((c) => c.id));
   const raccolti = S.dati.raccolti.filter((r) => idC.has(r.coltura_id)); const attivita = S.dati.attivita.filter((a) => idC.has(a.coltura_id) || idF.has(a.filare_id));
   const kgTot = raccolti.reduce((t, r) => t + (Number(r.kg) || 0), 0); const inCampo = colture.filter((c) => c.stato === 'attiva').length;
+  if (!isAdmin()) return toast('Solo l\'amministratore può azzerare un lotto');
   if (!filari.length && !poi) return toast('Questo lotto è già vuoto');
   if (!(await chiedi(`Azzero ${l.nome} e riparto da zero?\n\nCancello ${filari.length} filari con le loro misure, ${colture.length} colture${inCampo ? ` (${inCampo} già in campo)` : ''}, ${attivita.length} attività${raccolti.length ? ` e ${raccolti.length} raccolti (${kg(kgTot)} kg), anche dallo storico` : ''}.\n\nNon si può annullare.`))) return;
   if ((raccolti.length || inCampo) && !(await chiedi(`Sei sicuro? ${raccolti.length ? 'I raccolti registrati di questo lotto spariscono per sempre.' : 'Le colture già in campo spariscono dal sito.'}`))) return;
@@ -3206,6 +3207,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [69, '🔒', 'Azzerare tutto: solo l\'amministratore', 'Per non perdere niente per sbaglio, il pulsante che azzera tutto il lotto (filari, colture e raccolti) ora lo vede solo l\'amministratore. Ognuno può sempre cancellare il proprio piano non ancora piantato e rifarlo.', '#/lotto'],
   [68, '📐', 'Il disegno con le quote resta nel piano', 'Dopo aver salvato, il disegno con le misure lo ritrovi in fondo alla pagina del piano, pronto da stampare. In più: fagiolini, fagioli e piselli hanno ora i consigli di Orto Mio anche per le piantine, e i colori si leggono meglio con lo schermo scuro.', '#/lotto'],
   [65, '🤝', 'Buoni e cattivi vicini', 'Nel piano e nella scheda di ogni ortaggio trovi chi sta bene accanto a chi (il basilico tra i pomodori, la cipolla vicino a carote e cavoli) e chi è meglio tenere lontano. È scritto anche se la cosa è provata o solo tradizione.', '#/adesso?vista=anno'],
   [63, '🕳️', 'Distanze dette in fori, e piano che si può rifare', 'I fori dei tubi sono fissi: il piano ora ti dice "ogni foro" oppure "un foro sì e uno no". Puoi scegliere se lasciare il filare libero accanto ad angurie e zucche o riempire tutto, e dalla pagina del lotto puoi cancellare il piano e rifarlo.', '#/lotto'],
@@ -3842,6 +3844,7 @@ async function viewAdmin(q) {
         ${gestibile && s2 !== 'admin' ? `<div class="riga-btn">
           ${s2 !== 'attivo' ? `<button class="btn piccolo-btn" data-stato="attivo" data-utente="${p.id}">✓ ${s2 === 'bloccato' ? 'Riattiva' : 'Autorizza'}</button>` : ''}
           ${s2 !== 'bloccato' ? `<button class="btn pericolo piccolo-btn" data-stato="bloccato" data-utente="${p.id}">🔒 ${s2 === 'in_attesa' ? 'Rifiuta' : 'Blocca'}</button>` : ''}
+          <button class="btn pericolo piccolo-btn" data-elimina="${p.id}">🗑️ Cancella utente</button>
         </div>` : ''}</div>`;
     };
     const gruppo = (tit, lista) => (lista.length ? `<div class="etichetta">${tit} (${lista.length})</div>${lista.map(scheda).join('')}` : '');
@@ -3902,6 +3905,21 @@ async function viewAdmin(q) {
       if (blocca && !(await chiedi(`Bloccare ${nomeP}? Non potrà più vedere né modificare niente, anche se entra con la sua password. Il lotto resta associato finché non lo togli tu.`, 'Sì, blocca'))) return;
       if (await conErrore(() => db.impostaStato(b.dataset.utente, b.dataset.stato)) !== undefined) { toast(blocca ? `${nomeP} bloccato` : `${nomeP} autorizzato ✓`); render(); }
     }));
+    document.querySelectorAll('[data-elimina]').forEach((b) => (b.onclick = async () => {
+      const id = b.dataset.elimina; const nomeP = chi(id); const suoi = S.lotti.filter((l) => l.assegnato_a === id); const idL = new Set(suoi.map((l) => l.id));
+      const nF = d.filari.filter((f) => idL.has(f.lotto_id)).length; const nC = d.colture.filter((c) => idL.has(c.lotto_id)).length; const racc = d.raccolti.filter((r) => idL.has(r.lotto_id));
+      const cosa = suoi.length ? `Cancello tutto quello che ha fatto in ${suoi.map((l) => l.nome).join(' e ')}: ${nF} filari, ${nC} colture${racc.length ? `, ${racc.length} raccolti (${kg(racc.reduce((t, r) => t + (Number(r.kg) || 0), 0))} kg) anche dallo storico` : ''} e le attività. ${suoi.length > 1 ? 'I lotti tornano liberi' : 'Il lotto torna libero'} sulla piantina.` : 'Non ha lotti: tolgo solo la persona.';
+      if (!(await chiedi(`Cancellare ${nomeP}?\n\n${cosa}\n\nTolgo anche il suo accesso, il nome e l'email. Non si può annullare.`, 'Sì, cancella', 'No, lascia com\'è'))) return;
+      if (suoi.length && !(await chiedi(`Sei sicuro? I dati di ${nomeP} spariscono per sempre. Gli altri lotti non vengono toccati.`, 'Sì, cancella tutto', 'No, lascia com\'è'))) return;
+      b.disabled = true;
+      const fatto = await conErrore(async () => { const r = await db.eliminaUtente(id); if (!r.manca) return 'tolto';
+        for (const l of suoi) await db.liberaLotto(l.id, true);        // senza l'aggiornamento del database: svuoto, libero e blocco
+        await db.impostaStato(id, 'bloccato'); return 'bloccato'; });
+      if (fatto === undefined) { b.disabled = false; return; }
+      S.lotti = []; S.dati = null;
+      if (fatto === 'bloccato') await chiedi(`Ho cancellato i dati di ${nomeP}, liberato ${suoi.length ? 'il suo lotto' : 'la persona'} e bloccato il suo accesso.\n\nNome ed email restano nell'elenco come "bloccato": per toglierli del tutto serve un aggiornamento del database, da eseguire una volta su Supabase.`, 'Ho capito', 'Chiudi');
+      else toast(`${nomeP} cancellato ✓`);
+      render(); }));
     document.querySelectorAll('[data-libera]').forEach((b) => (b.onclick = async () => {
       const l = S.lotti.find((x) => String(x.id) === b.dataset.libera); if (!l) return;
       const nomeP = chi(l.assegnato_a);
