@@ -3223,6 +3223,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [71, '⏱️', 'Tempi di raccolta tarati sulla nostra zona', 'Con le foto di un orto di Pomezia del 2024 ho accorciato i giorni al primo raccolto di melanzane, fagiolini, cetrioli e pomodorini: qui arrivano un po\' prima di quanto dicono le tabelle generali.', '#/adesso'],
   [70, '💾', 'Copia di sicurezza prima di cancellare', 'Quando l\'amministratore azzera un lotto o cancella un utente, il sito scarica prima da solo una copia di tutto l\'orto in un file.', '#/admin?vista=esporta'],
   [69, '🔒', 'Azzerare tutto: solo l\'amministratore', 'Per non perdere niente per sbaglio, il pulsante che azzera tutto il lotto (filari, colture e raccolti) ora lo vede solo l\'amministratore. Ognuno può sempre cancellare il proprio piano non ancora piantato e rifarlo.', '#/lotto'],
   [68, '📐', 'Il disegno con le quote resta nel piano', 'Dopo aver salvato, il disegno con le misure lo ritrovi in fondo alla pagina del piano, pronto da stampare. In più: fagiolini, fagioli e piselli hanno ora i consigli di Orto Mio anche per le piantine, e i colori si leggono meglio con lo schermo scuro.', '#/lotto'],

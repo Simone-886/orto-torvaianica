@@ -46,7 +46,7 @@ const CONCIME_FOGLIA = { tipo: 'concimazione', da: 20, a: 90, ogni: 25,
 export const COLTURE = {
   pomodoro: {
     nome: 'Pomodoro', icona: '🍅', famiglia: 'solanacee',
-    semina: [2, 3], trapianto: [4, 5], raccolta: [7, 8, 9, 10], giorni: [70, 110], rame: true,
+    semina: [2, 3], trapianto: [4, 5], raccolta: [7, 8, 9, 10], giorni: [65, 110], rame: true,
     regole: [
       ATTECCHIMENTO, SARCHIATURA, CONCIME_ESTIVE,
       { tipo: 'legatura', da: 10, a: 100, ogni: 10, testo: 'Legare al tutore ogni 30 cm: il libeccio piega le piante.' },
@@ -73,7 +73,7 @@ export const COLTURE = {
   },
   melanzana: {
     nome: 'Melanzana', icona: '🍆', famiglia: 'solanacee',
-    semina: [2, 3], trapianto: [4, 5], raccolta: [7, 8, 9, 10], giorni: [70, 110], rame: false,
+    semina: [2, 3], trapianto: [4, 5], raccolta: [7, 8, 9, 10], giorni: [55, 110], rame: false,
     regole: [ATTECCHIMENTO, SARCHIATURA, CONCIME_ESTIVE,
       { tipo: 'legatura', da: 30, a: 100, ogni: 20, testo: 'Legare a un tutore robusto.' },
       { tipo: 'potatura', da: 40, a: 120, ogni: 20, testo: 'Togliere i getti sotto la prima biforcazione e le foglie basse.' }],
@@ -108,7 +108,7 @@ export const COLTURE = {
   },
   cetriolo: {
     nome: 'Cetriolo', icona: '🥒', famiglia: 'cucurbitacee',
-    semina: [5], trapianto: [5], raccolta: [6, 7, 8], giorni: [50, 90], rame: true,
+    semina: [5], trapianto: [5], raccolta: [6, 7, 8], giorni: [45, 90], rame: true,
     regole: [ATTECCHIMENTO, SARCHIATURA,
       { tipo: 'legatura', da: 15, a: 70, ogni: 10, testo: 'Guidare i tralci sulla rete o sul tutore.' }],
     consigli: ['Su rete verticale prende meno malattie e occupa meno spazio.'],
@@ -139,7 +139,7 @@ export const COLTURE = {
   },
   fagiolino: {
     nome: 'Fagiolino', icona: '🫛', famiglia: 'legumi',
-    semina: [4, 5, 6, 7], trapianto: [], raccolta: [6, 7, 8, 9, 10], giorni: [55, 90], rame: false,
+    semina: [4, 5, 6, 7], trapianto: [], raccolta: [6, 7, 8, 9, 10], giorni: [50, 90], rame: false,
     regole: [SARCHIATURA, { tipo: 'legatura', da: 20, a: 60, ogni: 15, soloSe: 'rampicante',
       testo: 'Rampicanti: guidare le piante sui tutori o sulla rete.' }],
     consigli: ['Semina diretta da metà aprile, col terreno caldo.', 'I legumi lasciano azoto: preparano il terreno per le colture dell\'anno dopo.'],
@@ -307,6 +307,8 @@ export function infoColtura(specie) {
   return COLTURE[specie] || { ...ALTRA_COLTURA, nome: specie || 'Altra coltura' };
 }
 // Messe in primavera crescono molto più in fretta che in autunno-inverno: giorni fino alla raccolta per chi le mette tra febbraio e maggio
+// I minimi di pomodoro (65), melanzana (55), fagiolino (50) e cetriolo (45) sono tarati sul vecchio orto di Simone a Pomezia (stessa zona, terreno argilloso), estate 2024:
+// messi tra il 5 e il 12 maggio, primi raccolti 25 giugno (zucchine, cetrioli, fagiolini), 3 luglio (melanzane), 11 luglio (datterini).
 const GIORNI_PRIMAVERA = { pisello: [60, 90], broccolo: [60, 100], spinacio: [30, 50] };
 /** Giorni dalla messa in campo alla raccolta, secondo quando è stata messa. @returns {[number, number]} */
 export function giorniPer(specie, dataImpianto) {
