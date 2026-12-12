@@ -794,3 +794,6 @@ input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
 .cat-v { padding: .45rem 0; border-top: 1px solid var(--bordo, rgba(128,128,128,.25)); }
 .cat-v:first-of-type { border-top: 0; }
 .cat-v .pill { font-size: .72rem; }
+
+.sc-quanti { display: block; margin-top: .6rem; font-weight: 600; }
+.sc-quanti input { display: block; width: 100%; max-width: 16rem; margin-top: .25rem; }

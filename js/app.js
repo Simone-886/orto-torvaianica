@@ -1646,6 +1646,9 @@ function viewScegli(id, q) {
           ${s.on ? `<div class="sc-dett">
             ${tipi.length > 1 ? `<div class="etichetta">Da cosa parti</div><div class="sc-chips">${tipi.map((t) => `<button type="button" class="sc-chip ${t === tipo ? 'on' : ''}" data-tipo="${t}" data-di="${specie}">${R.TIPI_IMPIANTO[t].icona} ${esc(R.etichettaTipo(specie, t))}</button>`).join('')}</div>` : `<p class="piccolo">${R.TIPI_IMPIANTO[tipo].icona} Si mette come <strong>${esc(R.etichettaTipo(specie, tipo).toLowerCase())}</strong>.</p>`}
             <p class="muted piccolo">${esc(R.infoImpianto(specie, tipo).quando)}</p>
+            <label class="sc-quanti">Quanti ${tipo === 'seme' ? 'semi' : 'piantine'} hai già?
+              <input type="number" inputmode="numeric" min="0" step="1" data-quanti="${specie}" value="${s.quanti || ''}" placeholder="non lo so: decidi tu"></label>
+            <p class="muted piccolo">${s.quanti ? `Uso solo ${tipo === 'seme' ? 'i ' + s.quanti + ' semi' : 'le ' + s.quanti + ' piantine'} che hai: riempio i filari che bastano e il resto lo lascio libero.${(s.var || []).length > 1 ? ' Li divido in parti uguali tra i tipi scelti.' : ''}` : 'Lascia vuoto se devi ancora comprarli: riempio io i filari e ti dico quanti ne servono.'}</p>
             ${V.tipiDi(specie).length ? `<div class="etichetta">Quali tipi <span class="muted piccolo">(anche più di uno; se non scegli decido dopo)</span></div>
               ${V.tipiDi(specie).map((t) => `<div class="sc-gruppo"><span class="muted piccolo">${esc(t.nome)}</span><div class="sc-chips">${t.esempi.map((e) => `<button type="button" class="sc-chip ${(s.var || []).includes(e) ? 'on' : ''}" data-var="${esc(e)}" data-di="${specie}">${(s.var || []).includes(e) ? '✓ ' : ''}${esc(e)}</button>`).join('')}</div></div>`).join('')}` : ''}
           </div>` : ''}</div>`; }).join('')}</div>
@@ -1654,6 +1657,7 @@ function viewScegli(id, q) {
     const tieni = (fn) => { const y = scrollY; fn(); ricorda(); elenco(); scrollTo(0, y); };
     $app.querySelectorAll('[data-sp]').forEach((x) => (x.onchange = () => tieni(() => { scelte[x.dataset.sp] = { ...(scelte[x.dataset.sp] || {}), on: x.checked }; })));
     $app.querySelectorAll('[data-tipo]').forEach((x) => (x.onclick = () => tieni(() => { scelte[x.dataset.di].tipo = x.dataset.tipo; })));
+    $app.querySelectorAll('[data-quanti]').forEach((x) => (x.onchange = () => tieni(() => { const v = Math.floor(Number(x.value)); scelte[x.dataset.quanti].quanti = v > 0 ? v : 0; })));
     $app.querySelectorAll('[data-var]').forEach((x) => (x.onclick = () => tieni(() => { const s = scelte[x.dataset.di]; const v = new Set(s.var || []); if (v.has(x.dataset.var)) v.delete(x.dataset.var); else v.add(x.dataset.var); s.var = [...v]; })));
     $app.querySelectorAll('[data-dove]').forEach((x) => (x.onclick = () => { const y = scrollY; dove = x.dataset.dove; try { sessionStorage.setItem(chiaveD, dove); } catch { /* pazienza */ }
       tutti = filariDi(dove); vuoti = tutti.filter(libero); elenco(); scrollTo(0, y); }));
@@ -1670,7 +1674,8 @@ function viewScegli(id, q) {
   const proposta = () => {
     const lista = [];
     catalogo.forEach(({ specie }) => { const s = scelte[specie]; if (!s || !s.on) return; const tipo = R.tipiPer(specie).includes(s.tipo) ? s.tipo : R.tipoPredefinito(specie);
-      if (s.var && s.var.length) s.var.forEach((v) => lista.push({ specie, varieta: v, tipo })); else lista.push({ specie, varieta: null, tipo }); });
+      const q = Number(s.quanti) > 0 ? Number(s.quanti) : 0;
+      if (s.var && s.var.length) s.var.forEach((v) => lista.push({ specie, varieta: v, tipo, quanti: q ? Math.max(1, Math.floor(q / s.var.length)) : 0 })); else lista.push({ specie, varieta: null, tipo, quanti: q }); });
     const piano = R.pianoAutomatico({ filari: vuoti.map((f) => ({ id: f.id, nome: f.nome, nFori: foriDi(f), passo_cm: f.passo_cm || CONFIG.passoCm || 50 })), meta, scelte: lista, colture: S.dati.colture, oggi: oggi(), riempi,
       interfila: tutti.length ? Math.round(((dove === 'tutto' ? 20 : 10) * 100) / tutti.length) : 0 });
     // coltura di passaggio: nei filari lasciati liberi accanto a chi si allarga ci sta una lattuga, che si raccoglie prima che serva lo spazio
@@ -3253,6 +3258,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [78, '🌰', 'Il piano parte da quello che hai', 'Quando scegli gli ortaggi puoi scrivere quanti semi o piantine hai già: il piano riempie solo i filari che bastano e ti dice se ne avanzano. Se lasci vuoto, decide il sito come prima.', '#/lotto'],
   [77, '🗺️', 'Piantina corretta', 'Sulla piantina il pozzo è ora dietro la casetta e il cancello sul lato del muro, come sono davvero.', '#/'],
   [76, '🌿', 'Aromatiche e peperoncini', 'Nuova sezione accanto a "Piantare ora": 55 erbe aromatiche e 39 peperoncini piccanti del catalogo Orto Mio, con acqua, cure e piccantezza. Le Erbe aromatiche si possono anche aggiungere al lotto.', '#/adesso?vista=aromi'],
   [75, '🏷️', 'Zucchine, zucche e pomodori da salsa', 'Altre varietà Orto Mio: zucchine, zucche, sedano, prezzemolo, datterini, pomodori nani da salsa e 39 peperoncini piccanti. Con l\'indicazione di quali resistono a virus, peronospora e mal bianco.', '#/adesso/zucchina'],
