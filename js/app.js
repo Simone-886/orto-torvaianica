@@ -3223,6 +3223,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [72, '🎈', 'Area di prova', 'L\'amministratore può creare un pezzo di terra per fare prove, staccato dagli orti programmati, dalla parte del cancello. Funziona come un lotto normale.', '#/admin?vista=lotti'],
   [71, '⏱️', 'Tempi di raccolta tarati sulla nostra zona', 'Con le foto di un orto di Pomezia del 2024 ho accorciato i giorni al primo raccolto di melanzane, fagiolini, cetrioli e pomodorini: qui arrivano un po\' prima di quanto dicono le tabelle generali.', '#/adesso'],
   [70, '💾', 'Copia di sicurezza prima di cancellare', 'Quando l\'amministratore azzera un lotto o cancella un utente, il sito scarica prima da solo una copia di tutto l\'orto in un file.', '#/admin?vista=esporta'],
   [69, '🔒', 'Azzerare tutto: solo l\'amministratore', 'Per non perdere niente per sbaglio, il pulsante che azzera tutto il lotto (filari, colture e raccolti) ora lo vede solo l\'amministratore. Ognuno può sempre cancellare il proprio piano non ancora piantato e rifarlo.', '#/lotto'],
@@ -3956,6 +3957,16 @@ async function viewAdmin(q) {
 }
 
 const posLotto = (l) => { const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(l?.descrizione || ''); return m ? { da: Number(m[1]), a: Number(m[2]) } : null; };
+// Area di prova: un lotto messo apposta lontano dagli altri, verso il cancello. Non si sposta quando si riordinano o si allargano i lotti.
+const eProva = (l) => /area di prova/i.test(l?.descrizione || '');
+const pavimentoLotti = (escludi) => Math.max(LIMITE_GIU, ...S.lotti.filter((x) => x.id !== escludi && eProva(x)).map((x) => posLotto(x)?.a || 0));
+function postoProva(metri) {
+  const lung = lungoDi(metri); let base = LIMITE_GIU;
+  const occ = S.lotti.map((l) => ({ l, o: posLotto(l) })).filter((x) => x.o).sort((x, y) => x.o.da - y.o.da);
+  for (const { o } of occ) { if (o.da < base + lung && o.a > base) base = o.a; }
+  const sopra = Math.min(90, ...occ.filter((x) => !eProva(x.l)).map((x) => x.o.da));
+  return base + lung <= sopra ? { da: base, a: base + lung } : null;
+}
 // primo spazio libero partendo dal fondo (stessa regola del database), saltando eventualmente un lotto
 function postoPer(metri, escludi) {
   const lung = lungoDi(metri); let cima = 90;
@@ -3978,15 +3989,15 @@ const avvisoMosse = (mosse) => (mosse.some((m) => haInCampo(m.lotto))
   : '\n\nRicordati di spostare i paletti: le misure nuove le trovi nella scheda Quote.');
 // se un lotto cresce verso il cancello, quelli sotto scalano: restituisce le mosse, oppure quanti metri mancano
 function scalaSotto(l, daNuovo) {
-  const pos = posLotto(l); const sotto = S.lotti.filter((x) => x.id !== l.id && posLotto(x) && posLotto(x).a <= pos.a + 0.001).sort((x, y) => posLotto(y).a - posLotto(x).a);
+  const pos = posLotto(l); const pav = eProva(l) ? LIMITE_GIU : pavimentoLotti(l.id); const sotto = S.lotti.filter((x) => x.id !== l.id && (eProva(l) || !eProva(x)) && posLotto(x) && posLotto(x).a <= pos.a + 0.001).sort((x, y) => posLotto(y).a - posLotto(x).a);
   const mosse = []; let limite = daNuovo;
   for (const x of sotto) { const o = posLotto(x); if (o.a <= limite + 0.001) break; const lung = o.a - o.da; mosse.push({ lotto: x, a: limite, da: Math.round((limite - lung) * 10) / 10 }); limite = limite - lung; }
   const fondo = mosse.length ? mosse[mosse.length - 1].da : daNuovo;
-  return { mosse, mancano: Math.max(0, Math.round((LIMITE_GIU - Math.min(fondo, daNuovo)) * 10) / 10) };
+  return { mosse, mancano: Math.max(0, Math.round((pav - Math.min(fondo, daNuovo)) * 10) / 10) };
 }
 // tutti i lotti uno attaccato all'altro partendo dal fondo, nell'ordine in cui sono
 async function riordinaLotti() {
-  const conPos = S.lotti.filter(posLotto).sort((x, y) => posLotto(y).a - posLotto(x).a); if (!conPos.length) return;
+  const conPos = S.lotti.filter((x) => posLotto(x) && !eProva(x)).sort((x, y) => posLotto(y).a - posLotto(x).a); if (!conPos.length) return;
   let cima = Math.max(90, posLotto(conPos[0]).a); const mosse = [];
   for (const x of conPos) { const o = posLotto(x); const lung = o.a - o.da; const a = cima; const da = Math.round((cima - lung) * 10) / 10; if (Math.abs(a - o.a) > 0.01) mosse.push({ lotto: x, da, a }); cima = da; }
   if (!mosse.length) return toast('I lotti sono già uno attaccato all\'altro: non c\'è niente da spostare');
@@ -4012,16 +4023,22 @@ function viewFormLotto(id) {
             <button type="button" class="btn secondario" data-m="200">200 m²</button>
             <button type="button" class="btn secondario" data-m="0">Altra misura</button></div>
           <label id="altraBox" hidden>Metri quadrati<input id="sup" type="number" inputmode="numeric" min="40" max="1000" step="10" value="100"></label>
+          <div class="etichetta">Dove lo metto?</div>
+          <div class="riga-btn" id="doveScelta">
+            <button type="button" class="btn" data-dove="fondo">In fondo, con gli altri</button>
+            <button type="button" class="btn secondario" data-dove="prova">🎈 Area di prova, lontana dai lotti</button></div>
+          <p class="muted piccolo" id="provaNota" hidden>Un pezzo di terra per fare prove, staccato dagli orti programmati: nasce dalla parte del cancello, subito dopo il limite di parcheggio e pozzo. Funziona come un lotto normale (filari, piano, raccolti), ma non si sposta quando riordini o allarghi gli altri lotti.</p>
           <div class="card evidenza piccolo" id="dove"></div>
           <label>A chi lo assegno?${scelta('')}</label>
           <label>Nome<input id="nome" required value="Lotto ${num}"></label>
           <button class="btn grande" type="submit" id="crea">Crea il lotto</button>
         </form>`, { indietro: '#/admin?vista=lotti', attivo: 'altro' });
-      let metri = 100, posto = null;
+      let metri = 100, posto = null, prova = false; const nomeIn = document.getElementById('nome');
       const cimaL = Math.max(90, ...S.lotti.map((x) => posLotto(x)?.a || 0));
       const aggiorna = () => {
         document.querySelectorAll('#misure [data-m]').forEach((b) => { const altra = !document.getElementById('altraBox').hidden; b.classList.toggle('secondario', altra ? b.dataset.m !== '0' : Number(b.dataset.m) !== metri); });
-        posto = metri >= 40 && metri <= 1000 ? postoPer(metri) : null;
+        posto = metri >= 40 && metri <= 1000 ? (prova ? postoProva(metri) : postoPer(metri)) : null;
+        document.querySelectorAll('#doveScelta [data-dove]').forEach((b) => b.classList.toggle('secondario', (b.dataset.dove === 'prova') !== prova)); document.getElementById('provaNota').hidden = !prova;
         document.getElementById('dove').innerHTML = posto
           ? `📐 Nasce <strong>da ${kg(posto.da)} a ${kg(posto.a)} m dal cancello</strong> (cioè da ${kg(cimaL - posto.a)} a ${kg(cimaL - posto.da)} m dal paletto 1), lungo ${kg(posto.a - posto.da)} m e largo 20 m: ${Math.round((posto.a - posto.da) * 20)} m². I paletti li trovi poi nella scheda Quote.`
           : (metri >= 40 && metri <= 1000 ? '⚠️ Non c\'è abbastanza spazio libero per questa misura.' : 'Scrivi una misura tra 40 e 1000 m².');
@@ -4031,13 +4048,18 @@ function viewFormLotto(id) {
         const m = Number(b.dataset.m); document.getElementById('altraBox').hidden = m !== 0;
         metri = m || Number(document.getElementById('sup').value) || 0; aggiorna(); }));
       document.getElementById('sup').oninput = (e) => { metri = Number(e.target.value) || 0; aggiorna(); };
+      document.querySelectorAll('#doveScelta [data-dove]').forEach((b) => (b.onclick = () => { prova = b.dataset.dove === 'prova';
+        const nProve = S.lotti.filter(eProva).length; const nomeProva = `Area di prova${nProve ? ` ${nProve + 1}` : ''}`;
+        if (prova && /^Lotto \d+$/.test(nomeIn.value)) nomeIn.value = nomeProva; else if (!prova && /^Area di prova/.test(nomeIn.value)) nomeIn.value = `Lotto ${num}`;
+        if (prova && S.profilo) { const sel = document.getElementById('assegna'); if (!sel.value) sel.value = S.profilo.id; }
+        aggiorna(); }));
       aggiorna();
       document.getElementById('form').onsubmit = async (e) => {
         e.preventDefault(); if (!posto) return;
         const chiId = document.getElementById('assegna').value || null;
         const pers = elenco.find((p) => p.id === chiId);
         const riga = { nome: document.getElementById('nome').value.trim(), superficie_m2: Math.round((posto.a - posto.da) * 20),
-          descrizione: testoPosto(posto), ordine: num, assegnato_a: chiId };
+          descrizione: testoPosto(posto) + (prova ? ' · area di prova' : ''), ordine: prova ? 90 + S.lotti.filter(eProva).length : num, assegnato_a: chiId };
         const bott = document.getElementById('crea'); bott.disabled = true;
         const r = await conErrore(() => db.creaLottoAdmin(riga));
         if (!r) { bott.disabled = false; return; }
@@ -4069,6 +4091,7 @@ function viewFormLotto(id) {
       if (pos && riga.superficie_m2 && riga.superficie_m2 !== l.superficie_m2 && (riga.descrizione || '') === (l.descrizione || '')) {
         const da = pos.a - lungoDi(riga.superficie_m2);
         if (da < LIMITE_GIU) return toast(`Non c'è spazio per ${riga.superficie_m2} m² in quel punto: si entra nella zona di parcheggio e pozzo.`, 'errore');
+        if (!eProva(l) && da < pavimentoLotti(l.id) && !scalaSotto(l, da).mosse.length) return toast(`Non c'è spazio per ${riga.superficie_m2} m²: si va sopra l'area di prova.`, 'errore');
         const sc = scalaSotto(l, da);
         if (sc.mosse.length) {
           if (sc.mancano > 0) return toast(`Non c'è spazio: anche spostando gli altri lotti verso il cancello mancano ${kg(sc.mancano)} m prima della zona di parcheggio e pozzo.`, 'errore');
