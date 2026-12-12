@@ -1,6 +1,8 @@
 // Tipi e varietà: per ogni coltura, i gruppi che si coltivano in modo diverso.
 // dist = distanza sulla fila in cm (se cambia rispetto a quella generale); esempi = nomi che si trovano in vivaio.
 
+import { catalogoDi } from './catalogo.js';
+
 export const VARIETA = {
   pomodoro: [
     { id: 'grosso', acqua: 'alta', acquaNota: 'Tanta e soprattutto costante: gli sbalzi spaccano i frutti e provocano il culo nero.', nome: 'A frutto grosso (insalataro)', esempi: ['Cuore di bue', 'Costoluto', 'Marmande', 'Pantano romanesco'], dist: 60,
@@ -188,10 +190,13 @@ export const VARIETA = {
 export const tipiDi = (specie) => VARIETA[specie] || [];
 export const tipo = (specie, id) => tipiDi(specie).find((x) => x.id === id) || null;
 // tutti i nomi di varietà di una coltura, per i suggerimenti nel modulo
-export const esempiDi = (specie) => tipiDi(specie).flatMap((x) => x.esempi);
+export const esempiDi = (specie) => [...new Set([...catalogoDi(specie).map((x) => x.n), ...tipiDi(specie).flatMap((x) => x.esempi)])];
 // dato il nome scritto dall'utente, prova a riconoscere il tipo
 export function riconosci(specie, testo) {
   const t = (testo || '').toLowerCase().trim(); if (!t) return null;
+  // prima le varietà del catalogo Orto Mio: il nome dice già di che tipo è
+  const cat = catalogoDi(specie).find((x) => { const a = x.n.toLowerCase(); return t.includes(a) || (t.length >= 5 && a.includes(t)); });
+  if (cat) return (cat.t && tipiDi(specie).find((x) => x.id === cat.t)) || null;
   return tipiDi(specie).find((x) => x.esempi.some((e) => { const a = e.toLowerCase(); return a.includes(t) || t.includes(a); }) || x.nome.toLowerCase().includes(t)) || null;
 }
 

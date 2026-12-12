@@ -107,6 +107,19 @@ ORTOMIO.pisello = { pagina: 'legumi/pisello', trapianto: 'Da fine ottobre ad apr
   distanze: '10 cm sulla fila, 50 cm tra le file.',
   acqua: ['Nei periodi caldi: spesso ma poca per volta.', 'Non deve mancare in fioritura e quando si formano i baccelli.', 'Mai ristagni.'],
   cure: ['Vuole un sostegno alto almeno 1 metro: rete di plastica o rametti piantati vicino.', 'I trapianti di inizio primavera si riparano con nylon o tessuto non tessuto: raccolto più precoce e meno danni dai ritorni di freddo.', 'Si raccoglie quando i semi sono gonfi ma non ancora duri.'] };
+// Dalla pagina "Come fare l'orto" di Orto Mio (letta il 12 dicembre 2026) e dal catalogo cartaceo
+const piu = (k, righe) => { if (ORTOMIO[k]) ORTOMIO[k].cure = [...(ORTOMIO[k].cure || []), ...righe]; };
+piu('lattuga', ['Le piantine in cubetto non si interrano del tutto: circa un terzo del cubetto resta fuori dalla terra, così il colletto respira e marcisce meno.', 'Sopporta la mezz\'ombra; acqua frequente ma lasciando asciugare appena la superficie.']);
+piu('radicchio', ['Le piantine in cubetto non si interrano del tutto: circa un terzo del cubetto resta fuori dalla terra.', 'Al trapianto si possono accorciare le foglie più lunghe, anche a metà.']);
+piu('pomodoro', ['Si può mettere già ad aprile, anche un mese prima di peperoni e melanzane (col tessuto non tessuto se fa ancora fresco).', 'Le foglie si sfoltiscono solo sui lati nord ed est: a sud qualcuna resta, per riparare i frutti dal sole.', 'Contro le spaccature: acqua moderata e raccolta anticipata prima delle piogge.', 'Le varietà antiche d\'estate si raccolgono presto, prima che diventino molli.', 'Piantine innestate: non interrarle e non rincalzarle in profondità.']);
+piu('peperone', ['Stacca i primi frutticini nelle prime settimane dopo il trapianto: la pianta si irrobustisce.', 'D\'estate gradisce una rete ombreggiante sul lato sud nelle ore tra le 12 e le 17.', 'I più facili da coltivare sono i tipi a corno.']);
+piu('zucchina', ['Stacca i primi frutticini nelle prime settimane dopo il trapianto.']);
+piu('melone', ['Aiuola rialzata di 15–20 cm, trapianto tra aprile e maggio; tessuto non tessuto per le prime 3 settimane.', 'Riduci l\'acqua prima della maturazione.']);
+piu('anguria', ['Aiuola rialzata di 15–20 cm, trapianto tra aprile e maggio; tessuto non tessuto per le prime 3 settimane.', 'Riduci l\'acqua prima della maturazione.']);
+piu('finocchio', ['Trapianti scalari ogni 15 giorni: così non va a seme tutto insieme.']);
+piu('basilico', ['Da tarda primavera a fine estate sta meglio a mezz\'ombra.']);
+piu('cipolla', ['Acqua solo se c\'è siccità. Al trapianto si possono accorciare le foglie, anche a metà.']);
+piu('aglio', ['Acqua solo in caso di siccità, e niente negli ultimi 15 giorni prima della raccolta.', 'Per mangiarlo fresco si raccoglie a bulbo formato; per conservarlo, quando le foglie ingialliscono, e si fa asciugare all\'aria al riparo dalla pioggia.']);
 ORTOMIO.fava = { fonte: 'la guida di SeminaLab',
   distanze: '15–20 cm tra un seme e l\'altro, 40–50 cm tra le file.',
   acqua: ['Dopo la semina: una bagnata leggera per farla germinare.', 'Poi solo quando il terreno è asciutto: non ama i ristagni.'],

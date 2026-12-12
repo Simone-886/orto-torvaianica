@@ -12,6 +12,7 @@ import { immagine } from './immagini.js';
 import { passiImpianto, haAiuto, linkVideo } from './aiuto.js';
 import * as V from './varieta.js';
 import { ORTOMIO, urlOrtoMio, VIDEO_ORTAGGIO } from './ortomio.js';
+import { catalogoDi, ETICHETTA_COME } from './catalogo.js';
 import { creaScena } from './scena3d.js';
 import { PAROLE, paroleIn, linkVideoParola } from './parole.js';
 
@@ -2401,6 +2402,13 @@ async function viewAdessoSpecie(specie) {
         ${v.buoni.length ? `<div class="etichetta">Sta bene con</div>${v.buoni.map((x) => riga(x, '✅')).join('')}` : ''}
         ${v.evita.length ? `<div class="etichetta">Meglio lontano da</div>${v.evita.map((x) => riga(x, '⚠️')).join('')}` : ''}
         <p class="muted piccolo">Dove è scritto "tradizione" è un abbinamento tramandato dagli ortolani, senza prove solide: provalo, ma non aspettarti miracoli.</p></details>` : ''; })()}
+    ${(() => { const cat = catalogoDi(specie); if (!cat.length) return '';
+      const tipi = V.tipiDi(specie); const gruppi = [...tipi.map((t) => [t.nome, cat.filter((x) => x.t === t.id)]), ['Altre', cat.filter((x) => !x.t || !tipi.some((t) => t.id === x.t))]].filter((g) => g[1].length);
+      return `<details class="card"><summary>🏷️ Varietà Orto Mio (${cat.length})</summary>
+        <p class="muted piccolo">Dal catalogo Orto Mio "Piante da orto". Quando aggiungi una coltura, scrivi il nome nella casella Varietà: il sito lo propone da solo e adatta distanze e lavori al tipo.</p>
+        ${gruppi.map(([nome, lista]) => `${gruppi.length > 1 ? `<div class="etichetta">${esc(nome)}</div>` : ''}${lista.map((x) => `<div class="cat-v"><strong>${esc(x.n)}</strong> ${x.come.map((c) => `<span class="pill">${ETICHETTA_COME[c]}</span>`).join(' ')}<div class="piccolo">${esc(x.nota)} <span class="muted">In vendita ${esc(x.disp)}.</span></div></div>`).join('')}`).join('')}
+        ${R.INNESTABILI.has(specie) ? '<p class="piccolo">🌿 <strong>Innestata</strong> vuol dire che la varietà è montata su una radice più forte: resiste meglio alle malattie del terreno, parte prima e produce più a lungo. Al trapianto non interrarla e non rincalzarla: il punto d\'innesto deve restare fuori dalla terra.</p>' : ''}
+        <p class="muted piccolo">Elenco in costruzione: per ora ci sono le pagine delle novità e delle piante innestate.</p></details>`; })()}
     <details class="card"><summary>💧 Acqua: quanta e ogni quanto</summary>
       <p><strong>Quanta: ${V.ETICHETTA_ACQUA[bis.livello]}.</strong> ${esc(bis.nota)}</p>
       <p><strong>Ogni quanto: ${esc(fr.nome.toLowerCase())}.</strong> ${esc(fr.perche)}</p>
@@ -3223,6 +3231,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [73, '🏷️', 'Le varietà Orto Mio', 'Nella scheda di pomodori, peperoni, melanzane, meloni, angurie, cetrioli e aglio trovi le varietà del catalogo Orto Mio, con cosa le distingue e quando sono in vendita. Il nome lo ritrovi tra i suggerimenti quando aggiungi una coltura.', '#/adesso/pomodoro'],
   [72, '🎈', 'Area di prova', 'L\'amministratore può creare un pezzo di terra per fare prove, staccato dagli orti programmati, dalla parte del cancello. Funziona come un lotto normale.', '#/admin?vista=lotti'],
   [71, '⏱️', 'Tempi di raccolta tarati sulla nostra zona', 'Con le foto di un orto di Pomezia del 2024 ho accorciato i giorni al primo raccolto di melanzane, fagiolini, cetrioli e pomodorini: qui arrivano un po\' prima di quanto dicono le tabelle generali.', '#/adesso'],
   [70, '💾', 'Copia di sicurezza prima di cancellare', 'Quando l\'amministratore azzera un lotto o cancella un utente, il sito scarica prima da solo una copia di tutto l\'orto in un file.', '#/admin?vista=esporta'],

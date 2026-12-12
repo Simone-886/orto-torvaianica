@@ -790,3 +790,7 @@ input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
   .dq-fila { opacity: .8; }
   .dq-pianta { stroke: #111; }
 }
+
+.cat-v { padding: .45rem 0; border-top: 1px solid var(--bordo, rgba(128,128,128,.25)); }
+.cat-v:first-of-type { border-top: 0; }
+.cat-v .pill { font-size: .72rem; }
