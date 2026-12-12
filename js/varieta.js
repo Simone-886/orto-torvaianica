@@ -181,6 +181,14 @@ export const VARIETA = {
     { id: 'rifiorente', acqua: 'alta', acquaNota: 'Regolare per tutta l\'estate: produce fino all\'autunno.', nome: 'Rifiorente', esempi: ['Mara des Bois', 'Albion', 'Quattro stagioni'], dist: 30, cambia: ['Produce a ondate da maggio all\'autunno.', 'Vuole più acqua e più nutrimento, tutto l\'estate.'] },
     { id: 'bosco', nome: 'Di bosco', esempi: ['Fragolina di bosco', 'Alpina'], dist: 25, cambia: ['Frutti piccoli e molto profumati.', 'Ama la mezz\'ombra; molte non fanno stoloni.'] },
   ],
+  aromatiche: [
+    { id: 'asciutte', acqua: 'bassa', acquaNota: 'Pochissima: una volta attecchite, in piena terra si bagnano solo se non piove per settimane.', nome: 'Mediterranee, da terreno asciutto', esempi: ['Rosmarino', 'Salvia', 'Timo', 'Origano', 'Lavanda', 'Maggiorana', 'Alloro', 'Santoreggia', 'Elicriso'], dist: 50,
+      cambia: ['Pieno sole e terreno che sgronda bene: temono il ristagno più del secco.', 'Niente concime: nel terreno magro profumano di più.', 'Una spuntata dopo la fioritura le tiene compatte.'] },
+    { id: 'fresche', acqua: 'media', acquaNota: 'Regolare: sono erbe da foglia, con la sete induriscono e vanno a seme.', nome: 'Da foglia fresca', esempi: ['Menta', 'Erba cipollina', 'Melissa', 'Coriandolo', 'Aneto', 'Cerfoglio', 'Dragoncello', 'Nepetella', 'Borragine'], dist: 30,
+      cambia: ['Stanno bene anche a mezz\'ombra, soprattutto d\'estate.', 'Taglia spesso: più raccogli, più ricacciano tenere.', 'Menta e melissa invadono: tienile in vaso interrato.'] },
+    { id: 'radice', acqua: 'media', acquaNota: 'Regolare d\'estate, senza ristagni.', nome: 'Da radice e particolari', esempi: ['Zenzero', 'Curcuma', 'Cren', 'Liquirizia', 'Topinambur', 'Zafferano', 'Cappero', 'Stevia', 'Rabarbaro'], dist: 40,
+      cambia: ['Zenzero e curcuma vogliono caldo: da noi rendono meglio in vaso, al riparo.', 'Il topinambur diventa alto e invadente: mettilo sul bordo.', 'Lo zafferano fiorisce a ottobre e non teme il gelo.'] },
+  ],
   asparago: [
     { id: 'verde', nome: 'Verde', esempi: ['Precoce d\'Argenteuil', 'Mary Washington'], dist: 40, cambia: ['Si raccoglie quando il turione è fuori terra di 15–20 cm.'] },
     { id: 'bianco', nome: 'Bianco e violetto', esempi: ['Bianco di Bassano', 'Violetto d\'Albenga'], dist: 40, cambia: ['Il bianco è lo stesso asparago tenuto al buio: va rincalzato con un cumulo di 25–30 cm e tagliato sotto terra appena spunta.'] },
@@ -205,7 +213,7 @@ export function riconosci(specie, testo) {
 const ACQUA_SPECIE = {
   alta: ['zucchina', 'cetriolo', 'melanzana', 'peperone', 'sedano', 'finocchio', 'cavolfiore', 'broccolo', 'cavolo', 'lattuga', 'fragola', 'mais', 'zucca', 'bietola', 'spinacio', 'catalogna', 'radicchio', 'basilico', 'fagiolino'],
   media: ['pomodoro', 'patata', 'carota', 'pisello', 'fagiolo', 'prezzemolo', 'ravanello', 'rucola', 'cime_di_rapa', 'carciofo', 'asparago', 'melone', 'anguria'],
-  bassa: ['aglio', 'cipolla', 'fava', 'sovescio'],
+  bassa: ['aglio', 'cipolla', 'fava', 'sovescio', 'aromatiche'],
 };
 const NOTE_ACQUA = {
   alta: 'Ha bisogno di molta acqua: il terreno non deve mai asciugare del tutto.',

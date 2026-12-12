@@ -197,7 +197,7 @@ async function render() {
     if (a === 'vendita') return viewVendita();
     if (a === 'notifiche') return viewNotifiche();
     if (a === 'piantato') return viewPiantato();
-    if (a === 'adesso') return b ? viewAdessoSpecie(b) : viewAdesso(q);
+    if (a === 'adesso') return b ? viewAdessoSpecie(b) : (q.get('vista') === 'aromi' ? viewAromi() : viewAdesso(q));
     if (a === 'scegli') return viewScegli(b, q);
     if (a === 'eventi') return viewEventi(b);
     if (a === 'cassetta') return viewFormCassetta(b === 'nuova' ? null : b, q);
@@ -2311,7 +2311,29 @@ async function viewAdesso(q) {
 const schedeAdesso = (on) => `<div class="sezioni">
   <button class="${on === 'fare' ? 'on' : ''}" data-go="#/calendario">📅 Da fare</button>
   <button class="${on === 'adesso' ? 'on' : ''}" data-go="#/adesso">🌱 Piantare ora</button>
-  <button class="${on === 'anno' ? 'on' : ''}" data-go="#/adesso?vista=anno">🗓️ Anno</button></div>`;
+  <button class="${on === 'anno' ? 'on' : ''}" data-go="#/adesso?vista=anno">🗓️ Anno</button>
+  <button class="${on === 'aromi' ? 'on' : ''}" data-go="#/adesso?vista=aromi">🌿 Aromi e 🌶️</button></div>`;
+
+// Sezione a parte: erbe aromatiche e peperoncini piccanti (dal catalogo Orto Mio)
+function viewAromi() {
+  const erbe = catalogoDi('aromatiche'); const tipi = V.tipiDi('aromatiche'); const pic = catalogoDi('peperone').filter((x) => x.t === 'piccante');
+  const grado = (x) => Number((/Piccantezza (\d)/.exec(x.nota) || [])[1]) || 0;
+  const fasce = [['Poco piccanti (1–3)', 1, 3], ['Medi (4–5)', 4, 5], ['Molto piccanti (6–7)', 6, 7], ['Estremi (8–9): solo con i guanti', 8, 9]];
+  const riga = (x, extra = '') => `<div class="cat-v"><strong>${esc(x.n)}</strong> ${extra}<div class="piccolo">${esc(x.nota)} <span class="muted">In vendita ${esc(x.disp)}.</span></div></div>`;
+  layout('Aromatiche e peperoncini', `${schedeAdesso('aromi')}
+    <div class="card evidenza"><strong>🌿 Un angolo a parte</strong>
+      <p class="piccolo">Erbe aromatiche e peperoncini non seguono il piano dell'orto: le aromatiche stanno anni nello stesso punto e vogliono poca acqua, i peperoncini stanno bene anche in vaso. Qui trovi quelle del catalogo Orto Mio.</p>
+      <div class="riga-btn"><button type="button" class="btn secondario" data-go="#/adesso/aromatiche">Scheda aromatiche</button><button type="button" class="btn secondario" data-go="#/adesso/peperone">Scheda peperoni</button></div></div>
+    <h2>🌿 Erbe aromatiche (${erbe.length})</h2>
+    ${tipi.map((t) => { const l = erbe.filter((x) => x.t === t.id); return l.length ? `<details class="card"><summary>${esc(t.nome)} (${l.length})</summary>
+      <p class="piccolo"><strong>Acqua: ${V.ETICHETTA_ACQUA[t.acqua]}.</strong> ${esc(t.acquaNota)}</p><ul class="elenco">${t.cambia.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+      ${l.map((x) => riga(x)).join('')}</details>` : ''; }).join('')}
+    <h2>🌶️ Peperoncini piccanti (${pic.length})</h2>
+    <div class="card piccolo"><ul class="elenco"><li>Si trapiantano come i peperoni, da metà aprile, a 40 cm uno dall'altro; in vaso serve un diametro di 20–40 cm.</li><li>Almeno 6 ore di sole al giorno e acqua solo quando la terra in superficie è asciutta.</li><li>Tutore quando superano i 35 cm.</li><li>Per metterli nel lotto: aggiungi un Peperone e scrivi il nome nella casella Varietà.</li></ul></div>
+    ${fasce.map(([nome, da, a]) => { const l = pic.filter((x) => grado(x) >= da && grado(x) <= a).sort((x, y) => grado(x) - grado(y)); return l.length ? `<details class="card"><summary>${esc(nome)} · ${l.length}</summary>${l.map((x) => riga(x, `<span class="pill">${'🌶️'.repeat(Math.ceil(grado(x) / 3))} ${grado(x)}/9</span>`)).join('')}</details>` : ''; }).join('')}
+    <p class="muted piccolo">Dati dal catalogo Orto Mio "Piante da orto", riassunti. La piccantezza è quella indicata dal catalogo.</p>`,
+    { attivo: 'adesso', senzaLotto: true });
+}
 
 const scegliOrtaggio = (sel) => `<label class="ad-mese">Scegli un ortaggio e guarda il suo calendario
   <select id="adOrt"><option value="">— tutti —</option>${Object.keys(R.COLTURE).sort((x, y) => R.COLTURE[x].nome.localeCompare(R.COLTURE[y].nome, 'it')).map((k) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${R.COLTURE[k].icona} ${esc(R.COLTURE[k].nome)}</option>`).join('')}</select></label>`;
@@ -3231,6 +3253,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [76, '🌿', 'Aromatiche e peperoncini', 'Nuova sezione accanto a "Piantare ora": 55 erbe aromatiche e 39 peperoncini piccanti del catalogo Orto Mio, con acqua, cure e piccantezza. Le Erbe aromatiche si possono anche aggiungere al lotto.', '#/adesso?vista=aromi'],
   [75, '🏷️', 'Zucchine, zucche e pomodori da salsa', 'Altre varietà Orto Mio: zucchine, zucche, sedano, prezzemolo, datterini, pomodori nani da salsa e 39 peperoncini piccanti. Con l\'indicazione di quali resistono a virus, peronospora e mal bianco.', '#/adesso/zucchina'],
   [74, '🏷️', 'Altre varietà Orto Mio', 'Aggiunte cipolle, lattughe, cavolfiori, angurie, cetrioli, peperoni, fagiolini, fagioli e tanti altri pomodori dal catalogo Orto Mio.', '#/adesso/cipolla'],
   [73, '🏷️', 'Le varietà Orto Mio', 'Nella scheda di pomodori, peperoni, melanzane, meloni, angurie, cetrioli e aglio trovi le varietà del catalogo Orto Mio, con cosa le distingue e quando sono in vendita. Il nome lo ritrovi tra i suggerimenti quando aggiungi una coltura.', '#/adesso/pomodoro'],

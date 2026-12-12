@@ -132,6 +132,9 @@ piu('sedano', ['25 cm sulla fila e 40 tra le file; concime nella buca e poi una 
 piu('pomodoro', ['Vicino al mare e nel Lazio conviene scegliere varietà che resistono al virus TSWV: lo portano i tripidi e non si cura.', 'Contro la peronospora, che in campo aperto nei periodi piovosi è difficile da fermare, esistono varietà resistenti (per esempio Honey Moon, Fantasio, Super Roma, Rio Grande Heinz).']);
 piu('cavolfiore', ['L\'ernia del cavolo gonfia le radici e fa appassire le piante nelle ore calde: dove c\'è stata, servono varietà resistenti oppure più di 6 anni senza cavoli nello stesso punto.']);
 piu('peperone', ['Peperoncini piccanti: acqua solo quando la terra in superficie è ben asciutta. Le foglie gialle di solito vogliono dire troppa acqua.', 'Peperoncini: tutore quando la pianta supera i 35 cm; concime povero di azoto, altrimenti fa foglie grandi e scure e pochi frutti.', 'Con i peperoncini molto piccanti usa sempre i guanti; semi e filamenti interni sono le parti che bruciano di più.']);
+ORTOMIO.aromatiche = { fonte: 'il catalogo Orto Mio', distanze: '30–50 cm tra una pianta e l\'altra, secondo quanto si allarga.',
+  acqua: ['Messe quest\'anno: un po\' più d\'acqua, ma sempre aspettando che la terra asciughi.', 'In terra da qualche anno: solo se non piove a lungo.', 'In vaso d\'inverno: pochissima, al mattino, nelle giornate non fredde.'],
+  cure: ['Il segreto del profumo: tanto sole e poca acqua.', 'D\'inverno in piena terra non serve niente, salvo un tessuto non tessuto o un po\' di paglia al piede se gela forte.', 'In vaso al sole d\'estate: mezz\'ombra nelle ore più calde ed evitare i vasi scuri, che scaldano le radici.'] };
 ORTOMIO.fava = { fonte: 'la guida di SeminaLab',
   distanze: '15–20 cm tra un seme e l\'altro, 40–50 cm tra le file.',
   acqua: ['Dopo la semina: una bagnata leggera per farla germinare.', 'Poi solo quando il terreno è asciutto: non ama i ristagni.'],

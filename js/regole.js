@@ -291,6 +291,14 @@ export const COLTURE = {
     semina: [], trapianto: [2, 3], raccolta: [3, 4, 5], giorni: [700, 4000], rame: false,
     regole: [], consigli: ['Si raccoglie dal terzo anno. Sopporta un po\' di salsedine.'],
   },
+  aromatiche: {
+    nome: 'Erbe aromatiche', icona: '🌿', famiglia: 'perenni',
+    semina: [], trapianto: [3, 4, 5, 9, 10], raccolta: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], giorni: [40, 2000], rame: false,
+    regole: [{ tipo: 'potatura', da: 120, a: 2000, ogni: 180, mesi: [3, 9], testo: 'Spuntare le aromatiche dopo la fioritura, senza tagliare nel legno vecchio: restano compatte e ricacciano.' }],
+    consigli: ['Vogliono l\'angolo più asciutto e soleggiato dell\'orto, fuori dai filari irrigati: con troppa acqua profumano meno e marciscono.',
+      'Sono quasi tutte perenni: mettile in un punto fisso, dove non devi passare con la motozappa.',
+      'La menta si allarga dappertutto: tienila in un vaso interrato o in un angolo tutto suo.'],
+  },
   sovescio: {
     nome: 'Sovescio (favino e orzo)', icona: '🌾', famiglia: 'sovescio',
     semina: [10, 11], trapianto: [], raccolta: [], giorni: [150, 200], rame: false,
@@ -350,7 +358,7 @@ export const DISTANZE = {
   pomodoro: 50, peperone: 50, melanzana: 50, patata: 30, zucchina: 80, cetriolo: 50, melone: 100, anguria: 100, zucca: 100,
   fagiolino: 10, fagiolo: 10, fava: 20, pisello: 10, aglio: 15, cipolla: 15, lattuga: 25, catalogna: 30, radicchio: 30,
   bietola: 25, spinacio: 10, rucola: 5, ravanello: 5, carota: 5, finocchio: 25, cavolfiore: 50, broccolo: 50, cavolo: 50,
-  cime_di_rapa: 20, sedano: 25, mais: 25, basilico: 25, prezzemolo: 15, carciofo: 100, fragola: 30, asparago: 30, sovescio: 5,
+  cime_di_rapa: 20, sedano: 25, mais: 25, basilico: 25, prezzemolo: 15, carciofo: 100, fragola: 30, asparago: 30, aromatiche: 40, sovescio: 5,
 };
 // Ogni quanti fori mettere una pianta (1 = in ogni foro); più piante per foro se la coltura è fitta
 export function foriOgni(specie, passoCm) {
@@ -384,7 +392,7 @@ const TRAPIANTO_ORTOMIO = {
 for (const k of Object.keys(TRAPIANTO_ORTOMIO)) if (COLTURE[k]) COLTURE[k].trapianto = TRAPIANTO_ORTOMIO[k];
 // si trovano anche come piantine, ma di solito si seminano direttamente in campo: il seme resta la scelta proposta
 const SEMINA_DIRETTA = new Set(['aglio', 'spinacio', 'rucola', 'carota', 'cime_di_rapa', 'mais', 'prezzemolo', 'fagiolino', 'fagiolo', 'pisello']);
-const NON_SUGGERITE = new Set(['carciofo', 'asparago', 'fragola']); // perenni: angolo fisso, si scelgono a mano
+const NON_SUGGERITE = new Set(['carciofo', 'asparago', 'fragola', 'aromatiche']); // perenni: angolo fisso, si scelgono a mano
 
 /**
  * Suggerimenti pre-impostati per un filare: cosa conviene mettere adesso.
@@ -1099,7 +1107,7 @@ const LARGHE = new Set(['zucchina', 'melone', 'anguria', 'zucca']); // si allarg
 // Distanza tra le file in cm, dalle schede Orto Mio (dove danno un intervallo, il valore di mezzo o il più comune)
 export const FILE_CM = { pomodoro: 100, peperone: 100, melanzana: 100, zucchina: 120, cetriolo: 100, melone: 150, anguria: 150, zucca: 200,
   lattuga: 40, cavolfiore: 60, broccolo: 50, cavolo: 60, finocchio: 50, sedano: 45, cipolla: 30, aglio: 30, bietola: 40, radicchio: 40, catalogna: 40,
-  fragola: 100, basilico: 30, prezzemolo: 25, carciofo: 120, asparago: 100, cime_di_rapa: 50, spinacio: 25, rucola: 15, mais: 50, carota: 25, fava: 45, fagiolino: 50, fagiolo: 50, pisello: 50 };
+  fragola: 100, basilico: 30, prezzemolo: 25, carciofo: 120, asparago: 100, cime_di_rapa: 50, spinacio: 25, rucola: 15, mais: 50, carota: 25, fava: 45, aromatiche: 60, fagiolino: 50, fagiolo: 50, pisello: 50 };
 export function coltureDiMeta(meta, oggi = isoOggi()) {
   return Object.keys(COLTURE).filter((k) => !NON_SUGGERITE.has(k) && k !== 'sovescio' && (meta === 'estiva' ? ESTIVE.has(k) : !ESTIVE.has(k)))
     .map((k) => ({ specie: k, data: prossimaData(k, tipoPredefinito(k), oggi) })).sort((a, b) => a.data.localeCompare(b.data) || a.specie.localeCompare(b.specie));
@@ -1349,7 +1357,7 @@ export function acquaImpianto(specie, meteo = null, oggi = isoOggi()) {
 export const COLORE_ORTAGGIO = { pomodoro: '#c0392b', peperone: '#d35400', melanzana: '#6c3483', patata: '#8d6e3f', zucchina: '#2e7d32', cetriolo: '#1b7a5a', melone: '#c77700', anguria: '#b0305a', zucca: '#8a6f00',
   fagiolino: '#3d8b37', fagiolo: '#7b4b2a', fava: '#4f7a28', pisello: '#5a9216', aglio: '#7a6f9b', cipolla: '#a0522d', lattuga: '#43a047', catalogna: '#2f6b3a', radicchio: '#8e244d',
   bietola: '#ad1457', spinacio: '#1e6b46', rucola: '#558b2f', ravanello: '#c2185b', carota: '#d2691e', finocchio: '#4a8f7b', cavolfiore: '#7d8a2e', broccolo: '#2d6a4f', cavolo: '#3f6f8f',
-  cime_di_rapa: '#6b8e23', sedano: '#5c9e31', mais: '#b8860b', basilico: '#2e8b57', prezzemolo: '#3a7d44', carciofo: '#5b6ea8', fragola: '#c62839', asparago: '#4b7f52', sovescio: '#6d6d6d' };
+  cime_di_rapa: '#6b8e23', sedano: '#5c9e31', mais: '#b8860b', basilico: '#2e8b57', prezzemolo: '#3a7d44', carciofo: '#5b6ea8', aromatiche: '#4f7f6a', fragola: '#c62839', asparago: '#4b7f52', sovescio: '#6d6d6d' };
 
 
 // ---- Pacciamatura naturale (paglia, foglie, compost): quale materiale per quale ortaggio ----
