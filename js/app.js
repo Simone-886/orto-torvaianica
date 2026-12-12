@@ -546,16 +546,16 @@ function mappaTerreno(lotti, { stato = () => 'preso', attributi = () => '', sopr
     <text transform="translate(33.4 ${Y(36)}) rotate(-90)" class="m-etichetta">rete</text>
     <g class="m-edificio"><rect x="0.9" y="${Y(21)}" width="6.2" height="8" rx="0.4" class="m-casa"/>
       <path d="M0.9 ${Y(21)} L4 ${Y(17)} L7.1 ${Y(21)} M0.9 ${Y(13)} L4 ${Y(17)} L7.1 ${Y(13)}" class="m-tetto"/>
-      <circle cx="5.2" cy="${Y(23.7)}" r="1.1" class="m-pozzo"/><circle cx="5.2" cy="${Y(23.7)}" r="0.5" class="m-pozzo2"/></g>
+      <rect x="0.6" y="${Y(24.8)}" width="3.6" height="3.8" rx="0.4" class="m-compost" style="opacity:.35"/><circle cx="2.3" cy="${Y(22.4)}" r="1.1" class="m-pozzo"/><circle cx="2.3" cy="${Y(22.4)}" r="0.5" class="m-pozzo2"/></g>
     <text x="8.2" y="${Y(16.6)}" class="m-piccolo">casetta</text>
-    <rect x="1.2" y="${Y(25)}" width="2.2" height="2.6" rx="0.3" class="m-compost"/>
-    <text x="7" y="${Y(24.4)}" class="m-piccolo">pozzo</text><text x="7" y="${Y(22.2)}" class="m-piccolo">e compost</text>
+    <rect x="5" y="${Y(24.8)}" width="2.2" height="2.6" rx="0.3" class="m-compost"/>
+    <text x="9.4" y="${Y(24)}" class="m-piccolo">pozzo</text><text x="9.4" y="${Y(21.8)}" class="m-piccolo">e compost</text>
     ${lottiSvg}
     ${(() => { const su = Math.max(...dis.map((l) => pos(l)[1])); const giu = Math.min(...dis.map((l) => pos(l)[0]));
       return `<g class="m-divisore"><line x1="15" y1="${Y(su) - 2.4}" x2="15" y2="${Y(su)}" class="d2"/><line x1="15" y1="${Y(giu)}" x2="15" y2="${Y(giu) + 1.2}" class="d2"/>
         <text x="10" y="${Y(su) - 0.9}" class="m-testa inv">❄ INVERNALE</text><text x="20" y="${Y(su) - 0.9}" class="m-testa est">☀ ESTIVA</text></g>`; })()}
     ${[[88, 'A4'], [73, 'A3'], [47, 'A2'], [28, 'A1']].map(([m, n]) => `<path d="M0 ${Y(m) - 1.5} C1.3 ${Y(m) - 0.2} 1.2 ${Y(m) + 1.1} 0 ${Y(m) + 1.1} C-1.2 ${Y(m) + 1.1} -1.3 ${Y(m) - 0.2} 0 ${Y(m) - 1.5}Z" class="m-acqua"/><text x="1.7" y="${Y(m) + 0.7}" class="m-piccolo acqua">${n}</text>`).join('')}
-    <g class="m-cancello"><rect x="-0.5" y="${L - 6.5}" width="1" height="6" rx="0.3"/><circle cx="0" cy="${L - 6.5}" r="0.8"/><circle cx="0" cy="${L - 0.5}" r="0.8"/></g>
+    <g class="m-cancello"><rect x="-0.5" y="${L - 12.4}" width="1" height="10" rx="0.3"/><circle cx="0" cy="${L - 12.4}" r="0.8"/><circle cx="0" cy="${L - 2.4}" r="0.8"/></g>
     <text x="3.2" y="${L + 3.6}" class="m-etichetta forte">◂ cancello</text>
     <text x="15" y="-2.6" class="m-etichetta">fondo del terreno</text>
     <g transform="translate(33.5 3.5) rotate(-38)" class="m-bussola"><circle r="3"/><path d="M0 -2.4 L0.9 0.6 L0 0.1 L-0.9 0.6 Z"/><text y="-3.5">N</text></g>
@@ -3258,6 +3258,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [81, '🗺️', 'Pozzo e cancello con le misure vere', 'Sulla piantina il cancello è lungo 10 metri e parte a 2,4 metri dal confine; il pozzo è attaccato alla casetta, lato muro, con il cemento che arriva a 3,8 metri.', '#/'],
   [80, '✋', 'Lotti da trascinare', 'Nella pagina Quote l\'amministratore può allungare, accorciare o spostare un lotto trascinandolo col dito o col mouse: area e misure dei paletti si ricalcolano da sole.', '#/admin?vista=quote'],
   [78, '🌰', 'Il piano parte da quello che hai', 'Quando scegli gli ortaggi puoi scrivere quanti semi o piantine hai già: il piano riempie solo i filari che bastano e ti dice se ne avanzano. Se lasci vuoto, decide il sito come prima.', '#/lotto'],
   [77, '🗺️', 'Piantina corretta', 'Sulla piantina il pozzo è ora dietro la casetta e il cancello sul lato del muro, come sono davvero.', '#/'],
@@ -3810,11 +3811,11 @@ function quoteTerreno(lotti) {
     <rect x="0" y="0" width="${W}" height="${L}" class="q-terreno"/>
     <line x1="0" y1="0" x2="0" y2="${L}" class="q-muro"/><text transform="translate(-1.6 ${L / 2}) rotate(-90)" class="q-t">MURO</text>
     <text transform="translate(${W + 1.8} ${L / 2 + 14}) rotate(90)" class="q-t">RETE</text>
-    <line x1="0" y1="${L - 6.5}" x2="0" y2="${L - 0.5}" stroke="#111" stroke-width="1.2"/><text x="5" y="${L - 3}" class="q-pic">cancello</text><text x="${W / 2}" y="${L + 3.2}" class="q-t">lato strada e parcheggio</text><text x="${W / 2}" y="-6.6" class="q-t">fondo del terreno</text>
+    <line x1="0" y1="${L - 12.4}" x2="0" y2="${L - 2.4}" stroke="#111" stroke-width="1.2"/><text x="4.6" y="${L - 9}" class="q-pic">cancello 10 m</text><text x="6.5" y="${L - 0.8}" class="q-pic">2,4 m dal confine</text><text x="${W / 2}" y="${L + 3.2}" class="q-t">lato strada e parcheggio</text><text x="${W / 2}" y="-6.6" class="q-t">fondo del terreno</text>
     <rect x="9" y="${Y(13)}" width="15" height="11" class="q-park"/><text x="16.5" y="${Y(7.5) + 0.6}" class="q-t">P · parcheggio</text>
     <rect x="0.9" y="${Y(21)}" width="6.2" height="8" class="q-park"/><text x="4" y="${Y(17) + 0.5}" class="q-pic">casetta</text>
-    <circle cx="5.2" cy="${Y(23.7)}" r="1" class="q-pozzo"/><text x="8.2" y="${Y(23.7) + 0.5}" class="q-pic">pozzo</text>
-    <rect x="1.2" y="${Y(25)}" width="2.2" height="2.6" class="q-park"/><text x="2.3" y="${Y(25) - 0.6}" class="q-pic">compost</text>
+    <rect x="0.6" y="${Y(24.8)}" width="3.6" height="3.8" class="q-park"/><circle cx="2.3" cy="${Y(22.4)}" r="1" class="q-pozzo"/><text x="13" y="${Y(22.9) + 0.5}" class="q-pic">pozzo: cemento fino a 3,8 m dalla casetta</text>
+    
     <line x1="0" y1="${Y(LIMITE_GIU)}" x2="${W + 5}" y2="${Y(LIMITE_GIU)}" class="q-limite"/><text x="${W + 5.4}" y="${Y(LIMITE_GIU) + 0.6}" class="q-q sx rosso">${n1(giu(LIMITE_GIU))} m</text>
     <text x="16" y="${Y(LIMITE_GIU) - 0.9}" class="q-lim">limite dei lotti: sotto non se ne creano</text>
     ${dis.map((x) => `<rect x="5" y="${Y(x.a)}" width="10" height="${x.a - x.da}" class="q-inv"/><rect x="15" y="${Y(x.a)}" width="10" height="${x.a - x.da}" class="q-est"/>
