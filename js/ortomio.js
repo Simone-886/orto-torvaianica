@@ -136,9 +136,9 @@ ORTOMIO.aromatiche = { fonte: 'il catalogo Orto Mio', distanze: '30–50 cm tra 
   acqua: ['Messe quest\'anno: un po\' più d\'acqua, ma sempre aspettando che la terra asciughi.', 'In terra da qualche anno: solo se non piove a lungo.', 'In vaso d\'inverno: pochissima, al mattino, nelle giornate non fredde.'],
   cure: ['Il segreto del profumo: tanto sole e poca acqua.', 'D\'inverno in piena terra non serve niente, salvo un tessuto non tessuto o un po\' di paglia al piede se gela forte.', 'In vaso al sole d\'estate: mezz\'ombra nelle ore più calde ed evitare i vasi scuri, che scaldano le radici.'] };
 ORTOMIO.fava = { fonte: 'la guida di SeminaLab',
-  distanze: '15–20 cm tra un seme e l\'altro, 40–50 cm tra le file.',
+  distanze: 'Un seme ogni 20 cm (la scatola dei semi indica 15–20), 40–60 cm tra le file.',
   acqua: ['Dopo la semina: una bagnata leggera per farla germinare.', 'Poi solo quando il terreno è asciutto: non ama i ristagni.'],
-  cure: ['Semina a 5–7 cm di profondità, poi si copre e si preme leggermente con le mani. C\'è chi consiglia di mettere il seme con il "segno" scuro verso il basso.',
+  cure: ['Semina a 4–5 cm di profondità (la scatola dei semi indica 3–4 cm), poi si copre e si preme leggermente con le mani. C\'è chi consiglia di mettere il seme con il "segno" scuro verso il basso.',
     'Terreno lavorato a 20–30 cm, soffice e ben drenato, con compost maturo qualche settimana prima. Posto al sole e riparato dal vento forte.',
     'Non seminarla dove c\'erano altri legumi (fagioli, piselli, fave).',
     'Tenere pulito dalle erbacce, soprattutto nei primi mesi.',

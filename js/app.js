@@ -1755,7 +1755,7 @@ function viewScegli(id, q) {
           return `<div class="sc-voce" style="border-left:6px solid hsl(${tinta(g.specie)} 55% 45%)"><strong>${i.icona} ${esc(i.nome)}${g.varieta ? ' ' + esc(g.varieta) : ''}</strong> · ${g.da === g.a ? `filare ${g.da + 1}` : `filari ${g.da + 1}–${g.a + 1}`}${g.intero ? '' : ' (un tratto)'}
             <div class="piccolo">${R.TIPI_IMPIANTO[g.tipo].icona} ${esc(R.etichettaTipo(g.specie, g.tipo))} · ${g.data <= oggi() ? 'da mettere adesso' : 'dal ' + corta(g.data)}${entro ? ', ' + entro : ''}</div>
             <div class="piccolo">${(() => { const x = R.inFori(g.specie, (tutti.find((f) => f.id === g.filareId) || {}).passo_cm || CONFIG.passoCm || 50, g.dist).testo;
-              return g.suMisura ? `📏 <strong>Uno ogni ${g.dist} cm, come hai deciso tu</strong> <span class="muted">(se usi il tubo forato: ${esc(x)})</span>` : `🕳️ <strong>${esc(x[0].toUpperCase() + x.slice(1))}</strong>`; })()} · circa ${g.piante} in tutto</div>
+              return g.suMisura ? `📏 <strong>Uno ogni ${g.dist} cm, come hai deciso tu</strong> <span class="muted">(se usi il tubo forato: ${esc(x)})</span>` : `🕳️ <strong>${esc(x[0].toUpperCase() + x.slice(1))}</strong>`; })()} · circa ${Math.round(g.piante)} in tutto</div>
             <div class="muted piccolo">📍 ${esc(g.motivo)}</div></div>`; }).join('')}
         ${piano.liberi.map((x) => `<div class="sc-voce"><strong>Filare ${tutti.findIndex((f) => f.id === x.filareId) + 1}</strong><div class="muted piccolo">${esc(x.perche)}</div></div>`).join('')}
         ${piano.note.length ? `<div class="consiglio">${piano.note.map((x) => `<div>⚠️ ${esc(x)}</div>`).join('')}</div>` : ''}
@@ -1774,7 +1774,7 @@ function viewScegli(id, q) {
       document.getElementById('scSalva').disabled = true; document.getElementById('scModifica').disabled = true;
       const ok = await conErrore(async () => { for (const r of piano.righe) { const f = tutti.find((x) => x.id === r.filareId);
         await db.inserisci('colture', { filare_id: f.id, lotto_id: f.lotto_id, specie: r.specie, varieta: r.varieta, tipo_impianto: r.tipo, data_impianto: r.data, stato: 'programmata',
-          pacciamatura: !!R.haCopertura(f), fori: r.fori, quantita: r.fori.length * r.perForo }); }
+          pacciamatura: !!R.haCopertura(f), fori: r.fori, quantita: Math.round(r.fori.length * r.perForo) }); }
         for (const x of piano.liberi.filter((y) => y.perche.startsWith('Lasciato libero'))) await db.aggiorna('filari', x.filareId, { note: `Lasciato libero per dare spazio: ${(/^Lasciato libero: (.+?) (vuole|si allarga)/.exec(x.perche) || [])[1] || 'ortaggio vicino'}.` });
         return true; });
       if (!ok) { document.getElementById('scSalva').disabled = false; document.getElementById('scModifica').disabled = false; return; }
@@ -3267,6 +3267,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [83, '🫛', 'Fave: le misure della semina vera', 'Per le fave da seme il sito usa ora un seme ogni 20 cm a 4–5 cm di profondità, come fatto in campo, e il primo raccolto dopo circa 125 giorni come indica la scatola.', '#/adesso/fava'],
   [82, '📏', 'Le distanze le decidi tu', 'In "Cosa pianti", sotto ogni ortaggio scelto, puoi scrivere la distanza tra le piante e tra le file che usi tu (per esempio quelle della bustina): piano, numero di piante e disegno le seguono.', '#/lotto'],
   [81, '🗺️', 'Pozzo e cancello con le misure vere', 'Sulla piantina il cancello è lungo 10 metri e parte a 2,4 metri dal confine; il pozzo è attaccato alla casetta, lato muro, con il cemento che arriva a 3,8 metri.', '#/'],
   [80, '✋', 'Lotti da trascinare', 'Nella pagina Quote l\'amministratore può allungare, accorciare o spostare un lotto trascinandolo col dito o col mouse: area e misure dei paletti si ricalcolano da sole.', '#/admin?vista=quote'],

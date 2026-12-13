@@ -152,10 +152,10 @@ export const COLTURE = {
   },
   fava: {
     nome: 'Fava', icona: '🫛', famiglia: 'legumi',
-    semina: [10, 11, 12, 1], trapianto: [], raccolta: [3, 4, 5], giorni: [140, 200], rame: false,
+    semina: [10, 11, 12, 1], trapianto: [], raccolta: [3, 4, 5], giorni: [125, 200], rame: false,
     regole: [{ tipo: 'sarchiatura', da: 30, a: 120, ogni: 30, salvoPacciamatura: true, testo: 'Sarchiare e rincalzare leggermente.' },
       { tipo: 'potatura', da: 110, a: 160, ogni: 40, mesi: [2, 3, 4], testo: 'Cimare le punte a fioritura avanzata: limita gli afidi neri.' }],
-    consigli: ['Semina da novembre a gennaio, direttamente in campo.'],
+    consigli: ['Semina da novembre a gennaio, direttamente in campo: un seme ogni 20 cm, a 4–5 cm di profondità.'],
   },
   pisello: {
     nome: 'Pisello', icona: '🫛', famiglia: 'legumi',
@@ -481,7 +481,7 @@ export function infoImpianto(specie, tipo) {
     if (specie === 'cipolla') return { quando: `I bulbilli si mettono direttamente in campo ${periodo(c.semina)}.`,
       note: ['Punta in alto, appena coperti di terra.', `In alternativa le piantine, ${periodo(c.trapianto)}.`] };
     if (!c.trapianto.length || SEMINA_DIRETTA.has(specie)) return { quando: `Si semina direttamente in campo ${periodo(c.semina)}.`,
-      note: [...(c.trapianto.length ? [`In alternativa le piantine, ${periodo(c.trapianto)}.`] : []), specie === 'patata' ? 'Tuberi con le gemme verso l\'alto, a 10 cm di profondità.' : specie === 'aglio' ? 'Spicchi con la punta in alto, a 3–4 cm di profondità.'
+      note: [...(c.trapianto.length ? [`In alternativa le piantine, ${periodo(c.trapianto)}.`] : []), specie === 'patata' ? 'Tuberi con le gemme verso l\'alto, a 10 cm di profondità.' : specie === 'aglio' ? 'Spicchi con la punta in alto, a 3–4 cm di profondità.' : specie === 'fava' ? 'Un seme ogni 20 cm lungo il solco, a 4–5 cm di profondità (la scatola dei semi indica 15–20 cm e 3–4 cm). Col tubo forato: 2–3 semi per foro.'
         : fitta ? 'A fila continua lungo il gocciolatore, poi si dirada.' : '2–3 semi per foro; quando spuntano si lascia la piantina più forte.'] };
     if (SEMINA_NEL_FORO.has(specie)) return { quando: `Si semina ${periodo(c.semina)}: in semenzaio oppure direttamente nel foro.`,
       note: ['Nel foro: 2–3 semi, poi si tiene la piantina più forte.', `Chi parte dal semenzaio trapianta ${periodo(c.trapianto)}.`] };
@@ -1142,7 +1142,7 @@ export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], 
     const rot = avvisiNuovaColtura({ specie: v.specie, data: v.data, tipoImpianto: v.tipo, filareId: f.id, colture }).filter((x) => x.startsWith('Rotazione'));
     rot.forEach((x) => note.push(`${f.nome}: ${x}`));
     righe.push({ filareId: f.id, filare: f.nome, specie: v.specie, varieta: v.varieta || null, tipo: v.tipo, data: v.data, fori, ogni, dist: v.dist, suMisura: !!v.suMisura,
-      perForo: Math.max(1, Math.round(passo / v.dist)), motivo: v.motivo, altezza: v.h }); };
+      perForo: Math.max(1, Math.round((passo / v.dist) * 2) / 2), motivo: v.motivo, altezza: v.h }); };
   if (voci.length > n) { // più ortaggi che filari: ogni filare si divide a tratti
     note.push(`Hai scelto ${voci.length} ortaggi per ${n} filari liberi: alcuni filari sono divisi a tratti.`);
     voci.filter((v) => v.file && interfila && v.file * 0.8 > interfila).forEach((v) => note.push(`${infoColtura(v.specie).nome}: vorrebbe circa ${v.file} cm tra le file, qui i filari sono a ${interfila} cm e sono tutti occupati.`));
@@ -1174,7 +1174,7 @@ export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], 
       note.push(`${infoColtura(v.specie).nome}: vorrebbe circa ${v.file} cm tra le file, ma con tutti gli ortaggi scelti resta a ${interfila * (vuoti[i] + 1)} cm. Togli un ortaggio o lascia tu un filare libero accanto.`); } });
   }
   // quante piante (o semi) stanno in un filare di quella coltura
-  const capienza = (f, v) => { const passo = f.passo_cm || 50; const ogni = Math.max(1, Math.round(v.dist / passo)); const pf = Math.max(1, Math.round(passo / v.dist)); return { ogni, pf, piante: Math.ceil(f.nFori / ogni) * pf }; };
+  const capienza = (f, v) => { const passo = f.passo_cm || 50; const ogni = Math.max(1, Math.round(v.dist / passo)); const pf = Math.max(1, Math.round((passo / v.dist) * 2) / 2); return { ogni, pf, piante: Math.round(Math.ceil(f.nFori / ogni) * pf) }; };
   // chi ha detto quanti semi o piantine ha: gli servono tanti filari quanti ne riempie, non di più
   const serve = voci.map((v) => (v.quanti ? Math.max(1, Math.ceil(v.quanti / capienza(filari[0], v).piante)) : 0));
   let fermo = 0; const conQuanti = voci.map((v, i) => i).filter((i) => serve[i] > 1);
@@ -1403,11 +1403,11 @@ export const REGOLE_PACCIAMATURA = ['Prima togli le erbacce, sgrana la superfici
 
 /** La distanza sulla fila detta in fori dell'ala gocciolante (i fori sono fissi, di solito ogni 50 cm). */
 export function inFori(specie, passo = 50, distanza = null) {
-  const dist = distanza || DISTANZE[specie] || 30; const ogni = Math.max(1, Math.round(dist / passo)); const perForo = ogni > 1 ? 1 : Math.max(1, Math.round(passo / dist));
+  const dist = distanza || DISTANZE[specie] || 30; const ogni = Math.max(1, Math.round(dist / passo)); const perForo = ogni > 1 ? 1 : Math.max(1, Math.round((passo / dist) * 2) / 2); const pfT = Number.isInteger(perForo) ? String(perForo) : `${Math.floor(perForo)}–${Math.ceil(perForo)}`;
   if (dist < 15) return { ogni: 1, perForo, testo: `fila continua lungo il tubo, un seme o una piantina ogni ${dist} cm`, breve: 'fila continua' };
   const testo = ogni > 1 ? `${ogni === 2 ? 'un foro sì e uno no' : `un foro sì e ${ogni - 1} no`} (una pianta ogni ${ogni * passo} cm)`
-    : perForo > 1 ? `tutti i fori, ${perForo} piante o semi per foro` : `una pianta per ogni foro (ogni ${passo} cm)`;
-  return { ogni, perForo, testo, breve: ogni > 1 ? (ogni === 2 ? 'foro sì, foro no' : `1 foro ogni ${ogni}`) : perForo > 1 ? `ogni foro × ${perForo}` : 'ogni foro' };
+    : perForo > 1 ? `tutti i fori, ${pfT} piante o semi per foro (una ogni ${dist} cm)` : `una pianta per ogni foro (ogni ${passo} cm)`;
+  return { ogni, perForo, testo, breve: ogni > 1 ? (ogni === 2 ? 'foro sì, foro no' : `1 foro ogni ${ogni}`) : perForo > 1 ? `ogni foro × ${pfT}` : 'ogni foro' };
 }
 
 
