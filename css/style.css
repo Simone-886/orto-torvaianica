@@ -805,3 +805,9 @@ input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
 .q-drag.mosso .q-corpo { fill: #2e7d32; fill-opacity: .28; stroke: #2e7d32; stroke-width: .4; stroke-dasharray: 1 .6; }
 .q-vivo { font-size: 1.9px; font-weight: 700; text-anchor: middle; fill: #1b5e20; paint-order: stroke; stroke: #fff; stroke-width: .6px; pointer-events: none; }
 @media print { .q-drag, .non-stampa { display: none !important; } }
+
+.sc-misure { margin-top: .6rem; }
+.sc-misure summary { font-weight: 600; cursor: pointer; }
+.sc-due { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .5rem 0; }
+.sc-due label { font-size: .85rem; }
+.sc-due input { width: 100%; margin-top: .25rem; }

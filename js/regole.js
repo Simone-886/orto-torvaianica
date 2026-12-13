@@ -1133,15 +1133,15 @@ export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], 
   if (!n || !scelte.length) return { righe, liberi, note };
   const voci = scelte.map((s, ordine) => { const z = zonaConsigliata(s.specie, meta); const t = riconosci(s.specie, s.varieta);
     const tipo = s.tipo || tipoPredefinito(s.specie);
-    return { ...s, tipo, ordine, quanti: Number(s.quanti) > 0 ? Math.floor(Number(s.quanti)) : 0, centro: (z.da + z.a) / 2, motivo: z.motivo, h: altezzaColtura(s.specie, s.varieta), dist: (t && t.dist) || DISTANZE[s.specie] || 30,
-      larga: LARGHE.has(s.specie), file: FILE_CM[s.specie] || 0, data: prossimaData(s.specie, tipo, oggi) }; })
+    return { ...s, tipo, ordine, quanti: Number(s.quanti) > 0 ? Math.floor(Number(s.quanti)) : 0, centro: (z.da + z.a) / 2, motivo: z.motivo, h: altezzaColtura(s.specie, s.varieta), suMisura: Number(s.dist) > 0, dist: (Number(s.dist) > 0 && Math.round(Number(s.dist))) || (t && t.dist) || DISTANZE[s.specie] || 30,
+      larga: LARGHE.has(s.specie), file: (Number(s.file) > 0 && Math.round(Number(s.file))) || FILE_CM[s.specie] || 0, data: prossimaData(s.specie, tipo, oggi) }; })
     .sort((a, b) => (a.centro - b.centro) || (b.h - a.h) || (a.ordine - b.ordine));
   const metti = (f, v, da, a) => { const passo = f.passo_cm || 50; const ogni = Math.max(1, Math.round(v.dist / passo)); const fori = [];
     for (let i = da; i <= a; i += ogni) fori.push(i);
     if (!fori.length) return;
     const rot = avvisiNuovaColtura({ specie: v.specie, data: v.data, tipoImpianto: v.tipo, filareId: f.id, colture }).filter((x) => x.startsWith('Rotazione'));
     rot.forEach((x) => note.push(`${f.nome}: ${x}`));
-    righe.push({ filareId: f.id, filare: f.nome, specie: v.specie, varieta: v.varieta || null, tipo: v.tipo, data: v.data, fori, ogni, dist: v.dist,
+    righe.push({ filareId: f.id, filare: f.nome, specie: v.specie, varieta: v.varieta || null, tipo: v.tipo, data: v.data, fori, ogni, dist: v.dist, suMisura: !!v.suMisura,
       perForo: Math.max(1, Math.round(passo / v.dist)), motivo: v.motivo, altezza: v.h }); };
   if (voci.length > n) { // più ortaggi che filari: ogni filare si divide a tratti
     note.push(`Hai scelto ${voci.length} ortaggi per ${n} filari liberi: alcuni filari sono divisi a tratti.`);

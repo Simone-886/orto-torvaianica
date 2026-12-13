@@ -1649,6 +1649,12 @@ function viewScegli(id, q) {
             <label class="sc-quanti">Quanti ${tipo === 'seme' ? 'semi' : 'piantine'} hai già?
               <input type="number" inputmode="numeric" min="0" step="1" data-quanti="${specie}" value="${s.quanti || ''}" placeholder="non lo so: decidi tu"></label>
             <p class="muted piccolo">${s.quanti ? `Uso solo ${tipo === 'seme' ? 'i ' + s.quanti + ' semi' : 'le ' + s.quanti + ' piantine'} che hai: riempio i filari che bastano e il resto lo lascio libero.${(s.var || []).length > 1 ? ' Li divido in parti uguali tra i tipi scelti.' : ''}` : 'Lascia vuoto se devi ancora comprarli: riempio io i filari e ti dico quanti ne servono.'}</p>
+            <details class="sc-misure" ${s.dist || s.file ? 'open' : ''}><summary>📏 Distanze: ${s.dist || s.file ? 'le hai decise tu' : 'decido io (tocca per cambiarle)'}</summary>
+              <div class="sc-due"><label>Tra una pianta e l'altra (cm)
+                <input type="number" inputmode="numeric" min="3" max="300" step="1" data-dist="${specie}" value="${s.dist || ''}" placeholder="${R.DISTANZE[specie] || 30} (la mia)"></label>
+              <label>Tra una fila e l'altra (cm)
+                <input type="number" inputmode="numeric" min="10" max="400" step="5" data-file="${specie}" value="${s.file || ''}" placeholder="${R.FILE_CM[specie] || 'come i filari'}${R.FILE_CM[specie] ? ' (la mia)' : ''}"></label></div>
+              <p class="muted piccolo">Scrivi le misure che usi tu, per esempio quelle della bustina dei semi: il piano, il numero di piante e il disegno con le quote le seguono. Lascia vuoto per usare le mie. I filari restano dove sono: se chiedi più spazio tra le file, ne lascio qualcuno libero.</p></details>
             ${V.tipiDi(specie).length ? `<div class="etichetta">Quali tipi <span class="muted piccolo">(anche più di uno; se non scegli decido dopo)</span></div>
               ${V.tipiDi(specie).map((t) => `<div class="sc-gruppo"><span class="muted piccolo">${esc(t.nome)}</span><div class="sc-chips">${t.esempi.map((e) => `<button type="button" class="sc-chip ${(s.var || []).includes(e) ? 'on' : ''}" data-var="${esc(e)}" data-di="${specie}">${(s.var || []).includes(e) ? '✓ ' : ''}${esc(e)}</button>`).join('')}</div></div>`).join('')}` : ''}
           </div>` : ''}</div>`; }).join('')}</div>
@@ -1657,6 +1663,8 @@ function viewScegli(id, q) {
     const tieni = (fn) => { const y = scrollY; fn(); ricorda(); elenco(); scrollTo(0, y); };
     $app.querySelectorAll('[data-sp]').forEach((x) => (x.onchange = () => tieni(() => { scelte[x.dataset.sp] = { ...(scelte[x.dataset.sp] || {}), on: x.checked }; })));
     $app.querySelectorAll('[data-tipo]').forEach((x) => (x.onclick = () => tieni(() => { scelte[x.dataset.di].tipo = x.dataset.tipo; })));
+    $app.querySelectorAll('[data-dist]').forEach((x) => (x.onchange = () => tieni(() => { const v = Math.round(Number(x.value)); scelte[x.dataset.dist].dist = v >= 3 && v <= 300 ? v : 0; })));
+    $app.querySelectorAll('[data-file]').forEach((x) => (x.onchange = () => tieni(() => { const v = Math.round(Number(x.value)); scelte[x.dataset.file].file = v >= 10 && v <= 400 ? v : 0; })));
     $app.querySelectorAll('[data-quanti]').forEach((x) => (x.onchange = () => tieni(() => { const v = Math.floor(Number(x.value)); scelte[x.dataset.quanti].quanti = v > 0 ? v : 0; })));
     $app.querySelectorAll('[data-var]').forEach((x) => (x.onclick = () => tieni(() => { const s = scelte[x.dataset.di]; const v = new Set(s.var || []); if (v.has(x.dataset.var)) v.delete(x.dataset.var); else v.add(x.dataset.var); s.var = [...v]; })));
     $app.querySelectorAll('[data-dove]').forEach((x) => (x.onclick = () => { const y = scrollY; dove = x.dataset.dove; try { sessionStorage.setItem(chiaveD, dove); } catch { /* pazienza */ }
@@ -1675,7 +1683,7 @@ function viewScegli(id, q) {
     const lista = [];
     catalogo.forEach(({ specie }) => { const s = scelte[specie]; if (!s || !s.on) return; const tipo = R.tipiPer(specie).includes(s.tipo) ? s.tipo : R.tipoPredefinito(specie);
       const q = Number(s.quanti) > 0 ? Number(s.quanti) : 0;
-      if (s.var && s.var.length) s.var.forEach((v) => lista.push({ specie, varieta: v, tipo, quanti: q ? Math.max(1, Math.floor(q / s.var.length)) : 0 })); else lista.push({ specie, varieta: null, tipo, quanti: q }); });
+      if (s.var && s.var.length) s.var.forEach((v) => lista.push({ specie, varieta: v, tipo, dist: s.dist || 0, file: s.file || 0, quanti: q ? Math.max(1, Math.floor(q / s.var.length)) : 0 })); else lista.push({ specie, varieta: null, tipo, dist: s.dist || 0, file: s.file || 0, quanti: q }); });
     const piano = R.pianoAutomatico({ filari: vuoti.map((f) => ({ id: f.id, nome: f.nome, nFori: foriDi(f), passo_cm: f.passo_cm || CONFIG.passoCm || 50 })), meta, scelte: lista, colture: S.dati.colture, oggi: oggi(), riempi,
       interfila: tutti.length ? Math.round(((dove === 'tutto' ? 20 : 10) * 100) / tutti.length) : 0 });
     // coltura di passaggio: nei filari lasciati liberi accanto a chi si allarga ci sta una lattuga, che si raccoglie prima che serva lo spazio
@@ -1746,7 +1754,8 @@ function viewScegli(id, q) {
         ${gruppi.map((g) => { const i = R.infoColtura(g.specie); const entro = R.entroQuando(g.specie, g.tipo, g.data);
           return `<div class="sc-voce" style="border-left:6px solid hsl(${tinta(g.specie)} 55% 45%)"><strong>${i.icona} ${esc(i.nome)}${g.varieta ? ' ' + esc(g.varieta) : ''}</strong> · ${g.da === g.a ? `filare ${g.da + 1}` : `filari ${g.da + 1}–${g.a + 1}`}${g.intero ? '' : ' (un tratto)'}
             <div class="piccolo">${R.TIPI_IMPIANTO[g.tipo].icona} ${esc(R.etichettaTipo(g.specie, g.tipo))} · ${g.data <= oggi() ? 'da mettere adesso' : 'dal ' + corta(g.data)}${entro ? ', ' + entro : ''}</div>
-            <div class="piccolo">🕳️ <strong>${esc((() => { const x = R.inFori(g.specie, (tutti.find((f) => f.id === g.filareId) || {}).passo_cm || CONFIG.passoCm || 50, g.dist).testo; return x[0].toUpperCase() + x.slice(1); })())}</strong> · circa ${g.piante} in tutto</div>
+            <div class="piccolo">${(() => { const x = R.inFori(g.specie, (tutti.find((f) => f.id === g.filareId) || {}).passo_cm || CONFIG.passoCm || 50, g.dist).testo;
+              return g.suMisura ? `📏 <strong>Uno ogni ${g.dist} cm, come hai deciso tu</strong> <span class="muted">(se usi il tubo forato: ${esc(x)})</span>` : `🕳️ <strong>${esc(x[0].toUpperCase() + x.slice(1))}</strong>`; })()} · circa ${g.piante} in tutto</div>
             <div class="muted piccolo">📍 ${esc(g.motivo)}</div></div>`; }).join('')}
         ${piano.liberi.map((x) => `<div class="sc-voce"><strong>Filare ${tutti.findIndex((f) => f.id === x.filareId) + 1}</strong><div class="muted piccolo">${esc(x.perche)}</div></div>`).join('')}
         ${piano.note.length ? `<div class="consiglio">${piano.note.map((x) => `<div>⚠️ ${esc(x)}</div>`).join('')}</div>` : ''}
@@ -3258,6 +3267,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [82, '📏', 'Le distanze le decidi tu', 'In "Cosa pianti", sotto ogni ortaggio scelto, puoi scrivere la distanza tra le piante e tra le file che usi tu (per esempio quelle della bustina): piano, numero di piante e disegno le seguono.', '#/lotto'],
   [81, '🗺️', 'Pozzo e cancello con le misure vere', 'Sulla piantina il cancello è lungo 10 metri e parte a 2,4 metri dal confine; il pozzo è attaccato alla casetta, lato muro, con il cemento che arriva a 3,8 metri.', '#/'],
   [80, '✋', 'Lotti da trascinare', 'Nella pagina Quote l\'amministratore può allungare, accorciare o spostare un lotto trascinandolo col dito o col mouse: area e misure dei paletti si ricalcolano da sole.', '#/admin?vista=quote'],
   [78, '🌰', 'Il piano parte da quello che hai', 'Quando scegli gli ortaggi puoi scrivere quanti semi o piantine hai già: il piano riempie solo i filari che bastano e ti dice se ne avanzano. Se lasci vuoto, decide il sito come prima.', '#/lotto'],
