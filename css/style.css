@@ -815,3 +815,11 @@ input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
 .sett-det { margin-top: 4px; }
 .sett-det summary { cursor: pointer; font-size: .85rem; color: var(--verde-scuro); font-weight: 600; }
 .sett-det ul { margin: .4rem 0; }
+
+.filari-gruppo > summary { cursor: pointer; list-style: none; position: relative; padding-right: 1.6rem; }
+.filari-gruppo > summary::-webkit-details-marker { display: none; }
+.filari-gruppo > summary::after { content: '▾'; position: absolute; right: 0; top: 0; font-size: 1.1rem; color: var(--verde-scuro); }
+.filari-gruppo[open] > summary::after { content: '▴'; }
+.filari-gruppo[open] > summary { margin-bottom: .6rem; }
+.filari-gruppo .fg-cosa { margin-top: .2rem; }
+.filari-gruppo .card.filare { box-shadow: none; border: 1px solid rgba(128,128,128,.25); }

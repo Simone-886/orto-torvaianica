@@ -1817,7 +1817,7 @@ function viewLotto(id, q = new URLSearchParams()) {
   const blocco = (meta, titolo) => {
     const fs = filari.filter((f) => (f.meta || '') === meta);
     if (!fs.length && meta === '') return '';
-    return `<h2 class="sez">${titolo}</h2>${fs.length ? fs.map((f) => {
+    const scheda = (f) => {
       const cs = colture.filter((c) => c.filare_id === f.id && c.stato !== 'finita');
       const nf = foriDi(f);
       return `<div class="card filare">
@@ -1831,7 +1831,22 @@ function viewLotto(id, q = new URLSearchParams()) {
           : `<div class="riga-btn">${nf ? `<button class="btn secondario piccolo-btn" data-go="#/filare/${f.id}/disegno">✏️ Cosa metto?</button>` : ''}
           <button class="btn secondario piccolo-btn" data-go="#/coltura/nuova?filare=${f.id}">＋ Coltura</button></div>`}
       </div>`;
-    }).join('') : '<p class="muted piccolo">Nessun filare.</p>'}`;
+    };
+    if (!fs.length) return `<h2 class="sez">${titolo}</h2><p class="muted piccolo">Nessun filare.</p>`;
+    // quando nella metà c'è già qualcosa, i filari uguali e vicini si chiudono in una tendina sola
+    const csDi = (f) => colture.filter((c) => c.filare_id === f.id && c.stato !== 'finita');
+    if (!fs.some((f) => csDi(f).length)) return `<h2 class="sez">${titolo}</h2>${fs.map(scheda).join('')}`;
+    const firma = (f) => { const cs = csDi(f); return cs.length ? cs.map((c) => `${c.specie}|${c.varieta || ''}|${inProgramma(c) ? 'p' : 'c'}`).sort().join('+') : /^Lasciato libero/.test(f.note || '') ? 'spazio' : 'libero'; };
+    const gruppi = []; fs.forEach((f) => { const k = firma(f); const u = gruppi[gruppi.length - 1]; if (u && u.k === k) u.f.push(f); else gruppi.push({ k, f: [f] }); });
+    const numero = (f) => (/(\d+)\s*$/.exec(f.nome) || [])[1] || f.nome;
+    return `<h2 class="sez">${titolo}</h2><p class="muted piccolo">Tocca un gruppo per aprire i suoi filari.</p>${gruppi.map((g) => { const cs = csDi(g.f[0]); const n = g.f.length;
+      const quali = n > 1 ? `Filari ${esc(numero(g.f[0]))}–${esc(numero(g.f[n - 1]))}` : `Filare ${esc(numero(g.f[0]))}`;
+      const cosa = cs.length ? cs.map((c) => etichetta(c)).join(' + ') : g.k === 'spazio' ? (n > 1 ? '↔️ lasciati liberi per dare spazio' : '↔️ lasciato libero per dare spazio') : (n > 1 ? '▫️ liberi' : '▫️ libero');
+      const piante = cs.length ? g.f.reduce((t, f) => t + csDi(f).reduce((a, c) => a + (Number(c.quantita) || 0), 0), 0) : 0;
+      const stato = cs.length ? (cs.every((c) => inProgramma(c)) ? '📅 in programma' : `🌱 in campo${cs[0].data_impianto ? ' dal ' + fData(cs[0].data_impianto) : ''}`) : '';
+      return `<details class="card filari-gruppo"><summary><strong>${quali}</strong> <span class="muted piccolo">${n > 1 ? n + ' filari' : ''}</span>
+        <div class="fg-cosa">${cosa}</div><div class="muted piccolo">${[stato, piante ? `circa ${piante} ${cs.some((c) => c.tipo_impianto === 'seme') ? 'semi' : 'piante'} in tutto` : ''].filter(Boolean).join(' · ')}</div></summary>
+        ${g.f.map(scheda).join('')}</details>`; }).join('')}`;
   };
   const finite = colture.filter((c) => c.stato === 'finita');
   let parte = q.get('meta') || localStorage.getItem('orto-meta') || metaCorrente();
@@ -3274,6 +3289,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [85, '🗂️', 'Lotto più corto: filari a tendina', 'Nella pagina del lotto i filari vicini con la stessa coltura sono raccolti in una riga sola (per esempio "Filari 1–5 · Fava"): la tocchi per aprirli. I filari liberi stanno in un gruppo a parte.', '#/lotto'],
   [84, '📅', 'Calendario: date precise a tendina', 'Nel calendario ogni lavoro ha una tendina: toccandola vedi i giorni esatti, su quanti filari e cosa fare. Il file per il calendario del telefono crea un promemoria per ciascun giorno.', '#/calendario'],
   [83, '🫛', 'Fave: le misure della semina vera', 'Per le fave da seme il sito usa ora un seme ogni 20 cm a 4–5 cm di profondità, come fatto in campo, e il primo raccolto dopo circa 125 giorni come indica la scatola.', '#/adesso/fava'],
   [82, '📏', 'Le distanze le decidi tu', 'In "Cosa pianti", sotto ogni ortaggio scelto, puoi scrivere la distanza tra le piante e tra le file che usi tu (per esempio quelle della bustina): piano, numero di piante e disegno le seguono.', '#/lotto'],
