@@ -811,3 +811,7 @@ input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
 .sc-due { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .5rem 0; }
 .sc-due label { font-size: .85rem; }
 .sc-due input { width: 100%; margin-top: .25rem; }
+
+.sett-det { margin-top: 4px; }
+.sett-det summary { cursor: pointer; font-size: .85rem; color: var(--verde-scuro); font-weight: 600; }
+.sett-det ul { margin: .4rem 0; }

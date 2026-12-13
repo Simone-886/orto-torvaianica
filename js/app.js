@@ -2811,10 +2811,12 @@ function scaricaIcs(settimane, titolo) {
   const righe = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orto Torvaianica//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${pulisci(titolo)}`];
   for (const s of settimane) for (const v of s.voci) {
     const [ic, nome] = nomeLavoro(v.tipo);
-    righe.push('BEGIN:VEVENT', `UID:orto-${s.settimana}-${v.tipo}-${titolo.replace(/[^a-z0-9]/gi, '')}@ortotorvaianica.it`, `DTSTAMP:${adesso}`,
-      `DTSTART;VALUE=DATE:${giorno(v.prima)}`, `DTEND;VALUE=DATE:${giorno(R.aggiungiGiorni(v.prima, 1))}`,
+    // impianto e raccolta: un promemoria solo (il primo giorno); gli altri lavori: uno per ogni giorno in cui cadono
+    const giorni = v.tipo === 'impianto' || v.tipo === 'raccolta' ? [[v.prima, v.volte]] : v.giorni;
+    for (const [d, n] of giorni) righe.push('BEGIN:VEVENT', `UID:orto-${d}-${v.tipo}-${titolo.replace(/[^a-z0-9]/gi, '')}@ortotorvaianica.it`, `DTSTAMP:${adesso}`,
+      `DTSTART;VALUE=DATE:${giorno(d)}`, `DTEND;VALUE=DATE:${giorno(R.aggiungiGiorni(d, 1))}`,
       piega(`SUMMARY:${pulisci(`${ic} ${nome}: ${v.colture.map(senzaIcona).join(', ')}`)}`),
-      piega(`DESCRIPTION:${pulisci(v.testi.join('\n') + (v.tipo !== 'impianto' && v.tipo !== 'raccolta' && v.volte > v.colture.length ? `\nIn questa settimana: ${v.volte} volte.` : '') + `\n${titolo}`)}`),
+      piega(`DESCRIPTION:${pulisci(v.testi.join('\n') + (v.tipo !== 'impianto' && v.tipo !== 'raccolta' && n > 1 ? `\nSu ${n} filari.` : '') + `\n${titolo}`)}`),
       'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${pulisci(nome)}`, 'TRIGGER:PT7H', 'END:VALARM', 'END:VEVENT');
   }
   righe.push('END:VCALENDAR');
@@ -2846,13 +2848,18 @@ function viewCalendario(q) {
         <button class="parte est ${parte === 'estiva' ? 'on' : ''}" data-go="#/calendario?vista=stagione&parte=estiva">☀️ Estiva</button>
       </div>
       ${sett.length ? `<button class="btn grande" id="btnIcs">📲 Aggiungi al calendario del telefono</button>
-        <p class="muted piccolo centro-testo">Un promemoria per settimana e per tipo di lavoro, alle 7 del mattino. Se cambi il piano, riscaricalo.</p>` : ''}
+        <p class="muted piccolo centro-testo">Un promemoria per ogni giorno di lavoro, alle 7 del mattino. Se cambi il piano, riscaricalo.</p>` : ''}
       <a class="card voce-link" href="#/ricorrenze">⚙️ <strong>Personalizza il calendario</strong><small>Aggiungi attività tue con la cadenza che vuoi: ogni settimana, ogni 15 giorni, ogni mese…</small></a>
       ${sett.length ? [...perMese.entries()].map(([k, lista]) => `<div class="card mese-card"><h2>${R.MESI[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}</h2>
         ${lista.map((s) => `<div class="sett"><div class="sett-data">${s.settimana <= oggi() ? 'Questa settimana' : `Settimana del ${giornoMese(s.settimana)}`}</div>
           ${s.voci.map((v) => { const [ic, nome] = nomeLavoro(v.tipo);
-            return `<div class="sett-voce ${v.tipo}"><span class="att-ic">${ic}</span><div><strong>${nome}</strong>${v.tipo !== 'impianto' && v.tipo !== 'raccolta' && v.volte > v.colture.length ? ` <span class="muted piccolo">${v.volte} volte</span>` : ''}
-              <div class="piccolo">${v.colture.map(esc).join(' · ')}</div>${v.tipo === 'impianto' || v.tipo === 'raccolta' ? `<div class="muted piccolo">dal ${giornoMese(v.prima)}</div>` : ''}</div></div>`; }).join('')}</div>`).join('')}</div>`).join('')
+            const speciale = v.tipo === 'impianto' || v.tipo === 'raccolta';
+            const quando = v.giorni.length > 1 ? `${v.giorni.length} giorni` : giornoLungo(v.prima);
+            return `<div class="sett-voce ${v.tipo}"><span class="att-ic">${ic}</span><div><strong>${nome}</strong>
+              <div class="piccolo">${v.colture.map(esc).join(' · ')}</div>${speciale ? `<div class="muted piccolo">dal ${giornoMese(v.prima)}</div>` : `
+              <details class="sett-det"><summary>📅 ${esc(quando)}${v.volte > v.giorni.length ? ` · ${v.volte} filari` : ''} · cosa fare</summary>
+                <ul class="elenco">${v.giorni.map(([d, n]) => `<li><strong>${esc(giornoLungo(d))}</strong>${n > 1 ? `: su ${n} filari, lo stesso giorno` : ''}</li>`).join('')}</ul>
+                ${v.testi.map((t) => `<p class="piccolo">${esc(t)}</p>`).join('')}</details>`}</div></div>`; }).join('')}</div>`).join('')}</div>`).join('')
         : `<div class="card vuoto">Il calendario si riempie da solo quando metti le colture nel piano.<br><br><button class="btn" data-go="#/lotto">Vai al lotto</button></div>`}
       <p class="muted piccolo">I lavori delle colture in programma sono calcolati dalla data prevista: se pianti in un altro giorno si spostano. Gli avvisi che dipendono dal meteo (acqua ramata, gelo, vento) non sono qui: compaiono in "Oggi".</p>`;
   } else if (vista === 'prossimi') {
@@ -3267,6 +3274,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [84, '📅', 'Calendario: date precise a tendina', 'Nel calendario ogni lavoro ha una tendina: toccandola vedi i giorni esatti, su quanti filari e cosa fare. Il file per il calendario del telefono crea un promemoria per ciascun giorno.', '#/calendario'],
   [83, '🫛', 'Fave: le misure della semina vera', 'Per le fave da seme il sito usa ora un seme ogni 20 cm a 4–5 cm di profondità, come fatto in campo, e il primo raccolto dopo circa 125 giorni come indica la scatola.', '#/adesso/fava'],
   [82, '📏', 'Le distanze le decidi tu', 'In "Cosa pianti", sotto ogni ortaggio scelto, puoi scrivere la distanza tra le piante e tra le file che usi tu (per esempio quelle della bustina): piano, numero di piante e disegno le seguono.', '#/lotto'],
   [81, '🗺️', 'Pozzo e cancello con le misure vere', 'Sulla piantina il cancello è lungo 10 metri e parte a 2,4 metri dal confine; il pozzo è attaccato alla casetta, lato muro, con il cemento che arriva a 3,8 metri.', '#/'],
