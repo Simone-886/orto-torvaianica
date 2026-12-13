@@ -823,3 +823,12 @@ input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
 .filari-gruppo[open] > summary { margin-bottom: .6rem; }
 .filari-gruppo .fg-cosa { margin-top: .2rem; }
 .filari-gruppo .card.filare { box-shadow: none; border: 1px solid rgba(128,128,128,.25); }
+
+.tendina > summary { cursor: pointer; list-style: none; position: relative; padding-right: 1.6rem; font-weight: 700; }
+.tendina > summary::-webkit-details-marker { display: none; }
+.tendina > summary::after { content: '▾'; position: absolute; right: 0; top: 0; font-size: 1.1rem; color: var(--verde-scuro); }
+.tendina[open] > summary::after { content: '▴'; }
+.tendina[open] > summary { margin-bottom: .6rem; }
+.tendina > summary .muted { font-weight: 400; display: block; }
+.tendina > summary .riga-tit { display: flex; }
+@media print { details.dq-card > *:not(summary) { display: block !important; } }

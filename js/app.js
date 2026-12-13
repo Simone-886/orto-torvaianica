@@ -1730,14 +1730,14 @@ function viewScegli(id, q) {
         ${!riempi && (adatti.length || passaggio) ? `<label class="check-riga"><input type="checkbox" id="scPassaggio" ${passaggio ? 'checked' : ''}> <span>🥬 <strong>Nel frattempo metti una lattuga nei filari liberi</strong><br><span class="muted piccolo">Quei filari servono solo quando le piante vicine si allargano, circa un mese e mezzo dopo il trapianto. La lattuga si mette ${dataLattuga <= oggi() ? 'adesso' : 'dal ' + corta(dataLattuga)} e si raccoglie prima. È una coltura di passaggio: poi il filare torna libero.</span></span></label>` : ''}</div>` : ''}
       ${(() => { const dq = disegnoQuoteFile({ filari: tutti.map((f) => ({ id: f.id, lunghezza_m: f.lunghezza_m, passo: f.passo_cm || CONFIG.passoCm || 50 })), righe: piano.righe,
           liberi: piano.liberi.map((x) => x.filareId), larghezzaCm: (dove === 'tutto' ? 20 : 10) * 100, offsetCm: dove !== 'tutto' && meta === 'estiva' && interi.some((f) => f.meta === 'invernale') ? 1000 : 0 });
-        return dq.svg ? `<div class="card dq-card"><h2>📐 Disegno con le quote</h2>
+        return dq.svg ? `<details class="card dq-card tendina"><summary>📐 Disegno con le quote <span class="muted piccolo">filari a ${dq.inter} cm · tocca per aprire</span></summary>
           <p class="piccolo">Visto dal parcheggio: muro a sinistra, rete a destra, fondo in alto. Ogni pallino è una pianta, le righe tratteggiate sono i filari lasciati liberi. I filari sono a <strong>${dq.inter} cm</strong> uno dall'altro.</p>
           <div class="p-lati"><span>🧱 muro</span><span>↑ fondo</span><span>rete 🕸️</span></div>${dq.svg}
           <div class="scorri">${dq.tabella}</div>
           <p class="muted piccolo">"Dal bordo lato muro" è misurato dal bordo del tuo lotto dalla parte del muro. Le misure partono dal centro del filare.</p>
-          <button type="button" class="btn secondario" id="dqStampa">🖨️ Stampa il piano</button></div>` : ''; })()}
+          <button type="button" class="btn secondario" id="dqStampa">🖨️ Stampa il piano</button></details>` : ''; })()}
       ${(() => { const sv = R.suggerimentiVicinato([...new Set(piano.righe.map((r) => r.specie))], tutti.map((f) => [...new Set(perFilare(f.id).map((r) => r.specie))]));
-        return sv.length ? `<div class="card"><h2>🤝 Buoni e cattivi vicini</h2>
+        return sv.length ? `<details class="card tendina" ${sv.some((x) => x.tipo === 'attento') ? 'open' : ''}><summary>🤝 Buoni e cattivi vicini <span class="muted piccolo">${sv.length} ${sv.length === 1 ? 'suggerimento' : 'suggerimenti'}${sv.some((x) => x.tipo === 'attento') ? ' · ⚠️ c\'è un avviso' : ''}</span></summary>
           <p class="muted piccolo">Sono suggerimenti: il piano non cambia da solo. Se vuoi seguirli, torna a scegliere gli ortaggi o usa "modifica a mano".</p>
           ${(() => { const pom = piano.righe.filter((r) => r.specie === 'pomodoro'); if (!pom.length || piano.righe.some((r) => r.specie === 'basilico')) return '';
             const perFila = pom.map((r) => r.fori.filter((_, i) => i % 3 === 1)); const tot = perFila.reduce((t, x) => t + x.length, 0); const nF = [...new Set(pom.map((r) => tutti.findIndex((f) => f.id === r.filareId) + 1))];
@@ -1749,7 +1749,7 @@ function viewScegli(id, q) {
               <li>Mettile ${quando <= oggi() ? 'adesso' : 'dal ' + corta(quando)}, quando i pomodori hanno attecchito e le notti non sono più fresche.</li>
               <li>Cimalo spesso (togli le punte prima che fiorisca): resta basso e folto e non fa ombra al pomodoro.</li></ul>
               <p class="muted piccolo">Che il basilico aiuti il pomodoro è sostenuto da studi. Il modo di disporlo con i tubi a fori fissi è una mia proposta pratica: nel piano non occupa fori e non compare nello schema.</p></div>`; })()}
-          ${sv.map((x) => `<div class="vic ${x.tipo}">${x.tipo === 'attento' ? '⚠️' : x.tipo === 'bene' ? '✅' : '💡'} ${esc(x.testo)} <span class="pill">${R.ETICHETTA_VICINATO[x.livello]}</span></div>`).join('')}</div>` : ''; })()}
+          ${sv.map((x) => `<div class="vic ${x.tipo}">${x.tipo === 'attento' ? '⚠️' : x.tipo === 'bene' ? '✅' : '💡'} ${esc(x.testo)} <span class="pill">${R.ETICHETTA_VICINATO[x.livello]}</span></div>`).join('')}</details>` : ''; })()}
       <div class="card"><h2>Dove va ogni ortaggio</h2>
         ${gruppi.map((g) => { const i = R.infoColtura(g.specie); const entro = R.entroQuando(g.specie, g.tipo, g.data);
           return `<div class="sc-voce" style="border-left:6px solid hsl(${tinta(g.specie)} 55% 45%)"><strong>${i.icona} ${esc(i.nome)}${g.varieta ? ' ' + esc(g.varieta) : ''}</strong> · ${g.da === g.a ? `filare ${g.da + 1}` : `filari ${g.da + 1}–${g.a + 1}`}${g.intero ? '' : ' (un tratto)'}
@@ -1766,7 +1766,7 @@ function viewScegli(id, q) {
         <button class="btn secondario grande" id="scIndietro">← Torna a scegliere gli ortaggi</button>
         <p class="muted piccolo">Con "modifica a mano" apri lo schema e sposti, togli o aggiungi quello che vuoi, foro per foro.</p></div>`, { indietro, attivo: 'lotto' });
     document.getElementById('scIndietro').onclick = () => { scrollTo(0, 0); elenco(); };
-    const dqS = document.getElementById('dqStampa'); if (dqS) dqS.onclick = () => window.print();
+    const dqS = document.getElementById('dqStampa'); if (dqS) dqS.onclick = () => { dqS.closest('details').open = true; window.print(); };
     $app.querySelectorAll('[data-riempi]').forEach((x) => (x.onclick = () => { const y = scrollY; riempi = x.dataset.riempi === '1'; proposta(); scrollTo(0, y); }));
     const scP = document.getElementById('scPassaggio'); if (scP) scP.onchange = () => { const y = scrollY; passaggio = scP.checked; proposta(); scrollTo(0, y); };
     const sm = document.getElementById('scSoloMeta'); if (sm) sm.onclick = () => { dove = 'meta'; try { sessionStorage.setItem(chiaveD, dove); } catch { /* pazienza */ } tutti = filariDi(dove); vuoti = tutti.filter(libero); scrollTo(0, 0); proposta(); };
@@ -3289,6 +3289,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [86, '🗂️', 'Altre tendine', 'Nel piano proposto il disegno con le quote e i buoni vicini si aprono con un tocco. In Amministrazione ogni persona è una riga: la tocchi per vedere email, lotto e pulsanti.', '#/lotto'],
   [85, '🗂️', 'Lotto più corto: filari a tendina', 'Nella pagina del lotto i filari vicini con la stessa coltura sono raccolti in una riga sola (per esempio "Filari 1–5 · Fava"): la tocchi per aprirli. I filari liberi stanno in un gruppo a parte.', '#/lotto'],
   [84, '📅', 'Calendario: date precise a tendina', 'Nel calendario ogni lavoro ha una tendina: toccandola vedi i giorni esatti, su quanti filari e cosa fare. Il file per il calendario del telefono crea un promemoria per ciascun giorno.', '#/calendario'],
   [83, '🫛', 'Fave: le misure della semina vera', 'Per le fave da seme il sito usa ora un seme ogni 20 cm a 4–5 cm di profondità, come fatto in campo, e il primo raccolto dopo circa 125 giorni come indica la scatola.', '#/adesso/fava'],
@@ -3940,8 +3941,9 @@ async function viewAdmin(q) {
       const suoi = S.lotti.filter((l) => l.assegnato_a === p.id); const s2 = st(p);
       const pill = { admin: '<span class="pill">🛠️ amministratore</span>', attivo: '<span class="pill">✓ autorizzato</span>',
         in_attesa: '<span class="pill gialla">⏳ in attesa</span>', bloccato: '<span class="pill rossa">🔒 bloccato</span>' }[s2];
-      return `<div class="card utente">
-        <div class="riga-tit"><strong>${esc(p.nome || '(senza nome)')}</strong>${pill}</div>
+      return `<details class="card utente tendina" ${s2 === 'in_attesa' ? 'open' : ''}>
+        <summary><span class="riga-tit"><strong>${esc(p.nome || '(senza nome)')}</strong>${pill}</span>
+          <span class="muted piccolo">${suoi.length ? '🌿 ' + suoi.map((l) => esc(l.nome)).join(', ') : 'nessun lotto'}</span></summary>
         <div class="muted piccolo">${esc(p.email)} · registrato il ${fData(p.creato_il)}</div>
         ${suoi.length ? suoi.map((l) => `<div class="riga-tit lotto-utente"><span>🌿 ${esc(l.nome)} <span class="muted piccolo">${l.superficie_m2 || '–'} m²</span></span>
             <button class="btn pericolo piccolo-btn" data-libera="${l.id}">Togli il lotto</button></div>`).join('')
@@ -3950,7 +3952,7 @@ async function viewAdmin(q) {
           ${s2 !== 'attivo' ? `<button class="btn piccolo-btn" data-stato="attivo" data-utente="${p.id}">✓ ${s2 === 'bloccato' ? 'Riattiva' : 'Autorizza'}</button>` : ''}
           ${s2 !== 'bloccato' ? `<button class="btn pericolo piccolo-btn" data-stato="bloccato" data-utente="${p.id}">🔒 ${s2 === 'in_attesa' ? 'Rifiuta' : 'Blocca'}</button>` : ''}
           <button class="btn pericolo piccolo-btn" data-elimina="${p.id}">🗑️ Cancella utente</button>
-        </div>` : ''}</div>`;
+        </div>` : ''}</details>`;
     };
     const gruppo = (tit, lista) => (lista.length ? `<div class="etichetta">${tit} (${lista.length})</div>${lista.map(scheda).join('')}` : '');
     S.personeAdmin = persone;
