@@ -161,6 +161,13 @@ document.addEventListener('click', (e) => {
 // ---------------------------------------------------------------------
 // Router
 // ---------------------------------------------------------------------
+// Tendine: aprendone una si chiudono le altre dello stesso gruppo, così la pagina non si allunga
+document.addEventListener('toggle', (ev) => {
+  const d = ev.target; if (!(d instanceof HTMLDetailsElement) || !d.open || !d.parentElement) return;
+  for (const altro of d.parentElement.querySelectorAll(':scope > details[open]')) if (altro !== d) altro.open = false;
+  const r = d.getBoundingClientRect(); if (r.top < 60) d.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}, true);
+
 async function render() {
   if (!db.configurato) return viewNonConfigurato();
   if (S.recupero) return viewAccesso('nuova');
@@ -3289,6 +3296,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [88, '🗂️', 'Una tendina alla volta', 'Quando apri una tendina, quella che era aperta nello stesso gruppo si chiude da sola: sul telefono la pagina resta corta.', '#/adesso?vista=aromi'],
   [87, '🌶️', 'Il peperoncino è un ortaggio a sé', 'Prima i peperoncini stavano sotto "Peperone". Ora "Peperoncino piccante" ha la sua scheda, le sue 39 varietà, la sua acqua (poca) e si sceglie da solo quando aggiungi una coltura.', '#/adesso/peperoncino'],
   [86, '🗂️', 'Altre tendine', 'Nel piano proposto il disegno con le quote e i buoni vicini si aprono con un tocco. In Amministrazione ogni persona è una riga: la tocchi per vedere email, lotto e pulsanti.', '#/lotto'],
   [85, '🗂️', 'Lotto più corto: filari a tendina', 'Nella pagina del lotto i filari vicini con la stessa coltura sono raccolti in una riga sola (per esempio "Filari 1–5 · Fava"): la tocchi per aprirli. I filari liberi stanno in un gruppo a parte.', '#/lotto'],

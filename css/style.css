@@ -832,3 +832,5 @@ input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
 .tendina > summary .muted { font-weight: 400; display: block; }
 .tendina > summary .riga-tit { display: flex; }
 @media print { details.dq-card > *:not(summary) { display: block !important; } }
+
+details { scroll-margin-top: 70px; }
