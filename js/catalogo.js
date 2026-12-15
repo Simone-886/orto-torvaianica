@@ -264,8 +264,8 @@ agg('zucchina', [
 ]);
 
 // ---- Peperoncini piccanti (12 dicembre 2026). g = piccantezza da 1 a 9 secondo il catalogo, shu = gradi Scoville indicati ----
-const pic = (n, g, shu, disp, extra = '') => ({ n, t: 'piccante', come: [P], disp, nota: `Piccantezza ${g} su 9 (circa ${shu} gradi Scoville).${extra ? ' ' + extra : ''}` });
-agg('peperone', [
+const pic = (n, g, shu, disp, extra = '') => ({ n, t: g <= 3 ? 'dolce' : g <= 5 ? 'medio' : 'forte', come: [P], disp, nota: `Piccantezza ${g} su 9 (circa ${shu} gradi Scoville).${extra ? ' ' + extra : ''}` });
+agg('peperoncino', [
   pic('Bishop Crown', 1, '10.000', 'marzo–giugno', 'Poco piccante, a forma di cappello: da ripieno.'),
   pic('Aji Amarillo', 2, '15.000', 'marzo–giugno', 'Peruviano, fruttato, buono anche crudo e sul pesce.'),
   pic('Cayenna lungo', 2, '15.000', 'marzo–giugno', 'Cornetti lunghi, produce a lungo; buono anche essiccato.'),

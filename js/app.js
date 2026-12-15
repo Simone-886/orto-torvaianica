@@ -2345,20 +2345,20 @@ const schedeAdesso = (on) => `<div class="sezioni">
 
 // Sezione a parte: erbe aromatiche e peperoncini piccanti (dal catalogo Orto Mio)
 function viewAromi() {
-  const erbe = catalogoDi('aromatiche'); const tipi = V.tipiDi('aromatiche'); const pic = catalogoDi('peperone').filter((x) => x.t === 'piccante');
+  const erbe = catalogoDi('aromatiche'); const tipi = V.tipiDi('aromatiche'); const pic = catalogoDi('peperoncino');
   const grado = (x) => Number((/Piccantezza (\d)/.exec(x.nota) || [])[1]) || 0;
   const fasce = [['Poco piccanti (1–3)', 1, 3], ['Medi (4–5)', 4, 5], ['Molto piccanti (6–7)', 6, 7], ['Estremi (8–9): solo con i guanti', 8, 9]];
   const riga = (x, extra = '') => `<div class="cat-v"><strong>${esc(x.n)}</strong> ${extra}<div class="piccolo">${esc(x.nota)} <span class="muted">In vendita ${esc(x.disp)}.</span></div></div>`;
   layout('Aromatiche e peperoncini', `${schedeAdesso('aromi')}
     <div class="card evidenza"><strong>🌿 Un angolo a parte</strong>
       <p class="piccolo">Erbe aromatiche e peperoncini non seguono il piano dell'orto: le aromatiche stanno anni nello stesso punto e vogliono poca acqua, i peperoncini stanno bene anche in vaso. Qui trovi quelle del catalogo Orto Mio.</p>
-      <div class="riga-btn"><button type="button" class="btn secondario" data-go="#/adesso/aromatiche">Scheda aromatiche</button><button type="button" class="btn secondario" data-go="#/adesso/peperone">Scheda peperoni</button></div></div>
+      <div class="riga-btn"><button type="button" class="btn secondario" data-go="#/adesso/aromatiche">Scheda aromatiche</button><button type="button" class="btn secondario" data-go="#/adesso/peperoncino">Scheda peperoncini</button></div></div>
     <h2>🌿 Erbe aromatiche (${erbe.length})</h2>
     ${tipi.map((t) => { const l = erbe.filter((x) => x.t === t.id); return l.length ? `<details class="card"><summary>${esc(t.nome)} (${l.length})</summary>
       <p class="piccolo"><strong>Acqua: ${V.ETICHETTA_ACQUA[t.acqua]}.</strong> ${esc(t.acquaNota)}</p><ul class="elenco">${t.cambia.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
       ${l.map((x) => riga(x)).join('')}</details>` : ''; }).join('')}
     <h2>🌶️ Peperoncini piccanti (${pic.length})</h2>
-    <div class="card piccolo"><ul class="elenco"><li>Si trapiantano come i peperoni, da metà aprile, a 40 cm uno dall'altro; in vaso serve un diametro di 20–40 cm.</li><li>Almeno 6 ore di sole al giorno e acqua solo quando la terra in superficie è asciutta.</li><li>Tutore quando superano i 35 cm.</li><li>Per metterli nel lotto: aggiungi un Peperone e scrivi il nome nella casella Varietà.</li></ul></div>
+    <div class="card piccolo"><ul class="elenco"><li>Si trapiantano da metà aprile, col caldo stabile, a 40 cm uno dall'altro; in vaso serve un diametro di 20–40 cm.</li><li>Almeno 6 ore di sole al giorno e acqua solo quando la terra in superficie è asciutta.</li><li>Tutore quando superano i 35 cm.</li><li>Per metterli nel lotto: aggiungi un <strong>Peperoncino piccante</strong> e scegli la varietà.</li></ul></div>
     ${fasce.map(([nome, da, a]) => { const l = pic.filter((x) => grado(x) >= da && grado(x) <= a).sort((x, y) => grado(x) - grado(y)); return l.length ? `<details class="card"><summary>${esc(nome)} · ${l.length}</summary>${l.map((x) => riga(x, `<span class="pill">${'🌶️'.repeat(Math.ceil(grado(x) / 3))} ${grado(x)}/9</span>`)).join('')}</details>` : ''; }).join('')}
     <p class="muted piccolo">Dati dal catalogo Orto Mio "Piante da orto", riassunti. La piccantezza è quella indicata dal catalogo.</p>`,
     { attivo: 'adesso', senzaLotto: true });
@@ -3289,6 +3289,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [87, '🌶️', 'Il peperoncino è un ortaggio a sé', 'Prima i peperoncini stavano sotto "Peperone". Ora "Peperoncino piccante" ha la sua scheda, le sue 39 varietà, la sua acqua (poca) e si sceglie da solo quando aggiungi una coltura.', '#/adesso/peperoncino'],
   [86, '🗂️', 'Altre tendine', 'Nel piano proposto il disegno con le quote e i buoni vicini si aprono con un tocco. In Amministrazione ogni persona è una riga: la tocchi per vedere email, lotto e pulsanti.', '#/lotto'],
   [85, '🗂️', 'Lotto più corto: filari a tendina', 'Nella pagina del lotto i filari vicini con la stessa coltura sono raccolti in una riga sola (per esempio "Filari 1–5 · Fava"): la tocchi per aprirli. I filari liberi stanno in un gruppo a parte.', '#/lotto'],
   [84, '📅', 'Calendario: date precise a tendina', 'Nel calendario ogni lavoro ha una tendina: toccandola vedi i giorni esatti, su quanti filari e cosa fare. Il file per il calendario del telefono crea un promemoria per ciascun giorno.', '#/calendario'],

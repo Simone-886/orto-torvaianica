@@ -71,6 +71,17 @@ export const COLTURE = {
       'Irrigazione regolare: gli sbalzi d\'acqua causano il marciume apicale.',
     ],
   },
+  peperoncino: {
+    nome: 'Peperoncino piccante', icona: '🌶️', famiglia: 'solanacee',
+    semina: [2, 3], trapianto: [4, 5], raccolta: [7, 8, 9, 10, 11], giorni: [80, 150], rame: false,
+    regole: [ATTECCHIMENTO, SARCHIATURA,
+      { tipo: 'legatura', da: 35, a: 100, ogni: 30, testo: 'Legare a un tutore quando supera i 35 cm.' }],
+    consigli: [
+      'Pieno sole, almeno 6 ore al giorno: sta bene anche in vaso (20–40 cm di diametro).',
+      'Poca acqua: solo quando la terra in superficie è asciutta. Un po\' di sete aumenta il piccante; le foglie gialle di solito vogliono dire troppa acqua.',
+      'Con i più piccanti usa i guanti: semi e filamenti interni sono le parti che bruciano di più.',
+    ],
+  },
   melanzana: {
     nome: 'Melanzana', icona: '🍆', famiglia: 'solanacee',
     semina: [2, 3], trapianto: [4, 5], raccolta: [7, 8, 9, 10], giorni: [55, 110], rame: false,
@@ -355,7 +366,7 @@ export function haCopertura(filare) {
 
 // Distanza consigliata tra le piante sulla fila, in cm
 export const DISTANZE = {
-  pomodoro: 50, peperone: 50, melanzana: 50, patata: 30, zucchina: 80, cetriolo: 50, melone: 100, anguria: 100, zucca: 100,
+  pomodoro: 50, peperone: 50, peperoncino: 50, melanzana: 50, patata: 30, zucchina: 80, cetriolo: 50, melone: 100, anguria: 100, zucca: 100,
   fagiolino: 10, fagiolo: 10, fava: 20, pisello: 10, aglio: 15, cipolla: 15, lattuga: 25, catalogna: 30, radicchio: 30,
   bietola: 25, spinacio: 10, rucola: 5, ravanello: 5, carota: 5, finocchio: 25, cavolfiore: 50, broccolo: 50, cavolo: 50,
   cime_di_rapa: 20, sedano: 25, mais: 25, basilico: 25, prezzemolo: 15, carciofo: 100, fragola: 30, asparago: 30, aromatiche: 40, sovescio: 5,
@@ -371,16 +382,16 @@ export function piantePerForo(specie, passoCm) {
 }
 
 // Colture della metà estiva (verso la rete, al sole pieno)
-export const ESTIVE = new Set(['pomodoro', 'peperone', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca',
+export const ESTIVE = new Set(['pomodoro', 'peperone', 'peperoncino', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca',
   'fagiolino', 'fagiolo', 'mais', 'basilico']);
 // Il trapianto delle estive si può fare anche a giugno: se maggio è piovoso o con notti fredde conviene aspettare (lo decide il meteo)
-for (const k of ['pomodoro', 'peperone', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'basilico']) {
+for (const k of ['pomodoro', 'peperone', 'peperoncino', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'basilico']) {
   if (COLTURE[k] && COLTURE[k].trapianto.length && !COLTURE[k].trapianto.includes(6)) COLTURE[k].trapianto.push(6);
 }
 
 // ---- Periodi di trapianto allineati alle piantine Orto Mio (schede e calendario dei trapianti 2026, zone miti del centro) ----
 const TRAPIANTO_ORTOMIO = {
-  pomodoro: [4, 5, 6, 7, 8], peperone: [4, 5, 6], melanzana: [4, 5, 6], zucchina: [4, 5, 6, 7, 8], cetriolo: [5, 6, 7, 8],
+  pomodoro: [4, 5, 6, 7, 8], peperone: [4, 5, 6], peperoncino: [4, 5, 6], melanzana: [4, 5, 6], zucchina: [4, 5, 6, 7, 8], cetriolo: [5, 6, 7, 8],
   melone: [4, 5, 6], anguria: [4, 5, 6], zucca: [4, 5, 6],
   lattuga: [1, 2, 3, 4, 5, 8, 9, 10], cavolfiore: [3, 4, 8, 9], broccolo: [3, 4, 8, 9], cavolo: [2, 3, 4, 8, 9, 10],
   finocchio: [3, 4, 8, 9, 10], sedano: [3, 4, 5, 6, 9], cipolla: [10, 11, 2, 3, 4, 5], aglio: [11, 12, 1, 2, 3],
@@ -421,7 +432,7 @@ export function suggerimentiFilare({ filare, filari = [], colture = [], oggi = i
     if (filare.meta === 'estiva') {
       if (k === 'pomodoro' && pos <= 0.3) { punti += 6; motivo = 'Verso il muro: fa ombra pomeridiana alle altre'; }
       else if (k === 'pomodoro' && pos > 0.6) punti -= 6;
-      if ((k === 'peperone' || k === 'melanzana') && pos > 0.2 && pos < 0.8) { punti += 4; motivo = 'Al centro: sole al mattino, ombra dei pomodori nel tardo pomeriggio'; }
+      if ((k === 'peperone' || k === 'peperoncino' || k === 'melanzana') && pos > 0.2 && pos < 0.8) { punti += 4; motivo = 'Al centro: sole al mattino, ombra dei pomodori nel tardo pomeriggio'; }
       if ((k === 'basilico' || k === 'fagiolino') && pos >= 0.6) { punti += 3; motivo = 'Verso la rete: piante basse'; }
       if ((k === 'melone' || k === 'anguria' || k === 'zucchina' || k === 'zucca') && pos >= 0.5) { punti += 3; motivo = 'Verso la rete: ha spazio per allargarsi'; }
       if (k === 'sovescio') { punti += 8; motivo = 'Metà estiva vuota d\'inverno: azoto gratis per pomodori e meloni'; }
@@ -437,8 +448,8 @@ export function suggerimentiFilare({ filare, filari = [], colture = [], oggi = i
 // =====================================================================
 //  Pianificazione: date previste, colture consigliate per metà, schema pronto
 // =====================================================================
-const GIORNO_INIZIO = { pomodoro: 15, peperone: 15, melanzana: 15, melone: 15, anguria: 15, zucca: 15 }; // trapianto in campo aperto da metà aprile (Orto Mio), non prima
-const GIORNO_SEME = { pomodoro: 15, peperone: 15, melanzana: 15 }; // semenzaio da metà febbraio
+const GIORNO_INIZIO = { pomodoro: 15, peperone: 15, peperoncino: 15, melanzana: 15, melone: 15, anguria: 15, zucca: 15 }; // trapianto in campo aperto da metà aprile (Orto Mio), non prima
+const GIORNO_SEME = { pomodoro: 15, peperone: 15, peperoncino: 15, melanzana: 15 }; // semenzaio da metà febbraio
 export const tipoPredefinito = (specie) => { const c = COLTURE[specie]; return c && (!c.trapianto.length || SEMINA_DIRETTA.has(specie)) ? 'seme' : 'piantina'; };
 
 // ---- Tre modi di mettere una coltura: seme, piantina, piantina innestata ----
@@ -510,7 +521,7 @@ const Z_MURO_I = 'Verso il muro: è alta, e d\'inverno il sole basso arriva da s
 const Z_CENTRO_I = 'Al centro della metà invernale: riparata dal muro, con buon sole.';
 const Z_RETE_I = 'Più lontano dal muro: è bassa e d\'inverno ha bisogno di tutto il sole che c\'è.';
 const ZONE = {
-  estiva: { pomodoro: [0, 0.3, Z_MURO_E], mais: [0, 0.3, Z_MURO_E], peperone: [0.3, 0.6, Z_CENTRO_E], melanzana: [0.3, 0.6, Z_CENTRO_E],
+  estiva: { pomodoro: [0, 0.3, Z_MURO_E], mais: [0, 0.3, Z_MURO_E], peperone: [0.3, 0.6, Z_CENTRO_E], peperoncino: [0.3, 0.6, Z_CENTRO_E], melanzana: [0.3, 0.6, Z_CENTRO_E],
     basilico: [0.25, 0.6, Z_OMBRA_E], lattuga: [0.25, 0.6, Z_OMBRA_E], sedano: [0.25, 0.6, Z_OMBRA_E],
     zucchina: [0.5, 0.85, Z_MEZZO_E], cetriolo: [0.5, 0.85, Z_MEZZO_E], fagiolino: [0.55, 0.9, Z_MEZZO_E], fagiolo: [0.55, 0.9, Z_MEZZO_E],
     melone: [0.7, 1, Z_RETE_E], anguria: [0.7, 1, Z_RETE_E], zucca: [0.7, 1, Z_RETE_E] },
@@ -520,7 +531,7 @@ const ZONE = {
     aglio: [0.5, 1, Z_RETE_I], cipolla: [0.5, 1, Z_RETE_I], lattuga: [0.5, 1, Z_RETE_I], spinacio: [0.5, 1, Z_RETE_I], carota: [0.5, 1, Z_RETE_I],
     rucola: [0.6, 1, Z_RETE_I], ravanello: [0.6, 1, Z_RETE_I], prezzemolo: [0.5, 1, Z_RETE_I] },
 };
-const ALTE = new Set(['pomodoro', 'mais', 'fagiolo', 'fagiolino', 'fava', 'pisello', 'melanzana', 'peperone', 'cetriolo']);
+const ALTE = new Set(['pomodoro', 'mais', 'fagiolo', 'fagiolino', 'fava', 'pisello', 'melanzana', 'peperone', 'peperoncino', 'cetriolo']);
 export function zonaConsigliata(specie, meta) {
   const metaGiusta = meta || (ESTIVE.has(specie) ? 'estiva' : 'invernale');
   const z = (ZONE[metaGiusta] || {})[specie];
@@ -855,7 +866,7 @@ export function et0Recente(meteo, oggi) {
 }
 
 // ---------- Altezza delle colture a pianta cresciuta (metri), per simulare le ombre ----------
-const ALTEZZE = { pomodoro: 1.8, peperone: 0.8, melanzana: 1.0, patata: 0.6, zucchina: 0.6, cetriolo: 1.6, melone: 0.3, anguria: 0.3, zucca: 0.4,
+const ALTEZZE = { pomodoro: 1.8, peperone: 0.8, peperoncino: 0.8, melanzana: 1.0, patata: 0.6, zucchina: 0.6, cetriolo: 1.6, melone: 0.3, anguria: 0.3, zucca: 0.4,
   fagiolino: 0.45, fagiolo: 0.45, fava: 1.0, pisello: 0.7, aglio: 0.5, cipolla: 0.5, lattuga: 0.25, catalogna: 0.4, radicchio: 0.25, bietola: 0.4,
   spinacio: 0.2, rucola: 0.2, ravanello: 0.15, carota: 0.3, finocchio: 0.5, cavolfiore: 0.6, broccolo: 0.7, cavolo: 0.6, cime_di_rapa: 0.5, sedano: 0.5,
   mais: 2.0, basilico: 0.4, prezzemolo: 0.25, carciofo: 1.2, fragola: 0.2, asparago: 1.4, sovescio: 0.6 };
@@ -1105,7 +1116,7 @@ export function formatoData(iso) {
 // ---------------------------------------------------------------------
 const LARGHE = new Set(['zucchina', 'melone', 'anguria', 'zucca']); // si allargano: meglio un filare libero accanto
 // Distanza tra le file in cm, dalle schede Orto Mio (dove danno un intervallo, il valore di mezzo o il più comune)
-export const FILE_CM = { pomodoro: 100, peperone: 100, melanzana: 100, zucchina: 120, cetriolo: 100, melone: 150, anguria: 150, zucca: 200,
+export const FILE_CM = { pomodoro: 100, peperone: 100, peperoncino: 100, melanzana: 100, zucchina: 120, cetriolo: 100, melone: 150, anguria: 150, zucca: 200,
   lattuga: 40, cavolfiore: 60, broccolo: 50, cavolo: 60, finocchio: 50, sedano: 45, cipolla: 30, aglio: 30, bietola: 40, radicchio: 40, catalogna: 40,
   fragola: 100, basilico: 30, prezzemolo: 25, carciofo: 120, asparago: 100, cime_di_rapa: 50, spinacio: 25, rucola: 15, mais: 50, carota: 25, fava: 45, aromatiche: 60, fagiolino: 50, fagiolo: 50, pisello: 50 };
 export function coltureDiMeta(meta, oggi = isoOggi()) {
@@ -1308,7 +1319,7 @@ export function cosaPiantare({ meteo = null, oggi = isoOggi(), mese = null, gior
 
 
 // ---- Scheda rapida per mettere una coltura: telo nero e acqua (indicazioni generali per terreno sabbioso con la goccia) ----
-const TELO_SI = new Set(['pomodoro', 'peperone', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fragola']);
+const TELO_SI = new Set(['pomodoro', 'peperone', 'peperoncino', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fragola']);
 const TELO_UTILE = new Set(['lattuga', 'fagiolino', 'fagiolo', 'pisello', 'patata', 'cavolfiore', 'broccolo', 'cavolo', 'finocchio', 'radicchio', 'catalogna', 'sedano', 'basilico', 'bietola', 'cipolla', 'aglio', 'mais', 'carciofo']);
 /** @returns {{livello:'si'|'utile'|'no', titolo:string, testo:string}} */
 export function teloPer(specie) {
@@ -1326,7 +1337,7 @@ export function teloPer(specie) {
 // Profondità delle radici (metri) e quota di acqua del terreno che la pianta può consumare prima di soffrire (p):
 // FAO, Irrigation and Drainage Paper 56, tabella 22. Radici corte e p basso = turni più frequenti.
 const RADICI_FAO = { broccolo: [0.4, 0.6, 0.45], cavolo: [0.5, 0.8, 0.45], carota: [0.5, 1.0, 0.35], cavolfiore: [0.4, 0.7, 0.45], sedano: [0.3, 0.5, 0.20], aglio: [0.3, 0.5, 0.30],
-  lattuga: [0.3, 0.5, 0.30], cipolla: [0.3, 0.6, 0.30], spinacio: [0.3, 0.5, 0.20], ravanello: [0.3, 0.5, 0.30], melanzana: [0.7, 1.2, 0.45], peperone: [0.5, 1.0, 0.30],
+  lattuga: [0.3, 0.5, 0.30], cipolla: [0.3, 0.6, 0.30], spinacio: [0.3, 0.5, 0.20], ravanello: [0.3, 0.5, 0.30], melanzana: [0.7, 1.2, 0.45], peperone: [0.5, 1.0, 0.30], peperoncino: [0.5, 1.0, 0.30],
   pomodoro: [0.7, 1.5, 0.40], cetriolo: [0.7, 1.2, 0.50], zucca: [1.0, 1.5, 0.35], zucchina: [0.6, 1.0, 0.50], melone: [0.8, 1.5, 0.40], anguria: [0.8, 1.5, 0.40],
   patata: [0.4, 0.6, 0.35], fagiolino: [0.5, 0.7, 0.45], fagiolo: [0.5, 0.7, 0.45], fava: [0.5, 0.7, 0.45], pisello: [0.6, 1.0, 0.35], carciofo: [0.6, 0.9, 0.45],
   asparago: [1.2, 1.8, 0.45], fragola: [0.2, 0.3, 0.20], mais: [0.8, 1.2, 0.50] };
@@ -1375,7 +1386,7 @@ export function acquaImpianto(specie, meteo = null, oggi = isoOggi()) {
   return { impianto, adesso, serveOra, attuale: st, stagioni: STAGIONI_ACQUA.map((n, i) => [n, tab[i]]) };
 }
 // un colore per ortaggio, per il calendario dell'anno (abbastanza scuri da leggerci sopra in bianco)
-export const COLORE_ORTAGGIO = { pomodoro: '#c0392b', peperone: '#d35400', melanzana: '#6c3483', patata: '#8d6e3f', zucchina: '#2e7d32', cetriolo: '#1b7a5a', melone: '#c77700', anguria: '#b0305a', zucca: '#8a6f00',
+export const COLORE_ORTAGGIO = { pomodoro: '#c0392b', peperone: '#d35400', peperoncino: '#b71c1c', melanzana: '#6c3483', patata: '#8d6e3f', zucchina: '#2e7d32', cetriolo: '#1b7a5a', melone: '#c77700', anguria: '#b0305a', zucca: '#8a6f00',
   fagiolino: '#3d8b37', fagiolo: '#7b4b2a', fava: '#4f7a28', pisello: '#5a9216', aglio: '#7a6f9b', cipolla: '#a0522d', lattuga: '#43a047', catalogna: '#2f6b3a', radicchio: '#8e244d',
   bietola: '#ad1457', spinacio: '#1e6b46', rucola: '#558b2f', ravanello: '#c2185b', carota: '#d2691e', finocchio: '#4a8f7b', cavolfiore: '#7d8a2e', broccolo: '#2d6a4f', cavolo: '#3f6f8f',
   cime_di_rapa: '#6b8e23', sedano: '#5c9e31', mais: '#b8860b', basilico: '#2e8b57', prezzemolo: '#3a7d44', carciofo: '#5b6ea8', aromatiche: '#4f7f6a', fragola: '#c62839', asparago: '#4b7f52', sovescio: '#6d6d6d' };
@@ -1389,7 +1400,7 @@ const PACC_GRUPPI = [
   [['aglio', 'cipolla'], 'paglia o cippato di legno', 'tiene il terreno umido, frena le erbacce e dà bulbi più sani'],
   [['carota', 'ravanello'], 'compost maturo o foglie secche sminuzzate', 'tiene il terreno soffice e umido, così le radici non si seccano e non si deformano'],
   [['fava', 'pisello', 'fagiolino', 'fagiolo', 'finocchio', 'sedano', 'basilico', 'patata', 'mais', 'carciofo', 'asparago'], 'paglia', 'tiene l\'umido e frena le erbacce'],
-  [['pomodoro', 'peperone', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fragola'], 'paglia', 'in alternativa al telo, o sopra il terreno da giugno: tiene fresco e fa risparmiare acqua'],
+  [['pomodoro', 'peperone', 'peperoncino', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fragola'], 'paglia', 'in alternativa al telo, o sopra il terreno da giugno: tiene fresco e fa risparmiare acqua'],
 ];
 /** @returns {null|{materiale:string, perche:string}} */
 export function pacciamaturaNaturale(specie) {
@@ -1417,7 +1428,7 @@ const VICINATO = [
   { a: ['pomodoro'], b: ['basilico'], tipo: 'buona', livello: 'studi', forte: true, testo: 'Il basilico tra i pomodori riduce i tripidi e sembra aiutare la crescita. Un piede ogni 2–3 piante di pomodoro, a circa 30 cm dal fusto.' },
   { a: ['carota'], b: ['cipolla'], tipo: 'buona', livello: 'studi', forte: true, testo: 'In file vicine si disturbano i parassiti a vicenda: meno mosca sulla carota e meno tripidi sulla cipolla. Funziona meglio finché le cipolle sono giovani.' },
   { a: CAVOLI, b: ['cipolla'], tipo: 'buona', livello: 'studi', forte: true, testo: 'La cipolla accanto ai cavoli riduce i bruchi della cavolaia.' },
-  { a: ['lattuga', 'ravanello'], b: [...LARGHE_V, 'pomodoro', 'peperone', 'melanzana', ...CAVOLI], tipo: 'buona', livello: 'studi', testo: 'Lattuga e ravanello crescono in fretta: stanno bene tra le colture lente e larghe, e si raccolgono prima che queste occupino lo spazio.' },
+  { a: ['lattuga', 'ravanello'], b: [...LARGHE_V, 'pomodoro', 'peperone', 'peperoncino', 'melanzana', ...CAVOLI], tipo: 'buona', livello: 'studi', testo: 'Lattuga e ravanello crescono in fretta: stanno bene tra le colture lente e larghe, e si raccolgono prima che queste occupino lo spazio.' },
   { a: ['pomodoro'], b: ['cipolla', 'aglio'], tipo: 'buona', livello: 'orto', forte: true, testo: 'Abbinamento classico: si dice che aglio e cipolla tengano lontani alcuni insetti e malattie del pomodoro. Studi che lo provino non ce ne sono, ma nel nostro orto la cipolla tra i pomodori si mette da anni senza problemi di crescita: hanno radici corte e occupano poco.' },
   { a: ['fragola'], b: ['aglio', 'cipolla'], tipo: 'buona', livello: 'tradizione', testo: 'Aglio e cipolla tra le fragole: abbinamento classico contro muffe e insetti, senza prove solide.' },
   { a: ['mais'], b: ['fagiolo', 'fagiolino', 'zucca'], tipo: 'buona', livello: 'tradizione', testo: 'Le "tre sorelle": il mais fa da tutore al fagiolo, il fagiolo porta azoto, la zucca copre il terreno.' },

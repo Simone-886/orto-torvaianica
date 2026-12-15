@@ -631,6 +631,7 @@ export const GUIDA = {
     attenzione: ['Aspetta due o tre settimane prima di trapiantare sopra.'] },
 };
 
+GUIDA.peperoncino = { tecniche: [], impianto: ['Trapianto a caldo stabile, come il peperone.', 'Colletto a filo terra, senza interrare il fusto.', 'In vaso: 15% di sabbia grossa o perlite nel terriccio e cocci sul fondo.'], pronto: 'Frutto del suo colore finale e ben sodo; molti si usano anche verdi.' };
 export function tecnica(id) {
   for (const s of TECNICHE) { const v = s.voci.find((x) => x.id === id); if (v) return v; }
   return null;

@@ -230,6 +230,7 @@ const T = {
 const cm = (n) => (n >= 100 ? `${String(n / 100).replace('.', ',')} m` : `${n} cm`);
 
 // Restituisce i passi: [{ icona, titolo, testo?, lista? }]
+T.peperoncino = { ...T.peperone, serve: 'Piantine con 6–8 foglie. Un tutore corto. Guanti per i più piccanti.' };
 export function passiImpianto(specie, passoCm = 50, tipoV = null) {
   const c = R.COLTURE[specie]; const t = T[specie];
   if (!c || !t) return null;

@@ -27,6 +27,14 @@ export const VARIETA = {
     { id: 'piccante', acqua: 'bassa', acquaNota: 'Poca: un po\' di sete aumenta il piccante. Bagna solo quando le foglie si afflosciano appena.', nome: 'Peperoncini piccanti', esempi: ['Diavolicchio', 'Cayenna', 'Habanero', 'Jalapeño'], dist: 40,
       cambia: ['Piante più piccole, anche in vaso.', 'Vogliono più caldo e meno acqua: un po\' di sete aumenta il piccante.', 'Ciclo lungo: trapianta presto e raccogli fino all\'autunno.'] },
   ],
+  peperoncino: [
+    { id: 'dolce', acqua: 'media', acquaNota: 'Regolare, lasciando asciugare la superficie.', nome: 'Poco piccanti (1–3 su 9)', esempi: ['Bishop Crown', 'Aji Amarillo', 'Cayenna lungo', 'Tondo da acciuga'], dist: 40,
+      cambia: ['I più adatti per ripieni, sott\'olio e uso fresco.', 'Piante produttive, basta un tutore corto.'] },
+    { id: 'medio', acqua: 'bassa', acquaNota: 'Poca: un po\' di sete aumenta il piccante.', nome: 'Medi (4–5 su 9)', esempi: ['Jalapeño', 'Cayenna corto', 'Tabasco', 'Diavolicchio calabrese'], dist: 40,
+      cambia: ['Quelli da cucina di tutti i giorni, freschi o essiccati.', 'Molti stanno bene anche in vaso.'] },
+    { id: 'forte', acqua: 'bassa', acquaNota: 'Poca: bagna solo quando la terra è asciutta.', nome: 'Molto piccanti ed estremi (6–9 su 9)', esempi: ['Habanero', 'Naga Morich', 'Scorpion', 'Carolina Reaper'], dist: 50,
+      cambia: ['Ciclo lungo e bisogno di caldo: trapianta presto e raccogli fino all\'autunno.', 'Solo con i guanti, e lontano dai bambini.', 'Rendono meglio in vaso grande al riparo.'] },
+  ],
   melanzana: [
     { id: 'tonda', acqua: 'alta', acquaNota: 'Molta acqua quando ingrossano i frutti, altrimenti diventano amari.', nome: 'Tonda', esempi: ['Violetta di Firenze', 'Black Beauty', 'Tonda di Napoli'], dist: 70,
       cambia: ['Frutti grossi: 5–6 per pianta, togli quelli in più per farli ingrossare.', 'Tutore robusto e legatura dei rami portanti.'] },
