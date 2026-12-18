@@ -873,3 +873,7 @@ select.stretto { width: auto; }
 
 .luna-box { margin: 6px 0; }
 .luna-box summary { cursor: pointer; font-size: .92rem; }
+
+/* Proposta della settimana */
+.prop-riga { border-top: 1px solid var(--bordo); padding: 10px 0 4px; display: grid; gap: 3px; }
+.prop-riga .riga-btn { margin-top: 6px; }

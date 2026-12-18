@@ -104,6 +104,8 @@ export async function storico(lottoIds) {
   return data;
 }
 // Le novità già viste si ricordano nell'account, così compaiono una volta sola anche cambiando telefono o computer
+// Le proposte di semina a cui si è detto "no": si ricordano nell'account, così non tornano nemmeno cambiando telefono
+export async function segnaProposteNo(mappa) { try { await sb.auth.updateUser({ data: { proposte_no: mappa } }); } catch { /* pazienza */ } }
 export async function segnaNovita(versione) { try { await sb.auth.updateUser({ data: { novita_vista: versione } }); } catch { /* pazienza */ } }
 
 // ---- Richieste di lotto ----

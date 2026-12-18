@@ -1338,6 +1338,27 @@ export function finestraImpianto(specie, tipo, meteo, dataPrevista, oggi = isoOg
   return { stato: 'aspetta', consigliata: null, finoA, motivi,
     sintesi: `Meglio aspettare: ${motivi.join(', ')}. Fino al ${formatoData(finoA)} non vedo giorni adatti: ricontrollo ogni giorno.` };
 }
+/**
+ * Proposta della settimana: cosa si può mettere in campo nei prossimi 7 giorni in questo lotto, e in quale filare libero.
+ * Lascia fuori quello che nel lotto c'è già (in campo o in programma) e quello a cui si è già detto di no quest'anno.
+ * @returns {Array<{specie, tipo, data, meta, filareId, filare, meteo, luna}>}
+ */
+export function proposteSettimana({ lottoId, colture = [], filari = [], meteo = null, oggi = isoOggi(), rifiutate = {} }) {
+  const anno = oggi.slice(0, 4); const out = [];
+  const presenti = new Set(colture.filter((c) => c.lotto_id === lottoId && c.stato !== 'finita').map((c) => c.specie));
+  const occupati = new Set(colture.filter((c) => c.stato !== 'finita').map((c) => c.filare_id));
+  const liberi = (meta) => filari.filter((f) => f.lotto_id === lottoId && f.meta === meta && !occupati.has(f.id));
+  for (const voce of cosaPiantare({ meteo, oggi }).adesso) {
+    const k = voce.specie; if (NON_SUGGERITE.has(k) || k === 'sovescio' || presenti.has(k) || String(rifiutate[k] || '') === anno) continue;
+    const tipo = tipoPredefinito(k); const modo = voce.modi.find((m) => m.tipo === tipo) || voce.modi[0];
+    if (!modo || modo.dove !== 'campo' || !['ok', 'periodo'].includes(modo.stato)) continue;
+    const data = prossimaData(k, tipo, oggi); if (giorniTra(oggi, data) > 7) continue;   // con la luna giusta si andrebbe oltre la settimana
+    const meta = ESTIVE.has(k) ? 'estiva' : 'invernale'; const f = liberi(meta)[0] || null;
+    out.push({ specie: k, tipo, data, meta, filareId: f ? f.id : null, filare: f ? f.nome : null, meteo: modo.sintesi || '', luna: lunaPer(k, data, tipo) });
+  }
+  const voto = (x) => (x.filareId ? 0 : 2) + (x.luna.ok === false ? 1 : 0);
+  return out.sort((a, b) => voto(a) - voto(b) || COLTURE[a.specie].nome.localeCompare(COLTURE[b.specie].nome, 'it'));
+}
 /** Le colture in programma nei prossimi giorni, raggruppate, con il giudizio del meteo. */
 export function prossimiImpianti({ colture = [], meteo = null, oggi = isoOggi(), giorni = 16 }) {
   const gruppi = new Map();

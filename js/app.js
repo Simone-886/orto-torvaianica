@@ -62,6 +62,13 @@ function parametri() {
   return { parti: (percorso || '/').split('/').filter(Boolean), q: new URLSearchParams(query || '') };
 }
 
+// Proposta della settimana: vale per il mio lotto già configurato (il primo, se ne ho più di uno)
+const lottoProposte = () => S.lotti.find((l) => l.assegnato_a === S.sessione?.user?.id && l.configurato && !/area di prova/i.test(l.descrizione || '')) || null;
+function proposteNo() { let loc = {}; try { loc = JSON.parse(localStorage.getItem('orto-proposte-no') || '{}'); } catch { loc = {}; }
+  return { ...((S.sessione && S.sessione.user && S.sessione.user.user_metadata && S.sessione.user.user_metadata.proposte_no) || {}), ...loc }; }
+function salvaProposteNo(m) { try { localStorage.setItem('orto-proposte-no', JSON.stringify(m)); } catch { /* pazienza */ }
+  if (S.sessione && S.sessione.user) { S.sessione.user.user_metadata = { ...(S.sessione.user.user_metadata || {}), proposte_no: m }; if (!db.demo && !S.offline) db.segnaProposteNo(m); } }
+const proposteOggi = (lp) => R.proposteSettimana({ lottoId: lp.id, colture: S.dati.colture, filari: S.dati.filari, meteo: S.meteo, oggi: oggi(), rifiutate: proposteNo() });
 // Chi coltiva il lotto: la persona con l'account, oppure il nome scritto a mano dall'amministratore per chi l'account non ce l'ha
 const chiDi = (l) => l.assegnatario?.nome || l.assegnatario?.email || (l.intestatario ? `${l.intestatario} (senza account)` : '');
 function lottiVisibili() {
@@ -420,6 +427,15 @@ async function viewOggi() {
       <p>Ti guido passo passo: filari, fori, irrigazione, telo e pacciamatura. Alla fine il sito crea lo schema del lotto.</p>
       <button class="btn grande" data-go="#/configura/${l.id}">🌱 Nuovo orto? Inizia la configurazione guidata</button></div>`).join('')}
     ${schedaMeteoBreve(S.meteo)}
+    ${(() => { const lp = lottoProposte(); if (!lp) return ''; const pr = proposteOggi(lp); if (!pr.length) return '';
+      return `<div class="card proposte" id="proposte"><h2>🌱 Questa settimana puoi piantare</h2>
+        <p class="muted piccolo">${esc(lp.nome)}: guardo periodo, meteo, temperature e luna. Se dici <strong>sì</strong> lo metto nel piano, in un filare libero. Se dici <strong>no</strong> non te lo propongo più per quest'anno.</p>
+        ${pr.slice(0, 6).map((x) => { const c = R.infoColtura(x.specie);
+          return `<div class="prop-riga"><div class="imp-testa"><strong>${c.icona} ${esc(c.nome)}</strong><span class="pill">${x.data <= oggi() ? 'da oggi' : 'dal ' + fData(x.data).replace(/ \d{4}$/, '')}</span></div>
+            <div class="piccolo">${R.TIPI_IMPIANTO[x.tipo].icona} ${esc(R.etichettaTipo(x.specie, x.tipo))} · ${x.filare ? 'andrebbe in ' + esc(x.filare) + ' (metà ' + x.meta + ')' : 'nella metà ' + x.meta + ' non c\'è un filare libero'}</div>
+            ${x.meteo ? `<div class="piccolo">🌤️ ${esc(x.meteo)}</div>` : ''}<div class="piccolo muted">${esc(x.luna.testo)}</div>
+            <div class="riga-btn">${x.filareId ? `<button class="btn piccolo-btn" data-prop-si="${x.specie}">✓ Sì, nel piano</button>` : `<button class="btn secondario piccolo-btn" data-go="#/lotto/${lp.id}">Apri il lotto</button>`}<button class="btn secondario piccolo-btn" data-prop-no="${x.specie}">No</button></div></div>`; }).join('')}
+        ${pr.length > 6 ? `<p class="muted piccolo">Ce ne sono altri ${pr.length - 6}: li trovi in "Cosa posso piantare adesso".</p>` : ''}</div>`; })()}
     ${(() => { const pi = R.prossimiImpianti({ colture: d.colture.filter((c) => ids.has(c.lotto_id)), meteo: S.meteo, oggi: oggi() }); if (!pi.length) return '';
       const col = { ok: '✅', sposta: '⏳', aspetta: '⏳', ignoto: '🗓️' };
       return `<div class="card impianti"><h2>🗓️ Da piantare nei prossimi giorni</h2>
@@ -482,6 +498,15 @@ async function viewOggi() {
   }));
   $app.querySelectorAll('[data-ignora]').forEach((b) => (b.onclick = () => { ignora(b.dataset.ignora); viewOggi(); }));
   $app.querySelectorAll('[data-ricorda]').forEach((b) => (b.onclick = () => { const p = prom.find((x) => x.chiave === b.dataset.ricorda); if (p) chiediRicordo(p); }));
+  $app.querySelectorAll('[data-prop-no]').forEach((b) => (b.onclick = () => { const k = b.dataset.propNo; const m = { ...proposteNo(), [k]: oggi().slice(0, 4) }; salvaProposteNo(m);
+    toast(`${R.infoColtura(k).nome}: non te lo propongo più per quest'anno`); viewOggi(); }));
+  $app.querySelectorAll('[data-prop-si]').forEach((b) => (b.onclick = async () => { const lp = lottoProposte(); const x = lp && proposteOggi(lp).find((y) => y.specie === b.dataset.propSi); if (!x || !x.filareId) return;
+    const f = S.dati.filari.find((y) => y.id === x.filareId); const N = foriDi(f); const ogni = R.foriOgni(x.specie, f.passo_cm || CONFIG.passoCm || 50);
+    const fori = []; for (let i = 1; i <= N; i += ogni) fori.push(i);
+    b.disabled = true;
+    const r = await conErrore(() => db.inserisci('colture', { filare_id: f.id, lotto_id: f.lotto_id, specie: x.specie, varieta: null, tipo_impianto: x.tipo, data_impianto: x.data, stato: 'programmata',
+      pacciamatura: !!R.haCopertura(f), ...(fori.length ? { fori, quantita: fori.length } : {}) }));
+    if (r) { S.dati.colture.unshift(r); invalida(); toast(`${R.infoColtura(x.specie).nome} nel piano: ${f.nome}, ${fData(x.data)} ✓`); viewOggi(); } else b.disabled = false; }));
   $app.querySelectorAll('[data-sposta]').forEach((b) => (b.onclick = async () => {
     const g = R.prossimiImpianti({ colture: S.dati.colture, meteo: S.meteo, oggi: oggi() }).find((x) => x.chiave === b.dataset.sposta); if (!g) return;
     b.disabled = true;
@@ -2875,7 +2900,7 @@ function scaricaIcs(settimane, titolo) {
     for (const [d, n] of giorni) righe.push('BEGIN:VEVENT', `UID:orto-${d}-${v.tipo}-${titolo.replace(/[^a-z0-9]/gi, '')}@ortotorvaianica.it`, `DTSTAMP:${adesso}`,
       `DTSTART;VALUE=DATE:${giorno(d)}`, `DTEND;VALUE=DATE:${giorno(R.aggiungiGiorni(d, 1))}`,
       piega(`SUMMARY:${pulisci(`${ic} ${nome}: ${v.colture.map(senzaIcona).join(', ')}`)}`),
-      piega(`DESCRIPTION:${pulisci(v.testi.join('\n') + (v.tipo !== 'impianto' && v.tipo !== 'raccolta' && n > 1 ? `\nSu ${n} filari.` : '') + `\n${titolo}`)}`),
+      piega(`DESCRIPTION:${pulisci(v.testi.join('\n') + (v.tipo !== 'impianto' && v.tipo !== 'raccolta' && n > 1 ? `\nSu ${n} filari.` : '') + (v.tipo === 'impianto' ? `\n${R.luna(d).icona} ${R.luna(d).nome} quel giorno. Meteo e temperature: guarda l'avviso del mattino.` : '') + `\n${titolo}`)}`),
       'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${pulisci(nome)}`, 'TRIGGER:PT7H', 'END:VALARM', 'END:VEVENT');
   }
   righe.push('END:VCALENDAR');
@@ -3353,6 +3378,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [96, '🌱', 'La proposta della settimana', 'Nella pagina Oggi trovi cosa si può piantare questa settimana nel tuo lotto, guardando periodo, meteo e luna. Con "Sì" finisce nel piano in un filare libero; con "No" non te lo ripropongo per quest\'anno.', '#/'],
   [95, '🌔', 'Luna: semina e trapianto ortaggio per ortaggio', 'La luna ora segue il calendario lunare di Ortoggi, distinto tra semina e trapianto per ogni ortaggio, e il piano sceglie le date guardando anche la fase giusta. In "Cosa piantare adesso" tocca la riga della luna per vedere cosa si semina e cosa si trapianta in questi giorni.', '#/adesso'],
   [94, '🌔', 'Quando piantare: meteo, temperature e luna', 'L\'avviso del mattino ora dice, per le colture del tuo piano, se il meteo è adatto o se conviene aspettare, e com\'è la luna. In "Cosa piantare adesso" trovi la fase di oggi. La luna è un\'usanza: decidono meteo e temperature.', '#/adesso'],
   [93, '🗺️', 'Compost e altro sulla piantina', 'Sulla piantina ora compaiono le cose messe a mano dall\'amministratore, come il cumulo del compost, nel punto dove stanno davvero.', '#/'],
