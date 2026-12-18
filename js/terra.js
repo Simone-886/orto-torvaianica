@@ -38,7 +38,7 @@ export const FONDO = {
 // Quanto chiede ogni ortaggio: 1 = dose piena, 0.5 = mezza, 0 = niente
 const FAME = {
   pomodoro: 1, peperone: 1, peperoncino: 1, melanzana: 1, zucchina: 1, cetriolo: 1, melone: 1, anguria: 1, zucca: 1, patata: 1, mais: 1, cavolfiore: 1, broccolo: 1, cavolo: 1, sedano: 1, carciofo: 1,
-  lattuga: 0.5, catalogna: 0.5, radicchio: 0.5, bietola: 0.5, spinacio: 0.5, rucola: 0.5, finocchio: 0.5, cime_di_rapa: 0.5, basilico: 0.5, prezzemolo: 0.5, fragola: 0.5, asparago: 0.5,
+  lattuga: 0.5, catalogna: 0.5, radicchio: 0.5, bietola: 0.5, spinacio: 0.5, rucola: 0.5, finocchio: 0.5, cime_di_rapa: 0.5, basilico: 0.5, prezzemolo: 0.5, fragola: 0.5, asparago: 0.5, olivo: 0.5,
   aglio: 0.3, cipolla: 0.3, scalogno: 0.3, porro: 0.5, carota: 0.3, ravanello: 0.3, aromatiche: 0.3,
   fava: 0, pisello: 0, fagiolino: 0, fagiolo: 0, sovescio: 0,
 };

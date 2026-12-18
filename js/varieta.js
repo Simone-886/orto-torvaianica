@@ -197,6 +197,10 @@ export const VARIETA = {
     { id: 'radice', acqua: 'media', acquaNota: 'Regolare d\'estate, senza ristagni.', nome: 'Da radice e particolari', esempi: ['Zenzero', 'Curcuma', 'Cren', 'Liquirizia', 'Topinambur', 'Zafferano', 'Cappero', 'Stevia', 'Rabarbaro'], dist: 40,
       cambia: ['Zenzero e curcuma vogliono caldo: da noi rendono meglio in vaso, al riparo.', 'Il topinambur diventa alto e invadente: mettilo sul bordo.', 'Lo zafferano fiorisce a ottobre e non teme il gelo.'] },
   ],
+  olivo: [
+    { id: 'olio', nome: 'Da olio', esempi: ['Leccino', 'Frantoio', 'Canino', 'Moraiolo'], dist: 500, cambia: ['Il Leccino regge bene freddo e vento ma vuole un\'altra varietà vicino per impollinarsi, per esempio il Frantoio.', 'Il Canino è la varietà tipica del Lazio.'] },
+    { id: 'mensa', nome: 'Da tavola', esempi: ['Itrana (oliva di Gaeta)', 'Ascolana tenera', 'Bella di Cerignola'], dist: 600, cambia: ['L\'Itrana va bene sia da tavola sia da olio.', 'Le olive da tavola si raccolgono a mano, senza batterle.'] },
+  ],
   asparago: [
     { id: 'verde', nome: 'Verde', esempi: ['Precoce d\'Argenteuil', 'Mary Washington'], dist: 40, cambia: ['Si raccoglie quando il turione è fuori terra di 15–20 cm.'] },
     { id: 'bianco', nome: 'Bianco e violetto', esempi: ['Bianco di Bassano', 'Violetto d\'Albenga'], dist: 40, cambia: ['Il bianco è lo stesso asparago tenuto al buio: va rincalzato con un cumulo di 25–30 cm e tagliato sotto terra appena spunta.'] },
@@ -221,7 +225,7 @@ export function riconosci(specie, testo) {
 const ACQUA_SPECIE = {
   alta: ['zucchina', 'cetriolo', 'melanzana', 'peperone', 'sedano', 'finocchio', 'cavolfiore', 'broccolo', 'cavolo', 'lattuga', 'fragola', 'mais', 'zucca', 'bietola', 'spinacio', 'catalogna', 'radicchio', 'basilico', 'fagiolino'],
   media: ['pomodoro', 'patata', 'carota', 'pisello', 'fagiolo', 'prezzemolo', 'ravanello', 'rucola', 'cime_di_rapa', 'carciofo', 'asparago', 'melone', 'anguria'],
-  bassa: ['aglio', 'cipolla', 'porro', 'scalogno', 'fava', 'sovescio', 'aromatiche'],
+  bassa: ['olivo', 'aglio', 'cipolla', 'porro', 'scalogno', 'fava', 'sovescio', 'aromatiche'],
 };
 const NOTE_ACQUA = {
   alta: 'Ha bisogno di molta acqua: il terreno non deve mai asciugare del tutto.',

@@ -142,6 +142,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
       ${indietro ? `<button class="icona-btn" data-go="${indietro}" aria-label="Indietro">←</button>` : '<span class="logo">🌱</span>'}
       <h1>${esc(titolo)}</h1>
       ${sel}
+      <button type="button" class="icona-btn aggiorna-btn" data-aggiorna-sito aria-label="Aggiorna il sito all'ultima versione" title="Aggiorna il sito">🔄</button>
     </header>
     ${nCoda ? `<div class="avviso-coda">📶 ${nCoda} registrazion${nCoda === 1 ? 'e' : 'i'} in attesa di rete <button class="link" id="btnCoda">Invia ora</button></div>` : ''}
     ${db.demo ? `<div class="avviso-demo">${db.demoAdmin ? '🛠️ <strong>Prova da amministratore:</strong> un terreno finto con persone inventate. In <strong>Altro → Amministrazione</strong> vedi lotti, utenti, piantina e bilancio. Puoi toccare tutto: niente è vero e niente viene salvato.'
@@ -164,6 +165,17 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
 }
 
 document.addEventListener('click', (e) => { if (e.target.closest('#esciDemo')) db.auth.esci(); if (e.target.closest('[data-giro]')) { e.preventDefault(); mostraGiro(0); } });
+
+// Tasto 🔄 (in alto in ogni pagina e in fondo ad Altro): butta via la copia vecchia del sito rimasta sul telefono e scarica l'ultima
+async function aggiornaSito() {
+  toast('Scarico l\'ultima versione…');
+  try { if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); }
+    if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); }
+    await Promise.all(['index.html', 'js/app.js', 'js/regole.js', 'js/db.js', 'css/style.css', 'sw.js'].map((f) => fetch(f, { cache: 'reload' }).catch(() => null)));
+  } catch { /* pazienza: ricarico lo stesso */ }
+  location.reload();
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-aggiorna-sito]')) { e.preventDefault(); aggiornaSito(); } });
 
 // ---------- "Come funziona": la presentazione per chi arriva da visitatore ----------
 // Ogni pagina: icona, titolo, due righe e un esempio disegnato come nel sito. Gli esempi sono inventati.
@@ -920,7 +932,7 @@ function viewConfigura(id) {
 const TINTE = { pomodoro: 4, peperone: 48, melanzana: 280, patata: 30, zucchina: 135, cetriolo: 160, melone: 28, anguria: 345, zucca: 22,
   fagiolino: 175, fagiolo: 12, fava: 95, pisello: 115, aglio: 260, cipolla: 310, porro: 120, scalogno: 335, lattuga: 105, catalogna: 150, radicchio: 330, bietola: 190,
   spinacio: 145, rucola: 80, ravanello: 350, carota: 20, finocchio: 165, cavolfiore: 55, broccolo: 125, cavolo: 205, cime_di_rapa: 70,
-  sedano: 90, mais: 45, basilico: 110, prezzemolo: 130, carciofo: 240, fragola: 355, asparago: 100, sovescio: 60 };
+  sedano: 90, mais: 45, basilico: 110, prezzemolo: 130, carciofo: 240, fragola: 355, asparago: 100, olivo: 75, sovescio: 60 };
 const tinta = (specie) => { if (TINTE[specie] != null) return TINTE[specie]; let h = 0; for (const ch of String(specie)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
 const foriDi = (f) => f.fori || (f.lunghezza_m ? numFori(f.lunghezza_m, f.passo_cm || CONFIG.passoCm || 50) : 0);
 
@@ -3423,6 +3435,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [102, '🫒', 'Tasto Aggiorna in alto, e arriva l\'olivo', 'In alto a destra in ogni pagina c\'è il tasto 🔄: scarica subito l\'ultima versione del sito. Tra le colture ora c\'è anche l\'olivo, con potatura, concime, rame e controllo della mosca.', '#/adesso/olivo'],
   [101, '⚡', 'Gli aggiornamenti arrivano subito', 'Prima, dopo una novità, il telefono poteva mostrare la versione vecchia ancora per una decina di minuti. Ora a ogni apertura controlla se il sito è cambiato.', '#/altro'],
   [100, '🔄', 'Numero di versione e tasto Aggiorna', 'In fondo alla pagina Altro vedi il numero di versione del sito. Se ti dico che c\'è una novità e non la vedi, tocca "Aggiorna adesso": scarica subito l\'ultima versione.', '#/altro'],
   [99, '🌱', 'La proposta della settimana si vede sempre', 'Il riquadro "Questa settimana" nella pagina Oggi ora c\'è anche quando non conviene piantare: ti dice cosa sarebbe di stagione e perché è meglio aspettare (pioggia, vento, freddo).', '#/'],
@@ -4279,11 +4292,7 @@ function viewAltro() {
       ${S.installa ? '<button class="card voce" id="installa"><span>📲</span>Installa sulla schermata home</button>' : ''}
       ${ios ? '<div class="card voce"><span>📲</span>Per installare su iPhone<small>Safari → tasto Condividi → "Aggiungi alla schermata Home"</small></div>' : ''}
     </div>
-    <p class="muted piccolo centro-testo">Versione ${NOVITA_ULTIMA} del sito · <button type="button" class="link" id="aggiornaSito">🔄 Aggiorna adesso</button></p>`, { attivo: 'altro' });
-  document.getElementById('aggiornaSito').onclick = async (e) => { e.target.disabled = true; toast('Scarico l\'ultima versione…');
-    try { if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); }
-      if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } } catch { /* pazienza: ricarico lo stesso */ }
-    location.reload(); };
+    <p class="muted piccolo centro-testo">Versione ${NOVITA_ULTIMA} del sito · <button type="button" class="link" data-aggiorna-sito>🔄 Aggiorna adesso</button></p>`, { attivo: 'altro' });
   document.getElementById('vediNovita').onclick = (e) => { e.preventDefault(); mostraNovita(true); };
   const bi = document.getElementById('installa');
   if (bi) bi.onclick = async () => { S.installa.prompt(); await S.installa.userChoice; S.installa = null; viewAltro(); };

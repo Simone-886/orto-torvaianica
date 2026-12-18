@@ -634,6 +634,11 @@ export const GUIDA = {
     tecniche: ['asparago_tagli'],
     impianto: ['Si piantano le "zampe" in solchi profondi 20–25 cm, allargando le radici. Coltura che dura 10–15 anni.'],
     taglio: ['Nei primi due anni non si raccoglie.', 'In autunno taglia la vegetazione secca a filo terra.'] },
+  olivo: {
+    tecniche: ['igiene'],
+    impianto: ['Buca larga e profonda il doppio del vaso, terra smossa sul fondo, pianta alla stessa profondità che aveva nel vaso.', 'Tutore piantato prima della pianta, dal lato del vento. Una bagnata abbondante subito.'],
+    taglio: ['Nei primi 2–3 anni quasi niente: si lascia formare la chioma su 3–4 rami principali.', 'Poi ogni anno a fine inverno: via i succhioni dritti, i rami che si incrociano e quelli rivolti verso il centro.', 'I polloni alla base del tronco si tolgono quando compaiono.'],
+    attenzione: ['Mai potare prima delle gelate o con il legno bagnato.', 'Ristagni d\'acqua: l\'olivo li soffre più della siccità.'] },
   sovescio: {
     tecniche: ['sfalcio'],
     impianto: ['Semina a spaglio in autunno sulle parcelle libere, interrando appena con il rastrello.'],
