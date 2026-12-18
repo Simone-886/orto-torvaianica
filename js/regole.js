@@ -764,9 +764,9 @@ export function climaDaStorico(d, altitudine = null) {
 export function tempiDaClima(cl) {
   if (!cl || !cl.medie) return { ...TEMPI_OLIVO_BASE };
   const mU = cl.ultimaGelata ? Number(cl.ultimaGelata.slice(0, 2)) : 1; const gU = cl.ultimaGelata ? Number(cl.ultimaGelata.slice(3)) : 1;
-  let pot = cl.ultimaGelata ? Math.min(4, Math.max(2, gU > 15 ? mU + 1 : mU)) : 2;      // si pota dopo le ultime gelate forti
+  let pot = cl.ultimaGelata ? Math.min(4, Math.max(2, gU > 24 ? mU + 1 : mU)) : 2;      // si pota dopo le ultime gelate forti
   const potatura = [pot, Math.min(5, pot + 1)];
-  const concimazione = [Math.min(5, pot + 1)];
+  const concimazione = [Math.max(3, pot)];                                              // alla ripresa: marzo dove è mite, più tardi dove fa freddo
   const mosca = [6, 7, 8, 9, 10].filter((m) => cl.medie[m - 1] != null && cl.medie[m - 1] >= 18 && cl.medie[m - 1] <= 29);
   let racc = '10-15';
   if (cl.primaGelata) { const lim = aggiungiGiorni(`2001-${cl.primaGelata}`, -30).slice(5); racc = lim < '10-01' ? '10-01' : lim < '10-15' ? lim : '10-15'; }
