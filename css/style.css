@@ -870,3 +870,6 @@ select.stretto { width: auto; }
 #disegnaMappa .m-oggetto.preso { opacity: .7; cursor: grabbing; }
 #disegnaMappa .mappa svg { cursor: crosshair; }
 #disegnaMappa .m-oggetto { touch-action: none; }
+
+.luna-box { margin: 6px 0; }
+.luna-box summary { cursor: pointer; font-size: .92rem; }

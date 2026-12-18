@@ -581,7 +581,17 @@ export function meteoPerImpianto(specie, tipo, meteo, oggi = isoOggi()) {
 }
 
 // Prima data utile per mettere in campo una coltura (oggi, se siamo già nel periodo giusto)
+// Prima data utile guardando il periodo e anche la luna: se quel giorno la fase non è quella del calendario lunare,
+// si passa al primo giorno della fase giusta, purché si resti nei mesi adatti. Meteo e temperature si controllano a parte, giorno per giorno.
 export function prossimaData(specie, tipo = tipoPredefinito(specie), oggi = isoOggi()) {
+  const d = prossimaDataPeriodo(specie, tipo, oggi); const vuole = lunaGiusta(specie, tipo);
+  if (vuole !== 'crescente' && vuole !== 'calante') return d;
+  const l = luna(d); if ((vuole === 'crescente') === l.crescente) return d;
+  const d2 = aggiungiGiorni(l.finoA, 1); const c = COLTURE[specie];
+  let lista = tipo === 'seme' ? c.semina : c.trapianto; if (!lista.length) lista = c.trapianto.length ? c.trapianto : c.semina;
+  return lista.includes(meseDi(d2)) ? d2 : d;
+}
+export function prossimaDataPeriodo(specie, tipo = tipoPredefinito(specie), oggi = isoOggi()) {
   const c = COLTURE[specie]; if (!c) return oggi;
   let lista = tipo === 'seme' ? c.semina : c.trapianto;
   if (!lista.length) lista = c.trapianto.length ? c.trapianto : c.semina;
@@ -797,7 +807,7 @@ export function calcolaPromemoria({ lotti = [], colture = [], attivita = [], met
     const tra = giorniTra(oggi, c.data_impianto);
     if (tra > 10) continue;
     const fin = finestraImpianto(c.specie, c.tipo_impianto || tipoPredefinito(c.specie), meteo, c.data_impianto, oggi);
-    const ln = lunaPer(c.specie, c.data_impianto < oggi ? oggi : c.data_impianto);
+    const ln = lunaPer(c.specie, c.data_impianto < oggi ? oggi : c.data_impianto, c.tipo_impianto || tipoPredefinito(c.specie));
     const breveMeteo = fin.stato === 'ok' ? 'meteo adatto' : fin.stato === 'sposta' ? `meglio dal ${formatoData(fin.consigliata)} (${fin.motivi[0] || 'meteo'})` : fin.stato === 'aspetta' ? `meglio aspettare (${fin.motivi[0] || 'meteo'})` : '';
     const prepara = tra >= 4 ? ` Preparati: ${c.tipo_impianto === 'seme' ? 'procurati i semi' : 'ordina o compra le piantine'} e sistema il terreno.` : '';
     out.push({ chiave: `${c.id}:impianto`, tipo: 'impianto', livello: tra < 0 ? 'alta' : 'media',
@@ -1240,6 +1250,7 @@ export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], 
   });
   const finiti = voci.some((v) => v.quanti);
   while (k < n) { const fl = filari[k++]; liberi.push({ filareId: fl.id, filare: fl.nome, perche: finiti ? 'Rimasto libero: i semi e le piantine che hai sono finiti.' : 'Rimasto libero: non c\'era spazio per un\'altra fila con le distanze giuste.' }); }
+  if (righe.some((r) => ['crescente', 'calante'].includes(lunaGiusta(r.specie, r.tipo)))) note.push('Le date tengono conto anche della luna: dove serve ho scelto il primo giorno della fase indicata dal calendario lunare. Meteo e temperature li ricontrollo io giorno per giorno.');
   return { righe, liberi, note, conta };
 }
 
@@ -1257,16 +1268,32 @@ export function luna(dataIso) {
   let fine = dataIso; for (let k = 1; k <= 16; k++) { const d = aggiungiGiorni(dataIso, k); if ((eta(d) < MESE_LUNARE / 2) !== crescente) break; fine = d; }
   return { eta: e, crescente, nome, icona, finoA: fine };
 }
-// Tradizione: in luna crescente quello che deve fare frutti e semi; in luna calante radici, bulbi e foglie che non devono salire a seme
-const DA_LUNA_CRESCENTE = new Set(['pomodoro', 'peperone', 'peperoncino', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fagiolino', 'fagiolo', 'pisello', 'fava', 'mais', 'fragola', 'basilico', 'aromatiche']);
-export const lunaGiusta = (specie) => (DA_LUNA_CRESCENTE.has(specie) ? 'crescente' : 'calante');
-/** La luna di quel giorno va d'accordo con la tradizione per questo ortaggio? */
-export function lunaPer(specie, dataIso) {
-  const l = luna(dataIso); const vuole = lunaGiusta(specie); const ok = (vuole === 'crescente') === l.crescente;
-  let prossima = null; if (!ok) prossima = aggiungiGiorni(l.finoA, 1);
+// Quale luna per semina e trapianto, ortaggio per ortaggio, secondo il calendario lunare di Ortoggi (Vivai Tassinari).
+// C = crescente, D = calante (decrescente), E = la fonte le indica entrambe, null = la fonte non dice niente.
+export const FONTE_LUNA = { nome: 'Ortoggi – Le fasi lunari nell\'orto', url: 'https://www.ortoggi.it/le_fasi_lunari_orto.php' };
+const LUNA_ORTAGGI = {
+  pomodoro: ['C', 'C'], peperone: ['C', 'C'], peperoncino: ['C', 'C'], melanzana: ['C', 'C'], zucchina: ['C', 'C'], zucca: ['C', 'C'], cetriolo: ['C', 'C'], anguria: ['C', 'C'], melone: ['C', 'C'],
+  fagiolino: ['C', null], fagiolo: ['C', null], pisello: ['C', null], prezzemolo: ['C', null], ravanello: ['C', null], carota: ['C', null], carciofo: ['C', null],
+  aglio: ['D', 'D'], scalogno: ['D', 'D'], cipolla: ['D', 'D'], porro: [null, 'D'], finocchio: ['D', 'D'], spinacio: ['D', 'D'], catalogna: ['D', 'D'], radicchio: ['D', 'D'],
+  lattuga: ['E', 'E'], bietola: ['E', 'D'], cime_di_rapa: ['E', 'D'], cavolo: ['D', 'E'], cavolfiore: ['D', 'E'], broccolo: ['D', 'E'], sedano: ['D', 'E'], basilico: ['E', 'C'], aromatiche: [null, 'C'],
+};
+// Lavori che la stessa fonte mette in luna calante
+export const LAVORI_LUNA_CALANTE = 'cimature, togliere le femminelle, rincalzare, concimare, mettere i tutori, raccogliere patate e cipolle';
+/** Che luna indica la fonte per questo ortaggio. tipo: 'seme' = semina, altrimenti trapianto. @returns {'crescente'|'calante'|'entrambe'|null} */
+export function lunaGiusta(specie, tipo = 'piantina') {
+  const r = LUNA_ORTAGGI[specie]; if (!r) return null;
+  const v = tipo === 'seme' ? (r[0] || r[1]) : (r[1] || r[0]);
+  return v === 'C' ? 'crescente' : v === 'D' ? 'calante' : v === 'E' ? 'entrambe' : null;
+}
+/** La luna di quel giorno va d'accordo con il calendario lunare per questo ortaggio? ok: true, false, oppure null se non c'è un'indicazione precisa */
+export function lunaPer(specie, dataIso, tipo = 'piantina') {
+  const l = luna(dataIso); const vuole = lunaGiusta(specie, tipo); const cosa = tipo === 'seme' ? 'la semina' : 'il trapianto';
+  if (!vuole) return { ...l, vuole, ok: null, prossima: null, testo: `${l.icona} ${l.nome}. Per questo ortaggio il calendario lunare non indica una fase.` };
+  if (vuole === 'entrambe') return { ...l, vuole, ok: null, prossima: null, testo: `${l.icona} ${l.nome}. Per ${cosa} di questo ortaggio il calendario lunare ammette sia la crescente sia la calante.` };
+  const ok = (vuole === 'crescente') === l.crescente; const prossima = ok ? null : aggiungiGiorni(l.finoA, 1);
   return { ...l, vuole, ok, prossima,
-    testo: ok ? `${l.icona} ${l.nome}: per tradizione è quella giusta (fino al ${formatoData(l.finoA)}).`
-      : `${l.icona} ${l.nome}: per tradizione si aspetterebbe la luna ${vuole}, dal ${formatoData(prossima)}. È un'usanza, non una regola: contano di più meteo e temperature.` };
+    testo: ok ? `${l.icona} ${l.nome}: per ${cosa} è quella indicata dal calendario lunare (fino al ${formatoData(l.finoA)}).`
+      : `${l.icona} ${l.nome}: per ${cosa} il calendario lunare indica la ${vuole}, dal ${formatoData(prossima)}. È un'usanza: contano di più meteo e temperature.` };
 }
 
 // ---------------------------------------------------------------------
@@ -1303,9 +1330,11 @@ export function finestraImpianto(specie, tipo, meteo, dataPrevista, oggi = isoOg
   if (g0 && g0.buono) return { stato: 'ok', consigliata: quando, finoA, motivi: [],
     sintesi: `Meteo adatto: minime sui ${g0.tmin.toFixed(0)} °C e niente piogge forti in arrivo.` };
   const motivi = g0 ? g0.motivi : [];
-  const buono = futuri.filter((d) => d > quando).find((d) => { const x = giudizioGiorno(specie, tipo, meteo, d); return x && x.buono; });
+  const buoni = futuri.filter((d) => d > quando).filter((d) => { const x = giudizioGiorno(specie, tipo, meteo, d); return x && x.buono; });
+  const vuole = lunaGiusta(specie, tipo); const conLuna = vuole === 'crescente' || vuole === 'calante' ? buoni.find((d) => luna(d).crescente === (vuole === 'crescente')) : null;
+  const buono = conLuna || buoni[0];   // tra i giorni di bel tempo preferisco quello con la luna giusta
   if (buono) return { stato: 'sposta', consigliata: buono, finoA, motivi,
-    sintesi: `Meglio aspettare: ${motivi.join(', ')}. Il primo giorno adatto è il ${formatoData(buono)}.` };
+    sintesi: `Meglio aspettare: ${motivi.join(', ')}. Il primo giorno adatto è il ${formatoData(buono)}${conLuna ? `, con la luna ${vuole}` : ''}.` };
   return { stato: 'aspetta', consigliata: null, finoA, motivi,
     sintesi: `Meglio aspettare: ${motivi.join(', ')}. Fino al ${formatoData(finoA)} non vedo giorni adatti: ricontrollo ogni giorno.` };
 }
@@ -1315,7 +1344,7 @@ export function prossimiImpianti({ colture = [], meteo = null, oggi = isoOggi(),
   for (const c of colture.filter((x) => x.stato === 'programmata' && giorniTra(oggi, x.data_impianto) <= giorni)) {
     const tipo = c.tipo_impianto || tipoPredefinito(c.specie); const k = [c.lotto_id, c.specie, c.varieta || '', tipo, c.data_impianto].join('|');
     if (!gruppi.has(k)) gruppi.set(k, { chiave: k, lottoId: c.lotto_id, specie: c.specie, varieta: c.varieta || null, tipo, data: c.data_impianto, ids: [], filari: 0,
-      tra: giorniTra(oggi, c.data_impianto), meteo: finestraImpianto(c.specie, tipo, meteo, c.data_impianto, oggi), luna: lunaPer(c.specie, c.data_impianto < oggi ? oggi : c.data_impianto) });
+      tra: giorniTra(oggi, c.data_impianto), meteo: finestraImpianto(c.specie, tipo, meteo, c.data_impianto, oggi), luna: lunaPer(c.specie, c.data_impianto < oggi ? oggi : c.data_impianto, tipo) });
     const g = gruppi.get(k); g.ids.push(c.id); g.filari++;
   }
   return [...gruppi.values()].sort((a, b) => a.data.localeCompare(b.data) || a.specie.localeCompare(b.specie));
@@ -1332,7 +1361,7 @@ export function cosaPiantare({ meteo = null, oggi = isoOggi(), mese = null, gior
     const c = COLTURE[specie]; const modi = [];
     for (const tipo of tipiPer(specie)) {
       const lista = tipo === 'seme' ? c.semina : c.trapianto; if (!lista.length) continue;
-      const da = soloCalendario ? (lista.includes(mese) ? rif : null) : prossimaData(specie, tipo, oggi);
+      const da = soloCalendario ? (lista.includes(mese) ? rif : null) : prossimaDataPeriodo(specie, tipo, oggi);
       if (soloCalendario && !da) continue;
       const dove = tipo !== 'seme' ? 'campo' : (!c.trapianto.length || SEMINA_DIRETTA.has(specie)) ? 'campo' : SEMINA_NEL_FORO.has(specie) ? 'foro' : 'semenzaio';
       const m = { tipo, dove, da, stato: 'dopo', sintesi: '' };

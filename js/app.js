@@ -2349,7 +2349,13 @@ async function viewAdesso(q) {
     testa = `<div class="card evidenza"><strong>📍 ${esc(CONFIG.nomeLuogo || 'Torvaianica')} · ${fData(oggi())}</strong>
       ${pross.length ? `<p class="piccolo">Prossimi 5 giorni: minime fino a <strong>${Math.round(tmin)} °C</strong>, massime fino a <strong>${Math.round(tmax)} °C</strong>, pioggia <strong>${Math.round(piog)} mm</strong>${raff >= 40 ? `, raffiche fino a <strong>${Math.round(raff)} km/h</strong>` : ''}.</p>`
         : '<p class="piccolo">Meteo non disponibile (serve la rete): ti mostro solo il periodo giusto.</p>'}
-      ${(() => { const l = R.luna(oggi()); return `<p class="piccolo">${l.icona} <strong>${l.nome}</strong> fino al ${fData(l.finoA)}. Per tradizione: ${l.crescente ? 'giorni buoni per ortaggi da frutto e da seme (pomodori, peperoni, zucchine, legumi)' : 'giorni buoni per radici, bulbi e foglie (aglio, cipolle, carote, lattughe, cavoli)'}. <span class="muted">È un'usanza, non è provato: decidono meteo e temperature.</span></p>`; })()}
+      ${(() => { const l = R.luna(oggi()); const nomi = (fase, tipo) => Object.keys(R.COLTURE).filter((k) => R.lunaGiusta(k, tipo) === fase && (tipo === 'seme' ? R.COLTURE[k].semina.length : R.COLTURE[k].trapianto.length)).map((k) => R.infoColtura(k).nome.split(/ \(| \//)[0].toLowerCase()).join(', ');
+        const fase = l.crescente ? 'crescente' : 'calante';
+        return `<details class="luna-box"><summary>${l.icona} <strong>${l.nome}</strong> fino al ${fData(l.finoA)} <span class="muted piccolo">cosa dice il calendario lunare</span></summary>
+          <p class="piccolo"><strong>Da seminare in luna ${fase}:</strong> ${esc(nomi(fase, 'seme'))}.</p>
+          <p class="piccolo"><strong>Da trapiantare in luna ${fase}:</strong> ${esc(nomi(fase, 'piantina'))}.</p>
+          ${l.crescente ? '' : `<p class="piccolo"><strong>Lavori da luna calante:</strong> ${esc(R.LAVORI_LUNA_CALANTE)}.</p>`}
+          <p class="muted piccolo">Dal calendario lunare di <a href="${R.FONTE_LUNA.url}" target="_blank" rel="noopener">Ortoggi</a>. È un'usanza contadina, non è provato che cambi il raccolto: sul sito decidono sempre meteo e temperature.</p></details>`; })()}
       <p class="muted piccolo">Guardo il periodo dell'anno e le previsioni per l'orto. Non serve aver programmato niente.</p></div>`;
   } else testa = `<div class="card evidenza"><strong>🗓️ ${R.MESI[mese - 1][0].toUpperCase() + R.MESI[mese - 1].slice(1)}</strong><p class="piccolo">Per un altro mese guardo solo il periodo: il meteo di quei giorni non si può ancora sapere.</p></div>`;
   const niente = !r.adesso.length && !r.aspetta.length;
@@ -3347,6 +3353,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [95, '🌔', 'Luna: semina e trapianto ortaggio per ortaggio', 'La luna ora segue il calendario lunare di Ortoggi, distinto tra semina e trapianto per ogni ortaggio, e il piano sceglie le date guardando anche la fase giusta. In "Cosa piantare adesso" tocca la riga della luna per vedere cosa si semina e cosa si trapianta in questi giorni.', '#/adesso'],
   [94, '🌔', 'Quando piantare: meteo, temperature e luna', 'L\'avviso del mattino ora dice, per le colture del tuo piano, se il meteo è adatto o se conviene aspettare, e com\'è la luna. In "Cosa piantare adesso" trovi la fase di oggi. La luna è un\'usanza: decidono meteo e temperature.', '#/adesso'],
   [93, '🗺️', 'Compost e altro sulla piantina', 'Sulla piantina ora compaiono le cose messe a mano dall\'amministratore, come il cumulo del compost, nel punto dove stanno davvero.', '#/'],
   [92, '🍉', 'Angurie più larghe, legumi in piantina', 'Come indica Orto Mio: le angurie vogliono 2 metri tra le file, e per fagiolini, fagioli e piselli il sito propone per prima la piantina (il seme resta possibile). Piselli a seme rugoso: meglio a febbraio–marzo.', '#/adesso/pisello'],
