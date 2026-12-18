@@ -2,8 +2,11 @@
 import { CONFIG } from './config.js';
 
 // Modalità visitatore: indirizzo con ?demo=1 → orto finto, nessun collegamento al database vero.
-if (new URLSearchParams(location.search).has('demo')) { try { sessionStorage.setItem('orto-demo', '1'); } catch { /* pazienza */ } }
-export const demo = (() => { try { return sessionStorage.getItem('orto-demo') === '1'; } catch { return false; } })();
+// ?demo=admin apre la stessa prova vista dall'amministratore: terreno finto con persone inventate.
+if (new URLSearchParams(location.search).has('demo')) { try { sessionStorage.setItem('orto-demo', new URLSearchParams(location.search).get('demo') === 'admin' ? 'admin' : '1'); } catch { /* pazienza */ } }
+const modoDemo = (() => { try { return sessionStorage.getItem('orto-demo'); } catch { return null; } })();
+export const demo = modoDemo === '1' || modoDemo === 'admin';
+export const demoAdmin = modoDemo === 'admin';
 const { createClient } = await import(demo ? './demo.js' : 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
 
 export const configurato = demo || (!CONFIG.supabaseUrl.includes('INCOLLA') && !CONFIG.supabaseKey.includes('INCOLLA'));

@@ -1,6 +1,9 @@
 // MODALITÀ VISITATORE: un orto finto, per far provare il sito senza registrarsi.
 // Niente passa da internet: i dati sono inventati, stanno nella memoria del browser e spariscono chiudendo la scheda.
 const UID = 'visitatore';
+// Prova da amministratore (?demo=admin): terreno finto con più lotti e persone inventate, per mostrare le pagine di chi gestisce.
+const ADMIN = (() => { try { return sessionStorage.getItem('orto-demo') === 'admin'; } catch { return false; } })();
+const CHIAVE = ADMIN ? 'orto-demo-dati-admin-1' : 'orto-demo-dati-2';
 const giorno = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const prossimo = (mese, g) => { const o = new Date(); let a = o.getFullYear(); const d = new Date(Date.UTC(a, mese - 1, g)); if (d < o) a += 1; return new Date(Date.UTC(a, mese - 1, g)).toISOString().slice(0, 10); };
 const serie = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
@@ -75,15 +78,30 @@ function datiIniziali() {
   // Chi prova fa tutto da zero (configurazione, piano, raccolti…) e niente viene salvato.
   const prova = [{ id: 2, nome: 'Lotto di prova', superficie_m2: 200, ordine: 1, descrizione: '80–90 m dal cancello lungo il muro', assegnato_a: UID,
     configurato: false, irrigazione: null, telo: null, pacciamatura: null, passo_cm: null, vena: null }];
+  if (ADMIN) {
+    const anno = giorno(0).slice(0, 4);
+    const persone = [{ id: UID, email: 'amministratore@esempio.it', nome: 'Tu (amministratore di prova)', ruolo: 'admin', stato: 'attivo', creato_il: giorno(-200) + 'T08:00:00Z' },
+      { id: 'p1', email: 'mario@esempio.it', nome: 'Mario (esempio)', ruolo: 'coltivatore', stato: 'attivo', creato_il: giorno(-120) + 'T08:00:00Z' },
+      { id: 'p2', email: 'lucia@esempio.it', nome: 'Lucia (esempio)', ruolo: 'coltivatore', stato: 'attivo', creato_il: giorno(-90) + 'T08:00:00Z' },
+      { id: 'p3', email: 'paolo@esempio.it', nome: 'Paolo (esempio)', ruolo: 'coltivatore', stato: 'in_attesa', creato_il: giorno(-2) + 'T08:00:00Z' }];
+    const lottiA = lotti.map((l) => ({ ...l, vena: null, intestatario: l.id === 5 ? 'Gianni (esempio, senza account)' : null, assegnato_a: l.id === 2 ? UID : l.id === 1 ? 'p1' : l.id === 4 ? 'p2' : null }));
+    const movimenti = [{ id: 1, data: `${anno}-01-10`, verso: 'uscita', categoria: 'Affitto del terreno', importo: 1000, lotto_id: null, chi: null, nota: 'Affitto annuale' },
+      { id: 2, data: `${anno}-01-12`, verso: 'entrata', categoria: 'Quota lotto', importo: 400, lotto_id: 2, chi: 'Tu', nota: null }, { id: 3, data: `${anno}-01-15`, verso: 'entrata', categoria: 'Quota lotto', importo: 400, lotto_id: 1, chi: 'Mario (esempio)', nota: null },
+      { id: 4, data: `${anno}-01-20`, verso: 'entrata', categoria: 'Anticipo', importo: 100, lotto_id: 4, chi: 'Lucia (esempio)', nota: null }, { id: 5, data: `${anno}-02-03`, verso: 'uscita', categoria: 'Acqua e irrigazione', importo: 85.5, lotto_id: null, chi: 'Ferramenta', nota: 'Tubi e raccordi' }];
+    const mappa_oggetti = [{ id: 1, tipo: 'compost', nome: 'Compost', x: 2, m: 30, largo: 2, lungo: 3 }, { id: 2, tipo: 'attrezzi', nome: 'Attrezzi', x: 8, m: 20, largo: 2, lungo: 2 }];
+    return { DB: { profili: persone, lotti: lottiA, filari, colture, attivita, raccolti, ricorrenze, cassette, raccolti_foto, raccolti_storico, vendita, ordini, eventi: [], eventi_partecipanti: [],
+      richieste_lotto: [{ id: 1, utente_id: 'p3', metri: 100, nota: 'Vorrei un lotto piccolo', stato: 'in_attesa', lotto_id: null, creato_il: new Date().toISOString() }],
+      movimenti, mappa_oggetti, diario: [], negozio_lotto: [{ lotto_id: 2, max_kg: 5, avvisi: true, avviso_canale: 'orto-esempio-della-prova' }] }, prossimoId: 1000 };
+  }
   return { DB: { profili, lotti: prova, filari: [], colture: [], attivita: [], raccolti: [], ricorrenze: [], cassette: [], raccolti_foto: [], raccolti_storico: [], vendita: [], ordini: [],
     eventi: [], eventi_partecipanti: [], richieste_lotto: [], negozio_lotto: [{ lotto_id: 2, max_kg: 5, avvisi: true, avviso_canale: 'orto-esempio-della-prova' }] }, prossimoId: 1000 };
 }
 
 let stato;
-try { stato = JSON.parse(sessionStorage.getItem('orto-demo-dati-2') || 'null'); } catch { stato = null; }
+try { stato = JSON.parse(sessionStorage.getItem(CHIAVE) || 'null'); } catch { stato = null; }
 if (!stato) stato = datiIniziali();
 const DB = stato.DB;
-const salva = () => { try { sessionStorage.setItem('orto-demo-dati-2', JSON.stringify(stato)); } catch { /* pazienza */ } };
+const salva = () => { try { sessionStorage.setItem(CHIAVE, JSON.stringify(stato)); } catch { /* pazienza */ } };
 const mieiLotti = () => DB.lotti.filter((l) => l.assegnato_a === UID).map((l) => l.id);
 
 class Domanda {
@@ -114,7 +132,7 @@ class Domanda {
     }
     const miei = mieiLotti();
     let righe = T.filter((r) => this.filtri.every((f) => f(r)))
-      .filter((r) => (this.t === 'profili' ? r.id === UID : this.t === 'lotti' ? miei.includes(r.id) : ['eventi', 'eventi_partecipanti'].includes(this.t) ? true : miei.includes(r.lotto_id)));
+      .filter((r) => ADMIN || (this.t === 'profili' ? r.id === UID : this.t === 'lotti' ? miei.includes(r.id) : ['eventi', 'eventi_partecipanti'].includes(this.t) ? true : miei.includes(r.lotto_id)));
     if (this.op === 'update') { righe.forEach((r) => Object.assign(r, this.riga)); salva(); return { data: righe[0] ? { ...righe[0] } : null, error: null }; }
     if (this.op === 'delete') { DB[this.t] = T.filter((r) => !righe.includes(r)); salva(); return { data: null, error: null }; }
     if (this.t === 'lotti') righe = righe.map((l) => ({ ...l, assegnatario: DB.profili.find((p) => p.id === l.assegnato_a) || null }));
@@ -139,6 +157,16 @@ export function createClient() {
         const tutti = voci.every((v) => v.prezzo_kg != null);
         DB.ordini.unshift({ id: Date.now(), lotto_id: voci[0].lotto_id, cliente: a.p_cliente, telefono: a.p_telefono, note: a.p_note, stato: 'nuovo', creato_il: new Date().toISOString(), voci,
           totale_kg: voci.reduce((t, v) => t + v.kg, 0), totale_euro: tutti ? Math.round(voci.reduce((t, v) => t + v.kg * v.prezzo_kg, 0) * 100) / 100 : null }); salva(); return { data: 1, error: null }; }
+      if (ADMIN) {   // le funzioni dell'amministratore, in piccolo: cambiano solo i dati finti della prova
+        if (nome === 'imposta_stato_utente') { const p = DB.profili.find((x) => x.id === a.p_utente); if (p && p.ruolo !== 'admin') p.stato = a.p_stato; salva(); return { data: null, error: null }; }
+        if (nome === 'libera_lotto' || nome === 'elimina_utente') { const quali = nome === 'libera_lotto' ? DB.lotti.filter((x) => x.id === a.p_lotto) : DB.lotti.filter((x) => x.assegnato_a === a.p_utente);
+          for (const x of quali) { if (nome === 'elimina_utente' || a.p_svuota) { for (const t of ['raccolti', 'attivita', 'ricorrenze', 'colture', 'filari', 'diario']) DB[t] = (DB[t] || []).filter((r) => r.lotto_id !== x.id); x.configurato = false; }
+            x.assegnato_a = null; x.intestatario = null; }
+          if (nome === 'elimina_utente') DB.profili = DB.profili.filter((p) => p.id !== a.p_utente); salva(); return { data: null, error: null }; }
+        if (nome === 'posto_libero') return { data: [{ da: 45, a: 50 }], error: null };
+        if (nome === 'rifiuta_richiesta') { const r = DB.richieste_lotto.find((x) => x.id === a.p_id); if (r) r.stato = 'rifiutata'; salva(); return { data: null, error: null }; }
+        if (nome === 'approva_richiesta') return errore('Nella prova l\'approvazione non crea davvero il lotto: sul sito vero sì.');
+      }
       const l = DB.lotti.find((x) => x.id === a.p_lotto);
       if (!l) return errore('Solo l\'amministratore può farlo.');
       if (nome === 'scegli_lotto') { if (l.assegnato_a) return errore('Questo lotto è già stato preso.'); if (mieiLotti().length) return errore('Hai già un lotto: per averne un altro chiedi all\'amministratore.'); l.assegnato_a = UID; salva(); return { data: null, error: null }; }
@@ -152,7 +180,7 @@ export function createClient() {
       getSession: async () => ({ data: { session: sessione } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signInWithPassword: async () => ({ data: { session: sessione }, error: null }),
-      signOut: async () => { sessionStorage.removeItem('orto-demo'); sessionStorage.removeItem('orto-demo-dati-2'); location.href = location.pathname; },
+      signOut: async () => { sessionStorage.removeItem('orto-demo'); sessionStorage.removeItem('orto-demo-dati-2'); sessionStorage.removeItem('orto-demo-dati-admin-1'); location.href = location.pathname; },
       signUp: async () => ({ data: { session: sessione }, error: null }),
       updateUser: async () => ({ data: {}, error: null }),
       resetPasswordForEmail: async () => ({ data: {}, error: null }),

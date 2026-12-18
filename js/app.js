@@ -144,7 +144,8 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
       ${sel}
     </header>
     ${nCoda ? `<div class="avviso-coda">📶 ${nCoda} registrazion${nCoda === 1 ? 'e' : 'i'} in attesa di rete <button class="link" id="btnCoda">Invia ora</button></div>` : ''}
-    ${db.demo ? `<div class="avviso-demo">👀 <strong>Prova da visitatore:</strong> l'orto è vuoto e lo costruisci tu da zero. Puoi provare tutto: niente viene salvato, e chiudendo la pagina si azzera.
+    ${db.demo ? `<div class="avviso-demo">${db.demoAdmin ? '🛠️ <strong>Prova da amministratore:</strong> un terreno finto con persone inventate. In <strong>Altro → Amministrazione</strong> vedi lotti, utenti, piantina e bilancio. Puoi toccare tutto: niente è vero e niente viene salvato.'
+      : '👀 <strong>Prova da visitatore:</strong> l\'orto è vuoto e lo costruisci tu da zero. Puoi provare tutto: niente viene salvato, e chiudendo la pagina si azzera.'}
       <span><a class="link" href="mailto:${esc(CONFIG.emailContatto)}?subject=${encodeURIComponent('Parere sul sito Orto Torvaianica')}">✉️ Dimmi cosa ne pensi</a> · <button class="link" data-giro>🧭 Come funziona</button> · <button class="link" id="esciDemo">Esci dalla prova</button></span></div>` : ''}
     ${S.offline ? '<div class="avviso-coda">📴 Senza rete: vedi i dati dell\'ultima apertura. Puoi registrare attività e raccolti, partono quando torna la connessione.</div>' : ''}
     <main>${corpo}</main>
@@ -3417,6 +3418,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [98, '🛠️', 'Prova da amministratore', 'Oltre alla prova da visitatore c\'è un secondo link che mostra il sito come lo vede chi gestisce un terreno, con lotti, persone e conti inventati. Serve per farlo vedere a chi vuole usarlo per il suo terreno.', '#/altro'],
   [97, '🧭', 'Come funziona, per chi arriva', 'Nella pagina di accesso e nella prova da visitatore c\'è una presentazione in otto passi che spiega cosa fa il sito, con esempi. Utile da mostrare a chi vuole un lotto.', '#/altro'],
   [96, '🌱', 'La proposta della settimana', 'Nella pagina Oggi trovi cosa si può piantare questa settimana nel tuo lotto, guardando periodo, meteo e luna. Con "Sì" finisce nel piano in un filare libero; con "No" non te lo ripropongo per quest\'anno.', '#/'],
   [95, '🌔', 'Luna: semina e trapianto ortaggio per ortaggio', 'La luna ora segue il calendario lunare di Ortoggi, distinto tra semina e trapianto per ogni ortaggio, e il piano sceglie le date guardando anche la fase giusta. In "Cosa piantare adesso" tocca la riga della luna per vedere cosa si semina e cosa si trapianta in questi giorni.', '#/adesso'],
