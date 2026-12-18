@@ -1265,6 +1265,36 @@ export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], 
   return { righe, liberi, note, conta };
 }
 
+/**
+ * Cosa dice il meteo per un oliveto nei prossimi giorni. Sono regole pratiche da manuale, da prendere come stime.
+ * @returns {Array<{icona, titolo, testo, livello:'alta'|'media'|'bassa'}>}
+ */
+export function consigliOliveto(meteo, oggi = isoOggi()) {
+  const out = []; if (!meteo || !meteo.giorni || !meteo.giorni.length) return out;
+  const fut = meteo.giorni.filter((g) => g.data >= oggi).slice(0, 6); const pas = meteo.giorni.filter((g) => g.data < oggi).slice(-7);
+  if (!fut.length) return out;
+  const mese = meseDi(oggi); const tmin = Math.min(...fut.map((g) => g.tmin ?? 99)); const tmax = Math.max(...fut.map((g) => g.tmax ?? -99));
+  const pioggia = fut.reduce((t, g) => t + (g.pioggia || 0), 0); const raff = Math.max(...fut.map((g) => g.raffiche || 0)); const caduta = pas.reduce((t, g) => t + (g.pioggia || 0), 0);
+  // primo periodo di due giorni asciutti e senza vento forte
+  const asciutto = (() => { for (let i = 0; i + 1 < fut.length; i++) if ((fut[i].pioggia || 0) < 1 && (fut[i + 1].pioggia || 0) < 1 && (fut[i].raffiche || 0) < 40) return fut[i].data; return null; })();
+  const metti = (icona, titolo, testo, livello = 'media') => out.push({ icona, titolo, testo, livello });
+  if (tmin <= -7) metti('🥶', `Gelo forte: minima ${tmin.toFixed(0)} °C`, 'Sotto i −7 °C l\'olivo può avere danni a rami e corteccia. Alle piante giovani conviene fasciare il tronco con tessuto non tessuto.', 'alta');
+  else if (tmin <= -2) metti('❄️', `Gelate: minima ${tmin.toFixed(0)} °C`, 'Le piante adulte reggono. Per quelle messe da uno o due anni, pacciama il piede e non potare finché gela.', 'media');
+  if (raff >= 60) metti('💨', `Vento forte: raffiche a ${raff.toFixed(0)} km/h`, 'Controlla tutori e legacci delle piante giovani. Se ci sono reti di raccolta stese, fissale o toglile.', 'alta');
+  if ([2, 3].includes(mese)) metti('✂️', 'Potatura', tmin > 0 && asciutto ? `Si può potare: niente gelo in arrivo, e dal ${formatoData(asciutto)} ci sono giorni asciutti.` : `Meglio aspettare a potare: ${tmin <= 0 ? 'è ancora previsto gelo' : 'è prevista pioggia, e i tagli bagnati si ammalano'}.`, 'media');
+  if ([3, 11].includes(mese)) metti('🛡️', 'Trattamento con il rame', asciutto ? `Giorno adatto dal ${formatoData(asciutto)}: servono almeno due giorni senza pioggia dopo il trattamento. Dosi e intervalli: quelli dell'etichetta.` : 'In questi giorni piove: il rame verrebbe lavato via. Aspetta una finestra asciutta.', 'media');
+  if ([5, 6].includes(mese)) { const guai = [raff >= 50 ? 'vento forte' : '', pioggia >= 20 ? 'piogge insistenti' : '', tmax >= 32 ? `caldo fino a ${tmax.toFixed(0)} °C` : ''].filter(Boolean);
+    metti('🌼', 'Fioritura', guai.length ? `In arrivo ${guai.join(' e ')}: possono far cadere fiori e ridurre le olive che legano. Non c'è molto da fare, ma evita trattamenti e lavori sulla chioma.` : 'Tempo buono per la fioritura: niente vento forte, piogge lunghe o caldo eccessivo.', guai.length ? 'media' : 'bassa'); }
+  if ([6, 7, 8].includes(mese) && tmax >= 30 && pioggia < 5 && caduta < 5) metti('💧', 'Caldo e niente pioggia', 'Le piante adulte resistono. Quelle messe da meno di tre anni vanno bagnate: 20–30 litri a pianta ogni 7–10 giorni.', 'media');
+  if ([7, 8, 9, 10].includes(mese)) { const medie = fut.map((g) => ((g.tmin ?? 20) + (g.tmax ?? 30)) / 2); const media = medie.reduce((a, b) => a + b, 0) / medie.length;
+    if (tmax >= 34) metti('🪰', 'Mosca dell\'olivo: il caldo la frena', `Con massime sui ${tmax.toFixed(0)} °C la mosca depone poco. Tieni comunque le trappole e guarda le olive una volta a settimana.`, 'bassa');
+    else if (media >= 20 && media <= 30) metti('🪰', 'Mosca dell\'olivo: tempo favorevole', `Temperature miti (media sui ${media.toFixed(0)} °C)${pioggia >= 5 || caduta >= 5 ? ' e umidità' : ''}: sono le condizioni che preferisce. Controlla trappole e olive: se trovi molte punture, valuta di anticipare la raccolta.`, 'alta'); }
+  if ([10, 11, 12].includes(mese)) metti('🫒', 'Raccolta', asciutto ? `Giorni buoni per raccogliere dal ${formatoData(asciutto)}: asciutto e senza vento forte. Olive bagnate fermentano in fretta: portale al frantoio entro uno o due giorni.` : 'Giorni di pioggia o vento: meglio non raccogliere olive bagnate. Ricontrollo ogni giorno.', 'media');
+  if ([3, 4, 10, 11].includes(mese) && pioggia + caduta >= 30 && tmax >= 12 && tmax <= 24) metti('🍂', 'Umido e mite: occhio di pavone', 'Piogge frequenti con temperature miti favoriscono le macchie tonde sulle foglie. Se ne vedi tante, il rame va dato alla prima finestra asciutta.', 'media');
+  if (!out.length) metti('✅', 'Nessun lavoro urgente', `Nei prossimi giorni: minime ${tmin.toFixed(0)} °C, massime ${tmax.toFixed(0)} °C, pioggia ${pioggia.toFixed(0)} mm. Per l'oliveto non c'è niente da segnalare.`, 'bassa');
+  return out;
+}
+
 // Un detto contadino per ogni mese: proverbi della tradizione italiana, da prendere con il sorriso
 export const DETTI = [
   'Sotto la neve pane, sotto l\'acqua fame.',

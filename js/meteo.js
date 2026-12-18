@@ -18,9 +18,9 @@ const CODICI = {
 };
 export function descriviCodice(c) { return CODICI[c] || ['🌡️', '']; }
 
-function url() {
+function url(lat = CONFIG.latitudine, lon = CONFIG.longitudine) {
   const p = new URLSearchParams({
-    latitude: CONFIG.latitudine, longitude: CONFIG.longitudine, timezone: 'Europe/Rome',
+    latitude: lat, longitude: lon, timezone: 'auto',
     past_days: '7', forecast_days: '16', wind_speed_unit: 'kmh',
     current: 'temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,' +
@@ -78,4 +78,19 @@ export async function caricaVentoOrario() {
     try { localStorage.setItem(CHIAVE_VENTO, JSON.stringify({ aggiornato: Date.now(), giorni })); } catch { /* ignora */ }
     return giorni;
   } catch { return cache ? cache.giorni : null; }
+}
+
+// Meteo di un altro posto (per esempio un oliveto lontano da Torvaianica), con la sua copia valida un'ora
+export async function caricaMeteoLuogo(lat, lon) {
+  const chiave = `orto-meteo-luogo-${Number(lat).toFixed(2)},${Number(lon).toFixed(2)}`;
+  let cache = null;
+  try { cache = JSON.parse(localStorage.getItem(chiave) || 'null'); } catch { /* ignora */ }
+  if (cache && Date.now() - cache.aggiornato < DURATA_CACHE) return cache;
+  try {
+    const risp = await fetch(url(lat, lon));
+    if (!risp.ok) throw new Error('Meteo non disponibile');
+    const m = normalizzaMeteo(await risp.json());
+    try { localStorage.setItem(chiave, JSON.stringify(m)); } catch { /* ignora */ }
+    return m;
+  } catch { return cache ? { ...cache, vecchio: true } : null; }
 }

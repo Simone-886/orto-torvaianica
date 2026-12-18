@@ -277,3 +277,10 @@ export async function oggettiMappa() {
   if (error) { if (/mappa_oggetti|schema cache|does not exist/i.test(error.message || '')) return null; throw traduciErrore(error); }
   return data;
 }
+
+// Oliveto in un altro posto: lo crea chi chiama, per sé. { manca: true } se il database non è ancora aggiornato.
+export async function creaOliveto(o) {
+  const r = await sb.rpc('crea_oliveto', { p_nome: o.nome, p_luogo: o.luogo, p_lat: o.lat, p_lon: o.lon, p_piante: o.piante, p_varieta: o.varieta, p_anno: o.anno });
+  if (r.error && /Could not find the function|crea_oliveto.*does not exist|PGRST202/i.test((r.error.message || '') + (r.error.code || ''))) return { manca: true };
+  return { id: ok(r) };
+}
