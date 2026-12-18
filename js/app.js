@@ -3423,6 +3423,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [100, '🔄', 'Numero di versione e tasto Aggiorna', 'In fondo alla pagina Altro vedi il numero di versione del sito. Se ti dico che c\'è una novità e non la vedi, tocca "Aggiorna adesso": scarica subito l\'ultima versione.', '#/altro'],
   [99, '🌱', 'La proposta della settimana si vede sempre', 'Il riquadro "Questa settimana" nella pagina Oggi ora c\'è anche quando non conviene piantare: ti dice cosa sarebbe di stagione e perché è meglio aspettare (pioggia, vento, freddo).', '#/'],
   [98, '🛠️', 'Prova da amministratore', 'Oltre alla prova da visitatore c\'è un secondo link che mostra il sito come lo vede chi gestisce un terreno, con lotti, persone e conti inventati. Serve per farlo vedere a chi vuole usarlo per il suo terreno.', '#/altro'],
   [97, '🧭', 'Come funziona, per chi arriva', 'Nella pagina di accesso e nella prova da visitatore c\'è una presentazione in otto passi che spiega cosa fa il sito, con esempi. Utile da mostrare a chi vuole un lotto.', '#/altro'],
@@ -4276,7 +4277,12 @@ function viewAltro() {
       <a class="card voce" href="privacy.html"><span>🔒</span>Privacy</a>
       ${S.installa ? '<button class="card voce" id="installa"><span>📲</span>Installa sulla schermata home</button>' : ''}
       ${ios ? '<div class="card voce"><span>📲</span>Per installare su iPhone<small>Safari → tasto Condividi → "Aggiungi alla schermata Home"</small></div>' : ''}
-    </div>`, { attivo: 'altro' });
+    </div>
+    <p class="muted piccolo centro-testo">Versione ${NOVITA_ULTIMA} del sito · <button type="button" class="link" id="aggiornaSito">🔄 Aggiorna adesso</button></p>`, { attivo: 'altro' });
+  document.getElementById('aggiornaSito').onclick = async (e) => { e.target.disabled = true; toast('Scarico l\'ultima versione…');
+    try { if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); }
+      if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } } catch { /* pazienza: ricarico lo stesso */ }
+    location.reload(); };
   document.getElementById('vediNovita').onclick = (e) => { e.preventDefault(); mostraNovita(true); };
   const bi = document.getElementById('installa');
   if (bi) bi.onclick = async () => { S.installa.prompt(); await S.installa.userChoice; S.installa = null; viewAltro(); };
