@@ -920,3 +920,7 @@ textarea { width: 100%; font: inherit; }
 .ol-regione summary { font-weight: 600; cursor: pointer; }
 .ol-regione ul { margin: 8px 0; padding-left: 18px; display: grid; gap: 6px; }
 .ol-regione .btn { margin: 4px 4px 0 0; }
+
+.ol-dati { margin: 4px 0; padding-left: 18px; display: grid; gap: 4px; }
+
+.griglia-due { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

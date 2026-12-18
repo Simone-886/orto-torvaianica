@@ -277,6 +277,7 @@ async function render() {
     if (a === 'posto') return viewNuovoPosto(q);
     if (a === 'correggi') return viewCorreggi(q);
     if (a === 'tempi') return viewTempiOliveto(q);
+    if (a === 'popola') return viewPopola(q);
     if (a === 'terra') return viewTerra(q);
     if (a === 'diario') return viewDiario(q);
     if (a === 'bilancio' && isAdmin()) return viewBilancio(q);
@@ -3445,6 +3446,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [108, '📥', 'Popola i dati del tuo oliveto', 'In Altro c\'è la voce Popola i dati: chi segue un oliveto scrive com\'è il terreno, l\'acqua, la varietà, i numeri di un\'analisi. Consigli e data di raccolta si adattano subito.', '#/popola'],
   [107, '📋', 'Oliveto in Molise: le indicazioni della Regione', 'Nella scheda dell\'oliveto, se il posto è in Molise, trovi le indicazioni del Servizio Fitosanitario regionale su mosca e rame e il collegamento ai comunicati dell\'anno.', '#/'],
   [106, '🏔️', 'L\'oliveto segue il clima del suo posto', 'Potatura, concime, rame, mosca e raccolta ora si calcolano dal clima vero del posto dove sta l\'oliveto (gelate e temperature degli ultimi cinque anni). E chi lo coltiva può cambiare i mesi da solo: il calendario si aggiorna subito.', '#/'],
   [104, '✍️', 'Ho sbagliato qualcosa? Correggimi', 'In Altro, e nella scheda dell\'oliveto, c\'è un tasto per scrivere cosa non torna: una data, un consiglio, un lavoro. Arriva a chi gestisce il sito, che lo usa per correggere. Nel calendario ora compaiono anche la raccolta delle piante che restano anni, come olivi e carciofi.', '#/correggi'],
@@ -4147,8 +4149,12 @@ function schedaOliveto(l, meteo) {
     <div class="riga-btn">${c ? `<button class="btn piccolo-btn" data-go="#/coltura/${c.id}">Scheda e lavori</button><button class="btn raccolto piccolo-btn" data-go="#/raccolto?coltura=${c.id}">🧺 Olive raccolte</button><button class="btn secondario piccolo-btn" data-go="#/diario?coltura=${c.id}&nuova=1">📷 Foto</button>` : ''}</div>
     <div class="ol-tempi"><strong>📅 I tempi di questo posto</strong>
       <div class="piccolo">✂️ Potatura: ${mesiTesto(T.tempi.potatura)} · 🌱 Concime: ${mesiTesto(T.tempi.concimazione)} · 🛡️ Rame: ${mesiTesto(T.tempi.rame)} · 🪰 Mosca: ${mesiTesto(T.tempi.trattamento)} · 🫒 Raccolta: dal ${Number(T.tempi.raccolta.slice(3))} ${R.MESI[Number(T.tempi.raccolta.slice(0, 2)) - 1]}</div>
-      <div class="muted piccolo">${T.da === 'io' ? 'Scelti da chi coltiva qui: valgono più di ogni calcolo.' : T.da === 'clima' ? esc(fraseClima(T.clima)) : 'Sono i tempi generici del centro Italia: appena arriva il clima del posto si adattano da soli.'}</div>
+      <div class="muted piccolo">${T.da === 'io' ? 'Scelti da chi coltiva qui: valgono più di ogni calcolo.' : T.da === 'clima' ? esc(fraseClima(T.clima) + (T.spostata ? ` Raccolta ${T.spostata < 0 ? 'anticipata' : 'spostata avanti'} perché la varietà è ${T.spostata < 0 ? 'precoce' : 'tardiva'}.` : '')) : 'Sono i tempi generici del centro Italia: appena arriva il clima del posto si adattano da soli.'}</div>
       <button class="link" data-go="#/tempi?lotto=${l.id}">Da noi si fa in altri mesi: cambia i tempi</button></div>
+    ${(() => { const d = datiPosto(l); const scritti = CAMPI_POSTO.filter(([k]) => d[k]).map(([k, nome]) => `${nome.replace(/^\S+ /, '')}: ${etichettaPosto(k, d[k]).replace(/ \(.*\)$/, '').toLowerCase()}`).concat(NUMERI_POSTO.filter(([k]) => d[k] != null && d[k] !== '').map(([k, nome, , , , um]) => `${nome} ${String(d[k]).replace('.', ',')}${um ? ' ' + um : ''}`)); const cons = consigliDaDati(d);
+      return `<div class="ol-tempi"><strong>📥 I dati del posto</strong>${scritti.length ? `<div class="piccolo">${esc(scritti.join(' · '))}</div>` : '<div class="piccolo muted">Ancora nessuno. Se sai com\'è il terreno, o hai un\'analisi, scrivilo: i consigli diventano più giusti.</div>'}
+        ${cons.length ? `<ul class="piccolo ol-dati">${cons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${d.appunti ? `<div class="piccolo muted">📝 ${esc(d.appunti)}</div>` : ''}
+        <button class="link" data-go="#/popola?lotto=${l.id}">${scritti.length ? 'Cambia o aggiungi dati' : 'Popola i dati'}</button></div>`; })()}
     ${inMolise(lat, lon) ? `<details class="ol-regione"><summary>📋 Dalla Regione Molise (Servizio Fitosanitario)</summary>
       <ul class="piccolo"><li><strong>Mosca:</strong> conta le olive punte direttamente sui frutti. Per le olive da olio la Regione ragiona su una soglia intorno al 10% di olive con punture fertili; per le olive da tavola e le varietà non del posto molto meno.</li>
       <li><strong>Se la mosca cresce a ridosso della maturazione:</strong> meglio raccogliere e molire presto che fare un trattamento in più.</li>
@@ -4168,10 +4174,74 @@ const filareOliveto = (l) => S.dati.filari.find((f) => f.lotto_id === l.id);
 function tempiScritti(l) { const f = S.dati && filareOliveto(l); if (!f || !String(f.note || '').startsWith(SEGNO_TEMPI)) return null;
   try { const t = JSON.parse(f.note.slice(SEGNO_TEMPI.length)); const mesi = (x) => Array.isArray(x) && x.length && x.every((m) => Number.isInteger(m) && m >= 1 && m <= 12);
     return mesi(t.potatura) && mesi(t.concimazione) && mesi(t.rame) && mesi(t.trattamento) && /^\d\d-\d\d$/.test(t.raccolta) ? t : null; } catch { return null; } }
+// I dati del posto scritti da chi lo coltiva (terreno, analisi, varietà…): stanno nella stessa nota dei tempi
+function datiPosto(l) { const f = S.dati && filareOliveto(l); if (!f || !String(f.note || '').startsWith(SEGNO_TEMPI)) return {};
+  try { const d = JSON.parse(f.note.slice(SEGNO_TEMPI.length)).dati; return d && typeof d === 'object' ? d : {}; } catch { return {}; } }
+const notaPosto = (tempi, dati) => { const o = { ...(tempi || {}) }; delete o.dati; if (dati && Object.keys(dati).length) o.dati = dati; return Object.keys(o).length ? SEGNO_TEMPI + JSON.stringify(o) : null; };
+const SPOSTA_RACCOLTA = { precoce: -10, media: 0, tardiva: 15 };
 function tempiOliveto(l) {
   const miei = tempiScritti(l); if (miei) return { tempi: miei, da: 'io' };
   const cl = l.lat != null ? climaInMemoria(l.lat, l.lon) : null;
-  return cl ? { tempi: R.tempiDaClima(cl), da: 'clima', clima: cl } : { tempi: { ...R.TEMPI_OLIVO_BASE }, da: 'base' };
+  const t = cl ? R.tempiDaClima(cl) : { ...R.TEMPI_OLIVO_BASE };
+  const gg = SPOSTA_RACCOLTA[datiPosto(l).maturazione] || 0;   // varietà precoce o tardiva: la raccolta si sposta
+  if (gg) t.raccolta = R.aggiungiGiorni(`2001-${t.raccolta}`, gg).slice(5);
+  return cl ? { tempi: t, da: 'clima', clima: cl, spostata: gg } : { tempi: t, da: 'base', spostata: gg };
+}
+// ---- "Popola i dati": cosa si può scrivere del posto, e cosa ne ricava il sito ----
+const CAMPI_POSTO = [
+  ['terreno', '🟤 Com\'è il terreno', [['', 'Non lo so'], ['argilloso', 'Argilloso (pesante, fa le crepe)'], ['medio', 'Medio impasto'], ['sciolto', 'Sciolto o sabbioso'], ['sassoso', 'Sassoso, con molto scheletro'], ['calcareo', 'Calcareo (bianco, gessoso)']]],
+  ['pendenza', '⛰️ Pendenza', [['', 'Non lo so'], ['piano', 'In piano'], ['lieve', 'Leggera'], ['forte', 'Forte o a terrazze']]],
+  ['esposizione', '🧭 Verso dove guarda', [['', 'Non lo so'], ['sud', 'Sud'], ['est', 'Est'], ['ovest', 'Ovest'], ['nord', 'Nord'], ['piano', 'È in piano']]],
+  ['acqua', '💧 Acqua', [['', 'Non lo so'], ['no', 'Solo la pioggia'], ['soccorso', 'Posso bagnare se serve'], ['impianto', 'C\'è l\'impianto di irrigazione']]],
+  ['uso', '🫒 Le olive servono per', [['', 'Non lo so'], ['olio', 'Olio'], ['tavola', 'Tavola'], ['tutti', 'Tutte e due']]],
+  ['maturazione', '⏱️ La varietà matura', [['', 'Non lo so'], ['precoce', 'Presto (precoce)'], ['media', 'Nella media'], ['tardiva', 'Tardi (tardiva)']]],
+  ['erba', '🌿 Sotto gli olivi', [['', 'Non lo so'], ['inerbito', 'Erba, la taglio'], ['lavorato', 'Terra lavorata'], ['misto', 'Un po\' e un po\'']]],
+];
+const NUMERI_POSTO = [['ph', 'pH', 3, 10, 0.1, ''], ['organica', 'Sostanza organica', 0, 15, 0.1, '%'], ['calcare', 'Calcare attivo', 0, 40, 0.1, '%'], ['distanza', 'Distanza tra le piante', 2, 15, 0.5, 'm'], ['resa', 'Resa al frantoio di solito', 5, 30, 0.5, '%']];
+const etichettaPosto = (chiave, v) => { const c = CAMPI_POSTO.find((x) => x[0] === chiave); const o = c && c[2].find((x) => x[0] === v); return o ? o[1] : v; };
+/** Cosa cambia nei consigli con i dati scritti da chi coltiva. Regole pratiche, da orto: non sostituiscono un tecnico. */
+function consigliDaDati(d) {
+  const out = []; const n = (k) => (d[k] === '' || d[k] == null ? null : Number(d[k]));
+  if (d.terreno === 'argilloso') out.push('Terreno argilloso: tiene l\'acqua. Cura gli scoli, non lavorarlo da bagnato e non esagerare con l\'acqua: i ristagni fanno marcire le radici.');
+  if (d.terreno === 'sciolto' || d.terreno === 'sassoso') out.push('Terreno che non trattiene: il concime rende di più diviso in due volte, e d\'estate la siccità si sente prima.');
+  if (d.terreno === 'calcareo' || (n('calcare') != null && n('calcare') > 10)) out.push('Molto calcare: l\'olivo lo sopporta bene, ma se le foglie giovani ingialliscono può mancare il ferro.');
+  if (n('ph') != null && n('ph') < 6) out.push(`pH ${String(d.ph).replace('.', ',')}: terreno acido per l'olivo, che preferisce da 6,5 a 8. Vale la pena chiedere a un tecnico se correggere con calce.`);
+  if (n('ph') != null && n('ph') > 8.3) out.push(`pH ${String(d.ph).replace('.', ',')}: molto alcalino. Alcuni elementi (ferro, boro) diventano difficili da assorbire.`);
+  if (n('organica') != null && n('organica') < 1.5) out.push('Poca sostanza organica: letame maturo o compost d\'autunno, e l\'erba tagliata lasciata sul posto, aiutano più del concime chimico.');
+  if (d.pendenza === 'forte') out.push('In pendenza: meglio l\'erba della terra lavorata, perché la pioggia forte si porta via il terreno.');
+  if (d.esposizione === 'nord') out.push('Esposto a nord: più freddo e più umido. Pota un po\' più tardi e tieni la chioma ariosa contro l\'occhio di pavone.');
+  if (d.acqua === 'no') out.push('Senza acqua: nei mesi secchi non c\'è rimedio, quindi conta la potatura equilibrata (meno chioma, meno sete).');
+  if (d.acqua === 'soccorso' || d.acqua === 'impianto') out.push('Con l\'acqua a disposizione: i momenti che contano sono la fioritura e l\'indurimento del nocciolo, tra giugno e luglio.');
+  if (d.uso === 'tavola' || d.uso === 'tutti') out.push('Olive da tavola: con la mosca si interviene molto prima, già alle prime punture.');
+  if (d.maturazione === 'precoce') out.push('Varietà precoce: la raccolta è anticipata di circa dieci giorni.');
+  if (d.maturazione === 'tardiva') out.push('Varietà tardiva: la raccolta è spostata avanti di circa due settimane.');
+  return out;
+}
+function viewPopola(q) {
+  const oliveti = S.lotti.filter((x) => eOliveto(x) && (isAdmin() || x.assegnato_a === S.sessione.user.id));
+  const opz = { indietro: '#/altro', attivo: 'altro', senzaLotto: true };
+  if (!oliveti.length) return layout('Popola i dati', `<div class="card"><h2>📥 Popola i dati</h2><p>Questa pagina serve a chi segue un oliveto in un altro posto: ci scrive quello che sa del suo terreno e il sito ne tiene conto.</p><button class="btn" data-go="#/posto/nuovo">Aggiungi un oliveto</button></div>`, opz);
+  const l = oliveti.find((x) => String(x.id) === q.get('lotto')) || oliveti[0]; const f = filareOliveto(l); if (!f) return vai('#/');
+  const d = datiPosto(l); const piene = Object.keys(d).filter((k) => d[k] !== '' && d[k] != null).length;
+  layout('Popola i dati', `
+    ${oliveti.length > 1 ? `<div class="card"><label>Quale oliveto<select id="pQuale">${oliveti.map((x) => `<option value="${x.id}" ${x.id === l.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label></div>` : ''}
+    <div class="card"><h2>📥 I dati di ${esc(l.nome)}</h2>
+      <p>Scrivi quello che sai del posto: da un'analisi del terreno, dalle carte della Regione, o dalla tua esperienza. Tutto è facoltativo: lascia vuoto quello che non sai. Appena salvi, consigli e raccolta ne tengono conto.</p>
+      <form id="fPopola">
+        ${CAMPI_POSTO.map(([k, nome, opzioni]) => `<label>${nome}<select name="${k}">${opzioni.map(([v, t]) => `<option value="${v}" ${(d[k] || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}
+        <h3>Se hai un'analisi del terreno o altri numeri</h3>
+        <div class="griglia-due">${NUMERI_POSTO.map(([k, nome, mn, mx, st, um]) => `<label>${nome}${um ? ` (${um})` : ''}<input name="${k}" type="number" inputmode="decimal" min="${mn}" max="${mx}" step="${st}" value="${d[k] ?? ''}"></label>`).join('')}</div>
+        <label>Altro che vuoi ricordare del posto<textarea name="appunti" rows="3" maxlength="600" placeholder="es. La parte bassa gela di più. Frantoio a novembre. Analisi del 2024.">${esc(d.appunti || '')}</textarea></label>
+        <button class="btn grande" type="submit">Salva i dati</button>
+      </form>
+      <p class="muted piccolo">${piene ? `Hai già scritto ${piene} ${piene === 1 ? 'dato' : 'dati'}. ` : ''}Li vede solo chi coltiva questo oliveto e chi gestisce il sito. Non scrivere qui nomi, telefoni o indirizzi.</p></div>`, opz);
+  const pq = document.getElementById('pQuale'); if (pq) pq.onchange = () => vai(`#/popola?lotto=${pq.value}`);
+  document.getElementById('fPopola').onsubmit = async (e) => { e.preventDefault(); const fd = new FormData(e.target); const nuovi = {};
+    for (const [k] of CAMPI_POSTO) if (fd.get(k)) nuovi[k] = String(fd.get(k));
+    for (const [k, , mn, mx] of NUMERI_POSTO) { const v = String(fd.get(k) || '').replace(',', '.'); if (v !== '' && Number.isFinite(Number(v)) && Number(v) >= mn && Number(v) <= mx) nuovi[k] = Number(v); }
+    const ap = String(fd.get('appunti') || '').trim(); if (ap) nuovi.appunti = ap.slice(0, 600);
+    const nota = notaPosto(tempiScritti(l), nuovi);
+    if (await conErrore(() => db.aggiorna('filari', f.id, { note: nota })) !== undefined) { f.note = nota; applicaTempiPosti(); try { localStorage.removeItem('orto-avvisi-db'); } catch { /* ignora */ } toast('Dati salvati ✓'); vai(`#/lotto/${l.id}`); } };
 }
 const mesiTesto = (mm) => { const v = [...mm].sort((a, b) => a - b); const fila = v.every((m, i) => i === 0 || m === v[i - 1] + 1); return v.length > 2 && fila ? `${R.MESI[v[0] - 1]}–${R.MESI[v[v.length - 1] - 1]}` : v.map((m) => R.MESI[m - 1]).join(' e '); };
 const quandoNelMese = (mmgg) => { const g = Number(mmgg.slice(3)); return `${g <= 10 ? 'inizio' : g <= 20 ? 'metà' : 'fine'} ${R.MESI[Number(mmgg.slice(0, 2)) - 1]}`; };
@@ -4215,8 +4285,8 @@ function viewTempiOliveto(q) {
   document.getElementById('fTempi').onsubmit = (e) => { e.preventDefault(); const o = {};
     for (const b of $app.querySelectorAll('[data-mesi]')) { o[b.dataset.mesi] = [...b.querySelectorAll('input:checked')].map((i) => Number(i.value)); if (!o[b.dataset.mesi].length) return toast('Segna almeno un mese per ogni lavoro'); }
     o.raccolta = `${document.getElementById('tMese').value}-${document.getElementById('tGiorno').value}`;
-    salva(SEGNO_TEMPI + JSON.stringify(o), 'Tempi salvati: il calendario è aggiornato ✓'); };
-  const tc = document.getElementById('tClima'); if (tc) tc.onclick = () => salva(null, 'Tornati i tempi calcolati ✓');
+    salva(notaPosto(o, datiPosto(l)), 'Tempi salvati: il calendario è aggiornato ✓'); };
+  const tc = document.getElementById('tClima'); if (tc) tc.onclick = () => salva(notaPosto(null, datiPosto(l)), 'Tornati i tempi calcolati ✓');
 }
 const nearG = (mmgg) => { const g = Number(mmgg.slice(3)); return ['01', '10', '15', '20', '25'].reduce((a, b) => (Math.abs(Number(b) - g) < Math.abs(Number(a) - g) ? b : a)); };
 async function riempiOliveti() {
@@ -4504,6 +4574,7 @@ function viewAltro() {
       <a class="card voce" href="#/terra"><span>🍂</span>Compost, concimi e semi<small>Crea il cumulo, calcola paglia e concime per i tuoi metri, segui le piantine dal seme</small></a>
       <a class="card voce" href="#/ricorrenze"><span>🔁</span>Le mie attività ricorrenti<small>Concime, trattamenti e altro, con la cadenza che scegli tu</small></a>
       ${soloFuori() ? '' : '<a class="card voce" href="#/sole"><span>☀️</span>Sole sul terreno<small>Come si muovono luce e ombre, ora per ora</small></a>'}
+      ${S.lotti.some((x) => eOliveto(x) && (isAdmin() || x.assegnato_a === S.sessione.user.id)) ? `<a class="card voce" href="#/popola"><span>📥</span>Popola i dati<small>Scrivi quello che sai del tuo oliveto (terreno, analisi, varietà): il sito ne tiene conto</small></a>` : ''}
       <a class="card voce" href="#/correggi"><span>✍️</span>Ho sbagliato qualcosa? Correggimi<small>${isAdmin() ? 'Le correzioni che arrivano da chi coltiva: leggile e segnale come recepite' : 'Se un consiglio o una data non tornano, scrivilo: serve a migliorare il sito'}</small></a>
       <a class="card voce" href="#/guida"><span>📖</span>Guida agli ortaggi<small>Come si pianta, sostegni, tagli, problemi e le parole spiegate semplici</small></a>
       <a class="card voce" href="#/consigli"><span>💡</span>Consigli<small>Terreno, colture, rame, irrigazione</small></a>
