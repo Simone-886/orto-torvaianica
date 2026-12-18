@@ -62,6 +62,8 @@ function parametri() {
   return { parti: (percorso || '/').split('/').filter(Boolean), q: new URLSearchParams(query || '') };
 }
 
+// Chi coltiva il lotto: la persona con l'account, oppure il nome scritto a mano dall'amministratore per chi l'account non ce l'ha
+const chiDi = (l) => l.assegnatario?.nome || l.assegnatario?.email || (l.intestatario ? `${l.intestatario} (senza account)` : '');
 function lottiVisibili() {
   if (S.lottoSel === 'tutti') return S.lotti;
   const l = S.lotti.find((x) => String(x.id) === String(S.lottoSel));
@@ -97,7 +99,7 @@ async function caricaDati(forza = false) {
 async function scaricaDati() {
   S.lotti = await db.lotti();
   // tutti i lotti per la piantina (di quelli altrui si sa solo se sono liberi)
-  S.mappa = isAdmin() ? S.lotti.map((l) => ({ ...l, libero: !l.assegnato_a }))
+  S.mappa = isAdmin() ? S.lotti.map((l) => ({ ...l, libero: !l.assegnato_a && !l.intestatario }))
     : await db.mappaLotti().catch(() => S.lotti.map((l) => ({ ...l, libero: false })));
   if (S.lottoSel !== 'tutti' && !S.lotti.some((l) => String(l.id) === String(S.lottoSel))) S.lottoSel = 'tutti';
   const ids = S.lotti.map((l) => l.id);
@@ -468,7 +470,7 @@ async function viewOggi() {
     const toccata = ev.target.closest?.('[data-meta]')?.dataset.meta || metaCorrente();
     const mio = mioLotto(l);
     if (mio || isAdmin()) { // i propri lotti (e per l'amministratore tutti) si aprono
-      const chi = mio ? '' : isAdmin() ? (l.assegnatario ? `Coltivato da ${l.assegnatario.nome || l.assegnatario.email}.` : 'Lotto libero: si assegna da Amministrazione → Lotti, oppure lo sceglie il coltivatore.') : '';
+      const chi = mio ? '' : isAdmin() ? (chiDi(l) ? `Coltivato da ${chiDi(l)}.` : 'Lotto libero: si assegna da Amministrazione → Lotti, oppure lo sceglie il coltivatore.') : '';
       const r = await schedaLotto(l, { apri: toccata, nota: chi, mio, scegli: false });
       if (r) { if (r !== 'tutto') localStorage.setItem('orto-meta', r); else localStorage.setItem('orto-meta', 'tutto'); vai(`#/lotto/${l.id}?meta=${r}`); }
       return;
@@ -1372,7 +1374,7 @@ function viewSole(q) {
     if (cv) {
       if (!scena3d || scena3d.canvas !== cv) { scena3d = creaScena(cv, { lat: CONFIG.latitudine, lon: CONFIG.longitudine, rotazione: ROTAZIONE_MAPPA, altezzaAlberi: CONFIG.altezzaAlberiM || 8 }); scena3d.canvas = cv; primaVolta3d = true; }
       const posL = (l) => { const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(l.descrizione || ''); return m ? { l0: Number(m[1]), l1: Number(m[2]) } : null; };
-      const lotti3 = lottiMappa.map((l) => ({ id: l.id, nome: l.nome, libero: l.libero != null ? l.libero : !l.assegnato_a, ...(posL(l) || {}) })).filter((l) => l.l0 != null);
+      const lotti3 = lottiMappa.map((l) => ({ id: l.id, nome: l.nome, libero: l.libero != null ? l.libero : !l.assegnato_a && !l.intestatario, ...(posL(l) || {}) })).filter((l) => l.l0 != null);
       if (geoDi !== iso) preparaLotto();
       const mio = lottoOmbre && posL(lottoOmbre);
       const col3 = (c) => ({ pomodoro: '#2e7d32', peperone: '#43a047', melanzana: '#5e35b1', mais: '#9e9d24', fagiolino: '#558b2f', fagiolo: '#558b2f', pisello: '#7cb342', fava: '#689f38', carciofo: '#78909c', zucchina: '#66bb6a', cetriolo: '#4caf50' }[c.specie] || '#81c784');
@@ -1878,7 +1880,7 @@ function viewLotto(id, q = new URLSearchParams()) {
     <div class="card info-lotto">
       <div><strong>${l.superficie_m2 || '–'} m²</strong><span class="muted piccolo">${esc(l.descrizione || '')}</span></div>
       <div><strong>${kg(kgAnno)} kg</strong><span class="muted piccolo">raccolti nel ${anno}</span></div>
-      ${isAdmin() ? `<div><span class="muted piccolo">Assegnato a</span> ${esc(l.assegnatario?.nome || l.assegnatario?.email || 'nessuno')}</div>` : ''}
+      ${isAdmin() ? `<div><span class="muted piccolo">Assegnato a</span> ${esc(chiDi(l) || 'nessuno')}</div>` : ''}
       ${l.configurato ? `<div class="largo"><span class="muted piccolo">${esc(conf.join(' · ') || 'Configurato')}</span>
         <button class="link" data-go="#/configura/${l.id}">Cambia impostazioni</button>
         ${isAdmin() ? '<button class="link pericolo-link" id="lAzzera">Azzera tutto il lotto</button>' : ''}</div>` : ''}
@@ -4118,7 +4120,7 @@ async function viewBilancio(q) {
       </form></details>
     <details class="card tendina"><summary>🏡 Quote dei lotti <span class="muted piccolo">${quote.filter((x) => x.pagato > 0).length} su ${quote.length} hanno versato</span></summary>
       <p class="muted piccolo">Somma di "Quota lotto" e "Anticipo" segnati su ogni lotto nel ${anno}.</p>
-      ${quote.map((x) => `<div class="riga-tit bil-riga"><span>${esc(x.l.nome)} <span class="muted piccolo">${x.l.superficie_m2 || '–'} m²${x.l.assegnatario ? ' · ' + esc(x.l.assegnatario.nome || '') : ' · libero'}</span></span><strong class="${x.pagato > 0 ? 'bil-su' : 'muted'}">${x.pagato > 0 ? euro(x.pagato) : '—'}</strong></div>`).join('')}</details>
+      ${quote.map((x) => `<div class="riga-tit bil-riga"><span>${esc(x.l.nome)} <span class="muted piccolo">${x.l.superficie_m2 || '–'} m²${chiDi(x.l) ? ' · ' + esc(chiDi(x.l)) : ' · libero'}</span></span><strong class="${x.pagato > 0 ? 'bil-su' : 'muted'}">${x.pagato > 0 ? euro(x.pagato) : '—'}</strong></div>`).join('')}</details>
     ${lista.length ? `<details class="card tendina"><summary>📊 Per voce</summary>
       ${ent.length ? `<div class="etichetta">Entrate</div>${perCat(ent).map(([c, v]) => `<div class="riga-tit bil-riga"><span>${esc(c)}</span><strong>${euro(v)}</strong></div>`).join('')}` : ''}
       ${usc.length ? `<div class="etichetta">Uscite</div>${perCat(usc).map(([c, v]) => `<div class="riga-tit bil-riga"><span>${esc(c)}</span><strong>${euro(v)}</strong></div>`).join('')}` : ''}</details>
@@ -4288,14 +4290,14 @@ async function viewAdmin(q) {
   let corpo = '';
 
   if (vista === 'panoramica') {
-    corpo = mappaTerreno(S.lotti, { stato: (l) => (!l.assegnato_a ? 'libero' : l.assegnato_a === S.sessione.user.id ? 'mio' : 'preso'),
+    corpo = mappaTerreno(S.lotti, { stato: (l) => (l.assegnato_a === S.sessione.user.id ? 'mio' : !l.assegnato_a && !l.intestatario ? 'libero' : 'preso'),
       attributi: (l) => `data-go="#/lotto/${l.id}" role="link" tabindex="0"` }) + S.lotti.map((l) => {
       const cs = d.colture.filter((c) => c.lotto_id === l.id && c.stato === 'attiva');
       const ult = d.attivita.find((a) => a.lotto_id === l.id);
       const k = d.raccolti.filter((r) => r.lotto_id === l.id && r.data.startsWith(String(anno))).reduce((s, r) => s + Number(r.kg), 0);
       return `<a class="card lotto-card" href="#/lotto/${l.id}">
         <div class="riga-tit"><strong>${esc(l.nome)}</strong><span class="muted piccolo">${l.superficie_m2 || '–'} m²</span></div>
-        <div class="muted piccolo">👤 ${esc(l.assegnatario?.nome || l.assegnatario?.email || 'non assegnato')}</div>
+        <div class="muted piccolo">👤 ${esc(chiDi(l) || 'non assegnato')}</div>
         <div class="chips">${cs.length ? cs.map((c) => `<span class="chip">${etichetta(c)}</span>`).join('') : '<span class="muted piccolo">Niente in campo</span>'}</div>
         <div class="piccolo">Ultima attività: ${ult ? `${R.TIPI_ATTIVITA[ult.tipo].icona} ${R.TIPI_ATTIVITA[ult.tipo].label}, ${fData(ult.data)}` : '—'}
           · <strong>${kg(k)} kg</strong> nel ${anno}</div></a>`;
@@ -4305,7 +4307,7 @@ async function viewAdmin(q) {
   if (vista === 'quote') corpo = quoteTerreno(S.lotti);
   if (vista === 'lotti') {
     corpo = `${S.lotti.map((l) => `<div class="card riga-tit"><div><strong>${esc(l.nome)}</strong> <span class="muted piccolo">${l.superficie_m2 || '–'} m²</span>
-        <div class="muted piccolo">👤 ${esc(l.assegnatario?.nome || l.assegnatario?.email || 'non assegnato')}</div></div>
+        <div class="muted piccolo">👤 ${esc(chiDi(l) || 'non assegnato')}</div></div>
         <button class="btn secondario piccolo-btn" data-go="#/admin/lotto/${l.id}">Modifica</button></div>`).join('')}
       <button class="btn grande" data-go="#/admin/lotto/nuovo">＋ Aggiungi un lotto e assegnalo</button>
       <button class="btn secondario grande" data-go="#/admin/lotto/prova">🎈 Crea un'area di prova</button>
@@ -4341,13 +4343,24 @@ async function viewAdmin(q) {
     const posti = {}; for (const r of rich) posti[r.id] = await db.postoLibero(r.metri).catch(() => null);
     const nomeDi = (id) => { const p = persone.find((x) => x.id === id); return p ? (p.nome || p.email) : 'Qualcuno'; };
     const cimaL = Math.max(90, ...S.lotti.map((l) => { const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(l.descrizione || ''); return m ? Number(m[2]) : 0; }));
+    const colonnaInt = S.lotti.length && 'intestatario' in S.lotti[0];
+    const conNome = S.lotti.filter((l) => l.intestatario); const liberiPerNome = S.lotti.filter((l) => !l.assegnato_a && !l.intestatario);
+    const senzaAccount = `<div class="etichetta">👤 Persone senza account (${conNome.length})</div>
+      ${conNome.map((l) => `<div class="card riga-tit"><span><strong>${esc(l.intestatario)}</strong><br><span class="muted piccolo">🌿 ${esc(l.nome)} · ${l.superficie_m2 || '–'} m² · il lotto lo gestisci tu</span></span>
+        <button class="btn pericolo piccolo-btn" data-via-nome="${l.id}">Togli</button></div>`).join('')}
+      ${!colonnaInt ? '<div class="card evidenza">Per associare un lotto a una persona senza account va eseguito una volta l\'aggiornamento del database (file <code>aggiornamento-intestatario.sql</code>).</div>'
+        : `<details class="card tendina"><summary>＋ Aggiungi una persona senza account</summary>
+        <p class="muted piccolo">Per chi non si è registrato sul sito. Scrivi il nome e scegli il lotto: risulta occupato e nessun altro può prenderlo. Il lotto lo gestisci tu al suo posto. Se poi si registra, apri il lotto e assegnalo al suo account: i dati restano.</p>
+        ${liberiPerNome.length ? `<form id="fNome"><label>Nome<input id="inNome" required maxlength="60" placeholder="es. Alessandro"></label>
+          <label>Lotto<select id="inLotto">${liberiPerNome.map((l) => `<option value="${l.id}">${esc(l.nome)} · ${l.superficie_m2 || '–'} m²</option>`).join('')}</select></label>
+          <button class="btn grande" type="submit">Associa al lotto</button></form>` : '<p class="avviso">Non ci sono lotti liberi. Se il lotto è associato a un\'altra persona, prima toglilo a lei.</p>'}</details>`}`;
     corpo = `${rich.length ? `<div class="etichetta">🌱 Richieste di lotto (${rich.length})</div>${rich.map((r) => { const po = posti[r.id];
         return `<div class="card evidenza"><div class="riga-tit"><strong>${esc(nomeDi(r.utente_id))}</strong><span class="pill gialla">${r.metri} m²</span></div>
           <div class="muted piccolo">chiesto il ${fData(r.creato_il.slice(0, 10))}${r.nota ? ' · "' + esc(r.nota) + '"' : ''}</div>
           ${po ? `<p class="piccolo">📐 Posto proposto: <strong>da ${kg(cimaL - Number(po.a))} a ${kg(cimaL - Number(po.da))} m dal paletto 1</strong>, verso il cancello, largo 20 m. Paletti nuovi: sulla fila a ${kg(cimaL - Number(po.da))} m, a 0, 10 e 20 m verso la rete. Dopo l'approvazione li trovi numerati nella scheda Quote.</p>`
             : '<p class="piccolo">⚠️ Non c\'è abbastanza spazio libero per questa misura.</p>'}
           <div class="riga-btn">${po ? `<button class="btn piccolo-btn" data-approva="${r.id}">✓ Approva e crea il lotto</button>` : ''}<button class="btn pericolo piccolo-btn" data-rifiuta="${r.id}">Rifiuta</button></div></div>`; }).join('')}` : ''}
-      `+`${gestibile ? '' : '<div class="card evidenza">Per autorizzare e bloccare le persone va eseguito una volta l\'aggiornamento del database (file <code>aggiornamento-autorizzazioni.sql</code>).</div>'}
+      `+ senzaAccount +`${gestibile ? '' : '<div class="card evidenza">Per autorizzare e bloccare le persone va eseguito una volta l\'aggiornamento del database (file <code>aggiornamento-autorizzazioni.sql</code>).</div>'}
       ${gruppo('⏳ In attesa della tua autorizzazione', persone.filter((p) => st(p) === 'in_attesa'))}
       ${gruppo('✓ Autorizzati', persone.filter((p) => ['attivo', 'admin'].includes(st(p))))}
       ${gruppo('🔒 Bloccati', persone.filter((p) => st(p) === 'bloccato'))}
@@ -4409,6 +4422,14 @@ async function viewAdmin(q) {
       if (fatto === 'bloccato') await chiedi(`Ho cancellato i dati di ${nomeP}, liberato ${suoi.length ? 'il suo lotto' : 'la persona'} e bloccato il suo accesso.\n\nNome ed email restano nell'elenco come "bloccato": per toglierli del tutto serve un aggiornamento del database, da eseguire una volta su Supabase.`, 'Ho capito', 'Chiudi');
       else toast(`${nomeP} cancellato ✓`);
       render(); }));
+    const fNome = document.getElementById('fNome');
+    if (fNome) fNome.onsubmit = async (e) => { e.preventDefault(); const nome = document.getElementById('inNome').value.trim(); if (!nome) return;
+      e.submitter.disabled = true;
+      const r = await conErrore(() => db.aggiorna('lotti', Number(document.getElementById('inLotto').value), { intestatario: nome }));
+      if (r) { S.lotti = []; invalida(); toast(`${r.nome} associato a ${nome} ✓`); render(); } else e.submitter.disabled = false; };
+    document.querySelectorAll('[data-via-nome]').forEach((b) => (b.onclick = async () => { const l = S.lotti.find((x) => String(x.id) === b.dataset.viaNome);
+      if (!(await chiedi(`Togliere ${l.intestatario} da ${l.nome}? Il lotto torna libero. Filari, colture e raccolti restano: per cancellarli usa "Azzera il lotto".`, 'Togli'))) return;
+      if (await conErrore(() => db.aggiorna('lotti', l.id, { intestatario: null }))) { S.lotti = []; invalida(); toast('Tolto'); render(); } }));
     document.querySelectorAll('[data-libera]').forEach((b) => (b.onclick = async () => {
       const l = S.lotti.find((x) => String(x.id) === b.dataset.libera); if (!l) return;
       const nomeP = chi(l.assegnato_a);
@@ -4580,6 +4601,8 @@ function viewFormLotto(id, apriProva = false) {
         <label>Posizione / descrizione<input id="desc" value="${esc(l.descrizione || '')}" placeholder="es. 45–50 m dal cancello · attacco A1"></label>
         <label>Ordine<input id="ordine" type="number" inputmode="numeric" value="${l.ordine ?? S.lotti.length + 1}"></label>
         <label>Assegnato a${scelta(l.assegnato_a)}</label>
+        ${'intestatario' in l ? `<label>Oppure persona senza account<input id="intest" maxlength="60" value="${esc(l.intestatario || '')}" placeholder="es. Alessandro"></label>
+        <p class="muted piccolo">Per chi non si è registrato: scrivi solo il nome. Se scegli un account qui sopra, questo nome viene tolto.</p>` : ''}
         <button class="btn grande" type="submit">Salva</button>
         <button type="button" class="btn secondario" id="azz">🗑️ Azzera il lotto (filari, colture, raccolti)</button>
         <p class="muted piccolo">Quando cambia la persona: scegli la nuova qui sopra e salva. Ti chiedo io se azzerare il lotto, così chi arriva parte dalla configurazione guidata. Il lotto resta dov'è, con la sua misura.</p>
@@ -4590,6 +4613,7 @@ function viewFormLotto(id, apriProva = false) {
       const riga = { nome: document.getElementById('nome').value.trim(), superficie_m2: Number(document.getElementById('sup').value) || null,
         descrizione: document.getElementById('desc').value.trim() || null, ordine: Number(document.getElementById('ordine').value) || 0,
         assegnato_a: document.getElementById('assegna').value || null };
+      const inI = document.getElementById('intest'); if (inI) riga.intestatario = riga.assegnato_a ? null : (inI.value.trim() || null);
       // superficie cambiata e posizione lasciata com'era: ricalcolo io il confine verso il cancello
       if (pos && riga.superficie_m2 && riga.superficie_m2 !== l.superficie_m2 && (riga.descrizione || '') === (l.descrizione || '')) {
         const da = pos.a - lungoDi(riga.superficie_m2);
@@ -4631,7 +4655,7 @@ function scaricaCsv(nome, intestazione, righe) {
 }
 const numIt = (n) => String(n).replace('.', ',');
 const nomeLotto = (id) => S.lotti.find((l) => l.id === id)?.nome || '';
-const chiLotto = (id) => { const l = S.lotti.find((x) => x.id === id); return l?.assegnatario?.nome || l?.assegnatario?.email || ''; };
+const chiLotto = (id) => { const l = S.lotti.find((x) => x.id === id); return l ? chiDi(l) : ''; };
 
 function esportaRaccolti(anno) {
   const d = S.dati;
