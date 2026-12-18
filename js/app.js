@@ -467,7 +467,12 @@ async function viewOggi() {
       <p>Ti guido passo passo: filari, fori, irrigazione, telo e pacciamatura. Alla fine il sito crea lo schema del lotto.</p>
       <button class="btn grande" data-go="#/configura/${l.id}">🌱 Nuovo orto? Inizia la configurazione guidata</button></div>`).join('')}
     ${schedaMeteoBreve(S.meteo)}
-    ${(() => { const lp = lottoProposte(); if (!lp) return ''; const pr = proposteOggi(lp); if (!pr.length) return '';
+    ${(() => { const lp = lottoProposte(); if (!lp) return ''; const pr = proposteOggi(lp);
+      if (!pr.length) { const at = pr.attesa || []; const nomi = at.slice(0, 6).map((x) => R.infoColtura(x.specie).nome.split(/ \(| \//)[0].toLowerCase()).join(', ');
+        return `<div class="card proposte" id="proposte"><h2>🌱 Questa settimana</h2>
+          ${at.length ? `<p><strong>Meglio non piantare niente.</strong> Sarebbe il momento di ${esc(nomi)}, ma il meteo non è adatto.</p><p class="piccolo">⏳ ${esc(at[0].motivo)}</p><p class="muted piccolo">Ricontrollo ogni giorno: appena il tempo torna buono te li propongo qui, con il sì e il no.</p>`
+            : S.meteo ? '<p class="piccolo">Per questa settimana non ho niente di nuovo da proporti per ' + esc(lp.nome) + ': quello che è di stagione ce l\'hai già, oppure hai già detto di no.</p>'
+              : '<p class="piccolo">Sto caricando il meteo: tra un momento ti dico cosa si può piantare.</p>'}</div>`; }
       return `<div class="card proposte" id="proposte"><h2>🌱 Questa settimana puoi piantare</h2>
         <p class="muted piccolo">${esc(lp.nome)}: guardo periodo, meteo, temperature e luna. Se dici <strong>sì</strong> lo metto nel piano, in un filare libero. Se dici <strong>no</strong> non te lo propongo più per quest'anno.</p>
         ${pr.slice(0, 6).map((x) => { const c = R.infoColtura(x.specie);
@@ -3418,6 +3423,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [99, '🌱', 'La proposta della settimana si vede sempre', 'Il riquadro "Questa settimana" nella pagina Oggi ora c\'è anche quando non conviene piantare: ti dice cosa sarebbe di stagione e perché è meglio aspettare (pioggia, vento, freddo).', '#/'],
   [98, '🛠️', 'Prova da amministratore', 'Oltre alla prova da visitatore c\'è un secondo link che mostra il sito come lo vede chi gestisce un terreno, con lotti, persone e conti inventati. Serve per farlo vedere a chi vuole usarlo per il suo terreno.', '#/altro'],
   [97, '🧭', 'Come funziona, per chi arriva', 'Nella pagina di accesso e nella prova da visitatore c\'è una presentazione in otto passi che spiega cosa fa il sito, con esempi. Utile da mostrare a chi vuole un lotto.', '#/altro'],
   [96, '🌱', 'La proposta della settimana', 'Nella pagina Oggi trovi cosa si può piantare questa settimana nel tuo lotto, guardando periodo, meteo e luna. Con "Sì" finisce nel piano in un filare libero; con "No" non te lo ripropongo per quest\'anno.', '#/'],
