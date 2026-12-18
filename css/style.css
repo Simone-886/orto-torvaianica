@@ -902,3 +902,6 @@ select.stretto { width: auto; }
 .ol-consiglio.alta { border-color: var(--rosso); }
 .ol-consiglio.bassa { border-color: var(--bordo); }
 .menu .voce.spenta { opacity: .6; }
+
+.spenta-poco { opacity: .75; }
+textarea { width: 100%; font: inherit; }

@@ -1081,11 +1081,18 @@ export function calendario({ colture = [], attivita = [], oggi = isoOggi(), gior
       if (prog) d = aggiungiGiorni(c.data_impianto, r.da);
       else { const s = prossimaScadenza(r, c, attivita, oggi); if (!s) continue; d = s.data < oggi ? oggi : s.data; }
       let n = 0;
-      while (d <= limite && d <= fine && n < 80) { if (d >= oggi && (!r.mesi || r.mesi.includes(meseDi(d))) && !sostituita(c, r.tipo, ricorrenze, metaDi, d)) metti(d, r.tipo, r.testo, c, prog); d = aggiungiGiorni(d, r.ogni); n++; }
+      while (d <= limite && d <= fine && n < 80) {
+        // lavoro di stagione caduto fuori dai suoi mesi: si passa al primo giorno del prossimo mese adatto, invece di saltarlo
+        if (r.mesi && !r.mesi.includes(meseDi(d))) { let t = 0; while (!r.mesi.includes(meseDi(d)) && t < 370) { d = aggiungiGiorni(d, 1); t++; } n++; continue; }
+        if (d >= oggi && !sostituita(c, r.tipo, ricorrenze, metaDi, d)) metti(d, r.tipo, r.testo, c, prog); d = aggiungiGiorni(d, r.ogni); n++; }
     }
     if (info.raccolta.length) {
       const ir = aggiungiGiorni(c.data_impianto, giorniPer(c.specie, c.data_impianto)[0]);
       if (ir > oggi && ir <= limite) metti(ir, 'raccolta', 'Inizio raccolta previsto', c, prog);
+      else if (ir <= oggi && info.famiglia === 'perenni' && info.raccolta.length < 12) {   // piante che restano anni: la raccolta torna ogni stagione
+        for (let k = 0; k < 13; k++) { const dd = new Date(Date.UTC(Number(oggi.slice(0, 4)), Number(oggi.slice(5, 7)) - 1 + k, c.specie === 'olivo' ? 15 : 1)).toISOString().slice(0, 10); const m = meseDi(dd);
+          if (dd > oggi && dd <= limite && info.raccolta.includes(m) && !info.raccolta.includes(m === 1 ? 12 : m - 1)) { metti(dd, 'raccolta', 'Inizio della raccolta di quest\'anno', c, prog); break; } }
+      }
     }
   }
   return out.sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));

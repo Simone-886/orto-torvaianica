@@ -274,6 +274,7 @@ async function render() {
     if (a === 'meteo') return viewMeteo();
     if (a === 'guida') return viewGuida(b, q);
     if (a === 'posto') return viewNuovoPosto(q);
+    if (a === 'correggi') return viewCorreggi(q);
     if (a === 'terra') return viewTerra(q);
     if (a === 'diario') return viewDiario(q);
     if (a === 'bilancio' && isAdmin()) return viewBilancio(q);
@@ -3442,6 +3443,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [104, '✍️', 'Ho sbagliato qualcosa? Correggimi', 'In Altro, e nella scheda dell\'oliveto, c\'è un tasto per scrivere cosa non torna: una data, un consiglio, un lavoro. Arriva a chi gestisce il sito, che lo usa per correggere. Nel calendario ora compaiono anche la raccolta delle piante che restano anni, come olivi e carciofi.', '#/correggi'],
   [103, '🫒', 'Un oliveto, anche lontano da Torvaianica', 'Da Altro puoi aggiungere un oliveto in un altro posto: indichi dove si trova (con la posizione del telefono o le coordinate di Google Maps) e il sito segue meteo, sole e vento di lì, e ti dice quando potare, trattare e raccogliere.', '#/posto/nuovo'],
   [102, '🫒', 'Tasto Aggiorna in alto, e arriva l\'olivo', 'In alto a destra in ogni pagina c\'è il tasto 🔄: scarica subito l\'ultima versione del sito. Tra le colture ora c\'è anche l\'olivo, con potatura, concime, rame e controllo della mosca.', '#/adesso/olivo'],
   [102, '💬', 'Il detto del mese', 'Nella pagina Oggi, sotto il meteo, trovi un proverbio contadino diverso ogni mese. Tutti e dodici stanno in "Cosa piantare adesso", toccando la riga della luna.', '#/'],
@@ -4139,6 +4141,7 @@ function schedaOliveto(l, meteo) {
       <div class="ol-giorni">${gg.map((g, i) => `<div><span class="muted piccolo">${i === 0 ? 'Oggi' : fData(g.data).replace(/ \d{4}$/, '')}</span><span>${descriviCodice(g.codice)[0]}</span><strong>${Math.round(g.tmin)}°/${Math.round(g.tmax)}°</strong><span class="piccolo ol-pioggia">${Math.round(g.pioggia || 0)} mm</span></div>`).join('')}</div>` : '<div class="piccolo muted">Carico il meteo del posto…</div>'}
     ${consigli.map((x) => `<div class="ol-consiglio ${x.livello}"><strong>${x.icona} ${esc(x.titolo)}</strong><div class="piccolo">${esc(x.testo)}</div></div>`).join('')}
     <div class="riga-btn">${c ? `<button class="btn piccolo-btn" data-go="#/coltura/${c.id}">Scheda e lavori</button><button class="btn raccolto piccolo-btn" data-go="#/raccolto?coltura=${c.id}">🧺 Olive raccolte</button><button class="btn secondario piccolo-btn" data-go="#/diario?coltura=${c.id}&nuova=1">📷 Foto</button>` : ''}</div>
+    <button class="btn secondario" data-go="#/correggi?arg=Oliveto&lotto=${l.id}">✍️ Ho sbagliato qualcosa? Correggimi</button>
     <p class="muted piccolo">Meteo e sole sono quelli della posizione dell'oliveto. I consigli sono stime dal meteo previsto: decidi sempre guardando le piante.</p></div>`;
 }
 async function riempiOliveti() {
@@ -4192,6 +4195,50 @@ function viewNuovoPosto(q) {
     const r = await conErrore(() => db.creaOliveto({ nome: v('olNome'), luogo: v('olLuogo'), lat: pos.lat, lon: pos.lon, piante: Number(v('olPiante')) || null, varieta: v('olVar') || null, anno: Number(v('olAnno')) || null }));
     if (r && r.manca) { e.submitter.disabled = false; return toast('Questa funzione non è ancora attiva: serve un aggiornamento del database (file aggiornamento-posti.sql).', 'errore'); }
     if (r) { S.lotti = []; S.dati = null; S.meteo = null; toast('Oliveto creato ✓'); vai('#/'); } else e.submitter.disabled = false; };
+}
+
+// ---------------------------------------------------------------------
+// "HO SBAGLIATO QUALCOSA? CORREGGIMI": le correzioni di chi coltiva, per migliorare i consigli
+// ---------------------------------------------------------------------
+async function viewCorreggi(q) {
+  const opz = { indietro: '#/altro', attivo: 'altro', senzaLotto: true };
+  layout('Correggimi', '<div class="card vuoto">Carico…</div>', opz);
+  const tutte = await db.suggerimenti().catch(() => undefined);
+  if (location.hash.split('?')[0] !== '#/correggi') return;
+  if (tutte === undefined) return layout('Correggimi', '<div class="card vuoto">Serve la connessione.</div>', opz);
+  if (tutte === null) return layout('Correggimi', '<div class="card evidenza">Per usare le correzioni va eseguito una volta l\'aggiornamento del database (file <code>aggiornamento-posti.sql</code>).</div>', opz);
+  const admin = isAdmin(); const io = S.sessione.user.id;
+  const persone = admin ? ((await db.profili().catch(() => [])) || []) : [];
+  const chi = (id) => { const p = persone.find((x) => x.id === id); return p ? (p.nome || p.email) : 'Qualcuno'; };
+  const nomeL = (id) => S.lotti.find((l) => l.id === id)?.nome || '';
+  const mie = S.lotti.filter((l) => l.assegnato_a === io);
+  const riga = (x) => `<div class="card ${x.stato === 'fatto' ? 'spenta-poco' : ''}">
+    <div class="riga-tit"><strong>${admin && x.utente_id !== io ? esc(chi(x.utente_id)) : 'Tu'}${x.argomento ? ' · ' + esc(x.argomento) : ''}</strong><span class="pill ${x.stato === 'fatto' ? '' : 'gialla'}">${x.stato === 'fatto' ? '✓ recepita' : 'in attesa'}</span></div>
+    <div class="muted piccolo">${fData(x.creato_il.slice(0, 10))}${x.lotto_id ? ' · ' + esc(nomeL(x.lotto_id)) : ''}</div>
+    <p>${esc(x.testo)}</p>${x.risposta ? `<div class="consiglio">💬 ${esc(x.risposta)}</div>` : ''}
+    ${admin ? `<form data-risp="${x.id}"><label>Risposta (se vuoi)<input name="r" maxlength="500" value="${esc(x.risposta || '')}" placeholder="es. Grazie, ho spostato la potatura a marzo"></label>
+      <div class="riga-btn"><button class="btn piccolo-btn" type="submit">${x.stato === 'fatto' ? 'Salva la risposta' : '✓ Segna come recepita'}</button><button type="button" class="btn pericolo piccolo-btn" data-via-sugg="${x.id}">Elimina</button></div></form>`
+      : x.stato !== 'fatto' ? `<button class="link" data-via-sugg="${x.id}">Ritira</button>` : ''}</div>`;
+  layout('Correggimi', `
+    <div class="card"><h2>✍️ Ho sbagliato qualcosa? Correggimi</h2>
+      <p>Se un consiglio, una data o un lavoro non tornano con la tua esperienza, scrivilo qui con parole tue. Chi coltiva da anni un posto ne sa più di qualunque tabella.</p>
+      <form id="fSugg">
+        <label>Di cosa si tratta<select id="sArg">${['Oliveto', 'Date di semina o raccolta', 'Lavori e trattamenti', 'Meteo e avvisi', 'Altro'].map((a) => `<option ${a === (q.get('arg') || '') ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
+        ${mie.length > 1 ? `<label>Quale posto<select id="sLotto"><option value="">Tutti</option>${mie.map((l) => `<option value="${l.id}" ${String(l.id) === q.get('lotto') ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select></label>` : ''}
+        <label>Cosa non torna, e come fai tu<textarea id="sTesto" rows="5" maxlength="1500" required placeholder="es. Da noi le olive si raccolgono a fine ottobre, non a metà. E la potatura la facciamo a marzo, perché a febbraio gela ancora."></textarea></label>
+        <button class="btn grande" type="submit">Invia la correzione</button>
+        <p class="muted piccolo">La legge chi gestisce il sito e la usa per correggere consigli e date. Non cambia niente da sola: quando viene recepita lo vedi qui sotto, con la risposta.</p>
+      </form></div>
+    ${tutte.length ? `<h2 class="sez">${admin ? 'Correzioni ricevute' : 'Le tue correzioni'} (${tutte.length})</h2>${tutte.map(riga).join('')}` : ''}`, opz);
+  document.getElementById('fSugg').onsubmit = async (e) => { e.preventDefault(); const testo = document.getElementById('sTesto').value.trim(); if (testo.length < 3) return;
+    const sl = document.getElementById('sLotto'); const lotto = sl ? Number(sl.value) || null : (mie.length === 1 ? mie[0].id : null);
+    e.submitter.disabled = true;
+    const r = await conErrore(() => db.inserisci('suggerimenti', { argomento: document.getElementById('sArg').value, testo, lotto_id: lotto }));
+    if (r) { toast('Grazie: correzione inviata ✓'); render(); } else e.submitter.disabled = false; };
+  $app.querySelectorAll('[data-risp]').forEach((f) => (f.onsubmit = async (e) => { e.preventDefault();
+    if (await conErrore(() => db.aggiorna('suggerimenti', Number(f.dataset.risp), { stato: 'fatto', risposta: f.elements.r.value.trim() || null }))) { toast('Segnata ✓'); render(); } }));
+  $app.querySelectorAll('[data-via-sugg]').forEach((b) => (b.onclick = async () => { if (!(await chiedi('Eliminare questa correzione?', 'Elimina'))) return;
+    if (await conErrore(() => db.elimina('suggerimenti', Number(b.dataset.viaSugg))) !== undefined) { toast('Eliminata'); render(); } }));
 }
 
 // ---------------------------------------------------------------------
@@ -4380,6 +4427,7 @@ function viewAltro() {
       <a class="card voce" href="#/terra"><span>🍂</span>Compost, concimi e semi<small>Crea il cumulo, calcola paglia e concime per i tuoi metri, segui le piantine dal seme</small></a>
       <a class="card voce" href="#/ricorrenze"><span>🔁</span>Le mie attività ricorrenti<small>Concime, trattamenti e altro, con la cadenza che scegli tu</small></a>
       ${soloFuori() ? '' : '<a class="card voce" href="#/sole"><span>☀️</span>Sole sul terreno<small>Come si muovono luce e ombre, ora per ora</small></a>'}
+      <a class="card voce" href="#/correggi"><span>✍️</span>Ho sbagliato qualcosa? Correggimi<small>${isAdmin() ? 'Le correzioni che arrivano da chi coltiva: leggile e segnale come recepite' : 'Se un consiglio o una data non tornano, scrivilo: serve a migliorare il sito'}</small></a>
       <a class="card voce" href="#/guida"><span>📖</span>Guida agli ortaggi<small>Come si pianta, sostegni, tagli, problemi e le parole spiegate semplici</small></a>
       <a class="card voce" href="#/consigli"><span>💡</span>Consigli<small>Terreno, colture, rame, irrigazione</small></a>
       <a class="card voce" href="#/profilo"><span>👤</span>Il mio profilo<small>${esc(S.profilo?.email || '')}</small></a>

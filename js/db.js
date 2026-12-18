@@ -284,3 +284,10 @@ export async function creaOliveto(o) {
   if (r.error && /Could not find the function|crea_oliveto.*does not exist|PGRST202/i.test((r.error.message || '') + (r.error.code || ''))) return { manca: true };
   return { id: ok(r) };
 }
+
+// Correzioni e suggerimenti: le proprie; per l'amministratore tutte. null se il database non è aggiornato
+export async function suggerimenti() {
+  const { data, error } = await sb.from('suggerimenti').select('*').order('creato_il', { ascending: false }).limit(500);
+  if (error) { if (/suggerimenti|schema cache|does not exist/i.test(error.message || '')) return null; throw traduciErrore(error); }
+  return data;
+}
