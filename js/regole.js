@@ -797,11 +797,14 @@ export function calcolaPromemoria({ lotti = [], colture = [], attivita = [], met
     const tra = giorniTra(oggi, c.data_impianto);
     if (tra > 10) continue;
     const fin = finestraImpianto(c.specie, c.tipo_impianto || tipoPredefinito(c.specie), meteo, c.data_impianto, oggi);
+    const ln = lunaPer(c.specie, c.data_impianto < oggi ? oggi : c.data_impianto);
+    const breveMeteo = fin.stato === 'ok' ? 'meteo adatto' : fin.stato === 'sposta' ? `meglio dal ${formatoData(fin.consigliata)} (${fin.motivi[0] || 'meteo'})` : fin.stato === 'aspetta' ? `meglio aspettare (${fin.motivi[0] || 'meteo'})` : '';
     const prepara = tra >= 4 ? ` Preparati: ${c.tipo_impianto === 'seme' ? 'procurati i semi' : 'ordina o compra le piantine'} e sistema il terreno.` : '';
     out.push({ chiave: `${c.id}:impianto`, tipo: 'impianto', livello: tra < 0 ? 'alta' : 'media',
       titolo: `${tra >= 4 ? (tra <= 8 ? 'Tra una settimana circa: da' : `Tra ${tra} giorni: da`) : 'Da'} ${c.tipo_impianto === 'seme' ? 'seminare' : 'piantare'} · ${etichettaColtura(c)}`,
       testo: (tra < 0 ? `Era in programma per il ${formatoData(c.data_impianto)} (${-tra} giorni fa).`
-        : tra === 0 ? 'In programma per oggi.' : `In programma per il ${formatoData(c.data_impianto)} (tra ${tra} giorni).`) + prepara + (fin.stato === 'ignoto' ? '' : ' ' + fin.sintesi),
+        : tra === 0 ? 'In programma per oggi.' : `In programma per il ${formatoData(c.data_impianto)} (tra ${tra} giorni).`) + prepara + (fin.stato === 'ignoto' ? '' : ' ' + fin.sintesi) + ' ' + ln.testo,
+      avviso: `${tra >= 4 ? `Tra ${tra} giorni da` : 'Da'} ${c.tipo_impianto === 'seme' ? 'seminare' : 'piantare'} · ${etichettaColtura(c)}${breveMeteo ? ': ' + breveMeteo : ''} · ${ln.nome.toLowerCase()}${ln.ok ? ' ✓' : ''}`,
       lottoId: c.lotto_id, colturaId: c.id, lottoNome: nomeLotto(c.lotto_id) });
   }
 
@@ -1241,6 +1244,32 @@ export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], 
 }
 
 // ---------------------------------------------------------------------
+// LA LUNA (tradizione contadina: non ci sono prove che cambi il raccolto, ma molti ortolani la seguono)
+// ---------------------------------------------------------------------
+const MESE_LUNARE = 29.530588853;
+const LUNA_NUOVA_RIF = Date.UTC(2000, 0, 6, 18, 14);   // una luna nuova nota
+/** Fase della luna a mezzogiorno di quel giorno. @returns {{eta:number, crescente:boolean, nome:string, icona:string, finoA:string}} */
+export function luna(dataIso) {
+  const eta = (d) => { const g = (Date.parse(d + 'T12:00:00Z') - LUNA_NUOVA_RIF) / 86400000; return ((g % MESE_LUNARE) + MESE_LUNARE) % MESE_LUNARE; };
+  const e = eta(dataIso); const crescente = e < MESE_LUNARE / 2;
+  const nome = e < 1 || e > MESE_LUNARE - 1 ? 'Luna nuova' : Math.abs(e - MESE_LUNARE / 2) < 1 ? 'Luna piena' : crescente ? 'Luna crescente' : 'Luna calante';
+  const icona = e < 1 || e > MESE_LUNARE - 1 ? '🌑' : Math.abs(e - MESE_LUNARE / 2) < 1 ? '🌕' : crescente ? (e < 7.4 ? '🌒' : '🌔') : (e < 22.1 ? '🌖' : '🌘');
+  let fine = dataIso; for (let k = 1; k <= 16; k++) { const d = aggiungiGiorni(dataIso, k); if ((eta(d) < MESE_LUNARE / 2) !== crescente) break; fine = d; }
+  return { eta: e, crescente, nome, icona, finoA: fine };
+}
+// Tradizione: in luna crescente quello che deve fare frutti e semi; in luna calante radici, bulbi e foglie che non devono salire a seme
+const DA_LUNA_CRESCENTE = new Set(['pomodoro', 'peperone', 'peperoncino', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fagiolino', 'fagiolo', 'pisello', 'fava', 'mais', 'fragola', 'basilico', 'aromatiche']);
+export const lunaGiusta = (specie) => (DA_LUNA_CRESCENTE.has(specie) ? 'crescente' : 'calante');
+/** La luna di quel giorno va d'accordo con la tradizione per questo ortaggio? */
+export function lunaPer(specie, dataIso) {
+  const l = luna(dataIso); const vuole = lunaGiusta(specie); const ok = (vuole === 'crescente') === l.crescente;
+  let prossima = null; if (!ok) prossima = aggiungiGiorni(l.finoA, 1);
+  return { ...l, vuole, ok, prossima,
+    testo: ok ? `${l.icona} ${l.nome}: per tradizione è quella giusta (fino al ${formatoData(l.finoA)}).`
+      : `${l.icona} ${l.nome}: per tradizione si aspetterebbe la luna ${vuole}, dal ${formatoData(prossima)}. È un'usanza, non una regola: contano di più meteo e temperature.` };
+}
+
+// ---------------------------------------------------------------------
 // QUANDO PIANTARE SECONDO IL METEO
 // ---------------------------------------------------------------------
 // Un giorno è "buono" se lui e i giorni subito dopo non hanno notti fredde, piogge forti, vento forte o caldo eccessivo.
@@ -1286,7 +1315,7 @@ export function prossimiImpianti({ colture = [], meteo = null, oggi = isoOggi(),
   for (const c of colture.filter((x) => x.stato === 'programmata' && giorniTra(oggi, x.data_impianto) <= giorni)) {
     const tipo = c.tipo_impianto || tipoPredefinito(c.specie); const k = [c.lotto_id, c.specie, c.varieta || '', tipo, c.data_impianto].join('|');
     if (!gruppi.has(k)) gruppi.set(k, { chiave: k, lottoId: c.lotto_id, specie: c.specie, varieta: c.varieta || null, tipo, data: c.data_impianto, ids: [], filari: 0,
-      tra: giorniTra(oggi, c.data_impianto), meteo: finestraImpianto(c.specie, tipo, meteo, c.data_impianto, oggi) });
+      tra: giorniTra(oggi, c.data_impianto), meteo: finestraImpianto(c.specie, tipo, meteo, c.data_impianto, oggi), luna: lunaPer(c.specie, c.data_impianto < oggi ? oggi : c.data_impianto) });
     const g = gruppi.get(k); g.ids.push(c.id); g.filari++;
   }
   return [...gruppi.values()].sort((a, b) => a.data.localeCompare(b.data) || a.specie.localeCompare(b.specie));

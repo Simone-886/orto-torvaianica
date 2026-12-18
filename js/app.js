@@ -428,6 +428,7 @@ async function viewOggi() {
           return `<div class="imp-riga ${m.stato}"><div class="imp-testa"><strong>${i2.icona} ${esc(i2.nome)}${g.varieta ? ' ' + esc(g.varieta) : ''}</strong><span class="pill ${g.tra <= 7 ? 'gialla' : ''}">${g.tra < 0 ? 'in ritardo' : g.tra === 0 ? 'oggi' : g.tra === 1 ? 'domani' : 'tra ' + g.tra + ' giorni'}</span></div>
             <div class="piccolo">${R.TIPI_IMPIANTO[g.tipo].icona} ${esc(R.etichettaTipo(g.specie, g.tipo))} · ${fData(g.data)} · ${g.filari === 1 ? '1 filare' : g.filari + ' filari'}${S.lotti.length > 1 ? ' · ' + esc(S.lotti.find((l) => l.id === g.lottoId)?.nome || '') : ''}</div>
             ${m.sintesi ? `<div class="piccolo imp-meteo">${col[m.stato]} ${esc(m.sintesi)}</div>` : ''}
+            ${g.luna ? `<div class="piccolo muted">${esc(g.luna.testo)}</div>` : ''}
             ${g.tra >= 4 && g.tra <= 8 ? `<div class="piccolo muted">Manca circa una settimana: ${g.tipo === 'seme' ? 'procurati i semi' : 'ordina o compra le piantine'} e prepara il terreno.</div>` : ''}
             ${g.tra <= 3 ? `<button type="button" class="btn piccolo-btn" data-go="#/piantato">🌱 L'ho messa</button>` : ''}
             ${m.stato === 'sposta' && m.consigliata ? `<button type="button" class="btn secondario piccolo-btn" data-sposta="${esc(g.chiave)}" data-a="${m.consigliata}">Sposta al ${fData(m.consigliata).replace(/ \d{4}$/, '')}</button>` : ''}</div>`; }).join('')}</div>`; })()}
@@ -2348,6 +2349,7 @@ async function viewAdesso(q) {
     testa = `<div class="card evidenza"><strong>📍 ${esc(CONFIG.nomeLuogo || 'Torvaianica')} · ${fData(oggi())}</strong>
       ${pross.length ? `<p class="piccolo">Prossimi 5 giorni: minime fino a <strong>${Math.round(tmin)} °C</strong>, massime fino a <strong>${Math.round(tmax)} °C</strong>, pioggia <strong>${Math.round(piog)} mm</strong>${raff >= 40 ? `, raffiche fino a <strong>${Math.round(raff)} km/h</strong>` : ''}.</p>`
         : '<p class="piccolo">Meteo non disponibile (serve la rete): ti mostro solo il periodo giusto.</p>'}
+      ${(() => { const l = R.luna(oggi()); return `<p class="piccolo">${l.icona} <strong>${l.nome}</strong> fino al ${fData(l.finoA)}. Per tradizione: ${l.crescente ? 'giorni buoni per ortaggi da frutto e da seme (pomodori, peperoni, zucchine, legumi)' : 'giorni buoni per radici, bulbi e foglie (aglio, cipolle, carote, lattughe, cavoli)'}. <span class="muted">È un'usanza, non è provato: decidono meteo e temperature.</span></p>`; })()}
       <p class="muted piccolo">Guardo il periodo dell'anno e le previsioni per l'orto. Non serve aver programmato niente.</p></div>`;
   } else testa = `<div class="card evidenza"><strong>🗓️ ${R.MESI[mese - 1][0].toUpperCase() + R.MESI[mese - 1].slice(1)}</strong><p class="piccolo">Per un altro mese guardo solo il periodo: il meteo di quei giorni non si può ancora sapere.</p></div>`;
   const niente = !r.adesso.length && !r.aspetta.length;
@@ -3292,7 +3294,7 @@ function programmaAvvisi(argomenti) {
     const perLotto = {}; lista.forEach((x) => { (perLotto[x.lottoId] = perLotto[x.lottoId] || []).push(x); });
     Object.entries(perLotto).forEach(([lid, xs]) => { const canale = canaleDi(Number(lid)); if (!canale) return;
       mandaNotifica(canale, { titolo: xs.length === 1 ? 'Oggi nell\'orto: 1 cosa da fare' : `Oggi nell'orto: ${xs.length} cose da fare`,
-        testo: xs.slice(0, 6).map((x) => '• ' + x.titolo).join('\n') + (xs.length > 6 ? `\n… e altre ${xs.length - 6}` : ''), quando: alleOre(k, 7, 30) }); });
+        testo: xs.slice(0, 6).map((x) => '• ' + (x.avviso || x.titolo)).join('\n') + (xs.length > 6 ? `\n… e altre ${xs.length - 6}` : ''), quando: alleOre(k, 7, 30) }); });
     nuovi[giorno] = 1;
   }
   try { localStorage.setItem('orto-notifiche-prog', JSON.stringify(nuovi)); } catch { /* pazienza */ }
@@ -3309,7 +3311,7 @@ async function preparaAvvisiLontani(argomenti, ign) {
       const lista = R.calcolaPromemoria({ ...argomenti, oggi: giorno }).filter((x) => !ign.has(x.chiave) && miei.includes(x.lottoId));
       for (const lid of miei) { const xs = lista.filter((x) => x.lottoId === lid); if (!xs.length) continue;
         righe.push({ lotto_id: lid, giorno, titolo: xs.length === 1 ? 'Oggi nell\'orto: 1 cosa da fare' : `Oggi nell'orto: ${xs.length} cose da fare`,
-          testo: (xs.slice(0, 6).map((x) => '• ' + x.titolo).join('\n') + (xs.length > 6 ? `\n… e altre ${xs.length - 6}` : '')).slice(0, 900) }); } }
+          testo: (xs.slice(0, 6).map((x) => '• ' + (x.avviso || x.titolo)).join('\n') + (xs.length > 6 ? `\n… e altre ${xs.length - 6}` : '')).slice(0, 900) }); } }
     const ok = await db.salvaAvvisi(miei, righe);
     localStorage.setItem('orto-avvisi-db', oggi()); localStorage.setItem('orto-avvisi-auto', ok ? '1' : '0');
   } catch { /* senza rete o senza permesso: si riprova alla prossima apertura */ }
@@ -3330,6 +3332,7 @@ function viewNotifiche() {
       <button class="btn grande ${on ? 'secondario' : ''}" id="nAttiva">${on ? 'Spegni le notifiche su questo telefono' : '🔔 Attiva su questo telefono'}</button></div>
     <div class="card"><h2>Cosa ricevi</h2>
       <ul class="passi-lista"><li><strong>Avviso del mattino</strong> (ore 7:30) con le cose da fare quel giorno.</li>
+        <li><strong>Quando piantare:</strong> per le colture del tuo piano l'avviso dice se il meteo è adatto, se conviene aspettare (notti fredde, pioggia forte, vento) e com'è la luna.</li>
         <li><strong>Ricordamelo:</strong> su ogni attività della pagina Oggi c'è il tasto 🔔: scegli tu quando vuoi essere avvisato.</li>
         <li><strong>Prenotazioni:</strong> un avviso appena qualcuno prenota una cassetta.</li></ul>
       <p class="consiglio">${(() => { try { return localStorage.getItem('orto-avvisi-auto') === '1'; } catch { return false; } })()
@@ -3344,6 +3347,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [94, '🌔', 'Quando piantare: meteo, temperature e luna', 'L\'avviso del mattino ora dice, per le colture del tuo piano, se il meteo è adatto o se conviene aspettare, e com\'è la luna. In "Cosa piantare adesso" trovi la fase di oggi. La luna è un\'usanza: decidono meteo e temperature.', '#/adesso'],
   [93, '🗺️', 'Compost e altro sulla piantina', 'Sulla piantina ora compaiono le cose messe a mano dall\'amministratore, come il cumulo del compost, nel punto dove stanno davvero.', '#/'],
   [92, '🍉', 'Angurie più larghe, legumi in piantina', 'Come indica Orto Mio: le angurie vogliono 2 metri tra le file, e per fagiolini, fagioli e piselli il sito propone per prima la piantina (il seme resta possibile). Piselli a seme rugoso: meglio a febbraio–marzo.', '#/adesso/pisello'],
   [90, '🔔', 'Avvisi del mattino anche a sito chiuso', 'Gli avvisi vengono preparati per tre settimane: arrivano ogni mattina anche se non apri il sito. Serve un aggiornamento del database, fatto una volta dall\'amministratore.', '#/notifiche'],
