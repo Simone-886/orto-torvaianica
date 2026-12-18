@@ -145,7 +145,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
     </header>
     ${nCoda ? `<div class="avviso-coda">📶 ${nCoda} registrazion${nCoda === 1 ? 'e' : 'i'} in attesa di rete <button class="link" id="btnCoda">Invia ora</button></div>` : ''}
     ${db.demo ? `<div class="avviso-demo">👀 <strong>Prova da visitatore:</strong> l'orto è vuoto e lo costruisci tu da zero. Puoi provare tutto: niente viene salvato, e chiudendo la pagina si azzera.
-      <span><a class="link" href="mailto:${esc(CONFIG.emailContatto)}?subject=${encodeURIComponent('Parere sul sito Orto Torvaianica')}">✉️ Dimmi cosa ne pensi</a> · <button class="link" id="esciDemo">Esci dalla prova</button></span></div>` : ''}
+      <span><a class="link" href="mailto:${esc(CONFIG.emailContatto)}?subject=${encodeURIComponent('Parere sul sito Orto Torvaianica')}">✉️ Dimmi cosa ne pensi</a> · <button class="link" data-giro>🧭 Come funziona</button> · <button class="link" id="esciDemo">Esci dalla prova</button></span></div>` : ''}
     ${S.offline ? '<div class="avviso-coda">📴 Senza rete: vedi i dati dell\'ultima apertura. Puoi registrare attività e raccolti, partono quando torna la connessione.</div>' : ''}
     <main>${corpo}</main>
     <nav class="tab">
@@ -162,7 +162,44 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
   window.scrollTo(0, 0);
 }
 
-document.addEventListener('click', (e) => { if (e.target.closest('#esciDemo')) db.auth.esci(); });
+document.addEventListener('click', (e) => { if (e.target.closest('#esciDemo')) db.auth.esci(); if (e.target.closest('[data-giro]')) { e.preventDefault(); mostraGiro(0); } });
+
+// ---------- "Come funziona": la presentazione per chi arriva da visitatore ----------
+// Ogni pagina: icona, titolo, due righe e un esempio disegnato come nel sito. Gli esempi sono inventati.
+const GIRO = [
+  ['🌱', 'Il quaderno del tuo orto', 'Ti dice cosa fare, quando piantare e quanto hai raccolto. Funziona dal telefono, senza installare niente dagli store.',
+    '<div class="giro-es centro-testo"><div style="font-size:2.6rem">🍅 🫑 🥬 🧅</div><p class="piccolo muted">Pensato per chi coltiva un lotto, da solo o insieme ad altri.</p></div>'],
+  ['🌅', 'Ogni mattina sai cosa fare', 'Un avviso sul telefono con i lavori del giorno, anche se non apri il sito.',
+    '<div class="giro-es"><strong>🔔 Oggi nell\'orto: 3 cose da fare</strong><div class="piccolo">• Da piantare · Pomodoro: meteo adatto · luna crescente ✓<br>• Legare le piante · Fagiolini<br>• In raccolta · Zucchine</div></div>'],
+  ['🧺', 'Scegli gli ortaggi, il piano lo fa lui', 'Metti la spunta su cosa vuoi coltivare e quante piantine hai: il sito le dispone nei filari con le distanze giuste e ti dà il disegno con le misure.',
+    '<div class="giro-es"><div class="chips"><span class="chip on">🍅 Pomodoro</span><span class="chip on">🫑 Peperone</span><span class="chip on">🥒 Zucchina</span><span class="chip">🍆 Melanzana</span></div><div class="piccolo">Filari 1–4 · Pomodoro · una pianta ogni foro · 80 piante<br>Filare 5 · Zucchina · un foro sì e uno no · 10 piante</div></div>'],
+  ['🌤️', 'Ti dice quando piantare', 'Guarda il periodo, il meteo, le temperature della notte e la luna. Ogni settimana ti propone cosa mettere: tu rispondi sì o no.',
+    '<div class="giro-es"><strong>🌱 Questa settimana puoi piantare</strong><div class="piccolo">🥬 Lattuga · meteo adatto, minime sui 9 °C<br>🌔 Luna crescente</div><div class="riga-btn"><span class="btn piccolo-btn">✓ Sì, nel piano</span><span class="btn secondario piccolo-btn">No</span></div></div>'],
+  ['📅', 'Il calendario della stagione', 'Semine, trapianti, tagli, concime e raccolta di tutto l\'anno. Lo porti anche nel calendario del telefono.',
+    '<div class="giro-es piccolo"><strong>Settimana del 3 maggio</strong><br>📅 Piantare: pomodoro, peperone<br>✂️ Tagli: togliere le femminelle ai pomodori<br>🧺 Raccolta: fave, piselli</div>'],
+  ['📖', 'Una scheda per ogni ortaggio', 'Come si pianta, a che distanza, i sostegni, i tagli, quanta acqua, le malattie con le foto di esempio e i buoni vicini.',
+    '<div class="giro-es piccolo"><strong>🍅 Pomodoro</strong><br>Una piantina ogni 50 cm, file a 1 metro · telo nero · primo raccolto dopo circa 65 giorni<br>🤝 Sta bene con basilico e cipolla</div>'],
+  ['📊', 'Raccolti, foto e conti', 'Segni i chili raccolti e vedi i grafici. Tieni il diario con le foto, prepari il compost e calcoli il concime per i tuoi metri.',
+    '<div class="giro-es piccolo"><strong>Raccolto di luglio: 48 kg</strong><div class="giro-barre"><i style="height:30%"></i><i style="height:55%"></i><i style="height:100%"></i><i style="height:70%"></i><i style="height:40%"></i></div>giu · lug · ago · set · ott</div>'],
+  ['🏡', 'Per chi divide un terreno', 'Ogni coltivatore ha il suo lotto e vede solo il suo. Chi gestisce il terreno ha la piantina, le persone e le quote sotto controllo.',
+    '<div class="giro-es piccolo">🌿 Lotto 1 · occupato<br>🌿 Lotto 2 · ★ il tuo<br>🌿 Lotto 3 · libero</div>'],
+];
+function mostraGiro(i = 0) {
+  document.querySelectorAll('.velo.giro').forEach((x) => x.remove());
+  const d = document.createElement('div'); d.className = 'velo sopra giro';
+  const disegna = () => { const [ic, tit, testo, es] = GIRO[i]; const ultimo = i === GIRO.length - 1;
+    d.innerHTML = `<div class="card dialogo alto"><div class="riga-tit"><span class="muted piccolo">${i + 1} di ${GIRO.length}</span><button type="button" class="icona-btn piccolo" data-chiudi aria-label="Chiudi">✕</button></div>
+      <div class="giro-ic">${ic}</div><h2 class="centro-testo">${tit}</h2><p class="centro-testo">${testo}</p>${es}
+      <div class="giro-punti">${GIRO.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+      ${ultimo ? (db.demo ? '<button type="button" class="btn grande" data-chiudi>👀 Prova l\'orto finto</button><button type="button" class="btn secondario grande" data-registra>Mi piace: voglio registrarmi</button>'
+          : '<a class="btn grande" href="?demo=1">👀 Prova l\'orto finto</a><button type="button" class="btn secondario grande" data-registra>Registrati</button>')
+        : `<div class="riga-btn">${i > 0 ? '<button type="button" class="btn secondario" data-ind>← Indietro</button>' : ''}<button type="button" class="btn" data-av>Avanti →</button></div>`}</div>`; };
+  d.onclick = (e) => { if (e.target === d || e.target.closest('[data-chiudi]')) return d.remove();
+    if (e.target.closest('[data-av]')) { i = Math.min(GIRO.length - 1, i + 1); disegna(); }
+    if (e.target.closest('[data-ind]')) { i = Math.max(0, i - 1); disegna(); }
+    if (e.target.closest('[data-registra]')) { d.remove(); try { sessionStorage.setItem('orto-vai-registrati', '1'); } catch { /* pazienza */ } if (db.demo) db.auth.esci(); else render(); } };
+  disegna(); document.body.appendChild(d);
+}
 // Click delegati: data-go="#/..." naviga
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-go]');
@@ -183,7 +220,8 @@ async function render() {
   if (!db.configurato) return viewNonConfigurato();
   if (S.recupero) return viewAccesso('nuova');
   if (['negozio', 'prenota'].includes(parametri().parti[0])) return viewNegozio();
-  if (!S.sessione) return viewAccesso(parametri().parti[0] === 'registrati' ? 'registrati' : 'accedi');
+  if (!S.sessione) { let reg = parametri().parti[0] === 'registrati'; try { if (sessionStorage.getItem('orto-vai-registrati')) { reg = true; sessionStorage.removeItem('orto-vai-registrati'); } } catch { /* pazienza */ }
+    return viewAccesso(reg ? 'registrati' : 'accedi'); }
   const { parti, q } = parametri();
   try {
     if (!S.profilo) {
@@ -327,6 +365,7 @@ function viewAccesso(modo) {
   };
   const link = {
     accedi: `<a class="btn grande raccolto" href="#/prenota">🧺 Prenota una cassetta di prodotti</a>
+      <button type="button" class="btn secondario grande" data-giro>🧭 Scopri come funziona</button>
       <a class="btn secondario grande" href="?demo=1">👀 Guarda una prova senza registrarti</a>
       <button type="button" class="link" data-modo="registrati">Prima volta? Registrati</button>
              <button type="button" class="link" data-modo="recupera">Password dimenticata?</button>`,
@@ -3378,6 +3417,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [97, '🧭', 'Come funziona, per chi arriva', 'Nella pagina di accesso e nella prova da visitatore c\'è una presentazione in otto passi che spiega cosa fa il sito, con esempi. Utile da mostrare a chi vuole un lotto.', '#/altro'],
   [96, '🌱', 'La proposta della settimana', 'Nella pagina Oggi trovi cosa si può piantare questa settimana nel tuo lotto, guardando periodo, meteo e luna. Con "Sì" finisce nel piano in un filare libero; con "No" non te lo ripropongo per quest\'anno.', '#/'],
   [95, '🌔', 'Luna: semina e trapianto ortaggio per ortaggio', 'La luna ora segue il calendario lunare di Ortoggi, distinto tra semina e trapianto per ogni ortaggio, e il piano sceglie le date guardando anche la fase giusta. In "Cosa piantare adesso" tocca la riga della luna per vedere cosa si semina e cosa si trapianta in questi giorni.', '#/adesso'],
   [94, '🌔', 'Quando piantare: meteo, temperature e luna', 'L\'avviso del mattino ora dice, per le colture del tuo piano, se il meteo è adatto o se conviene aspettare, e com\'è la luna. In "Cosa piantare adesso" trovi la fase di oggi. La luna è un\'usanza: decidono meteo e temperature.', '#/adesso'],
@@ -4796,6 +4836,7 @@ async function avvio() {
   }
   if (errLink) { toast('Link non valido o scaduto: richiedine un altro', 'errore'); history.replaceState(null, '', location.pathname + '#/'); }
   window.addEventListener('hashchange', render);
+  try { if (db.demo && !sessionStorage.getItem('orto-giro-visto')) { sessionStorage.setItem('orto-giro-visto', '1'); setTimeout(() => mostraGiro(0), 900); } } catch { /* pazienza */ }
   window.addEventListener('online', async () => {
     if (S.sessione?.offline) { S.sessione = await db.auth.sessione().catch(() => null); if (!S.sessione) return render(); }
     const n = await db.svuotaCoda(); if (n) toast(`Inviate ${n} registrazioni salvate offline`);
