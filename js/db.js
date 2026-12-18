@@ -266,3 +266,9 @@ export async function salvaAvvisi(lottoIds, righe) {
   if (righe.length) ok(await sb.from('avvisi_programmati').upsert(righe, { onConflict: 'lotto_id,giorno' }));
   return true;
 }
+// Oggetti disegnati a mano sulla piantina (compost, attrezzi…): null se il database non è aggiornato
+export async function oggettiMappa() {
+  const { data, error } = await sb.from('mappa_oggetti').select('*').order('id');
+  if (error) { if (/mappa_oggetti|schema cache|does not exist/i.test(error.message || '')) return null; throw traduciErrore(error); }
+  return data;
+}

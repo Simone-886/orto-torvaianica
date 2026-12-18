@@ -110,6 +110,7 @@ async function scaricaDati() {
     db.vendita(ids).catch(() => null), db.ordini(ids).catch(() => null), db.impostazioniNegozio(ids).catch(() => null),
     db.eventi().catch(() => null), db.partecipanti().catch(() => null),
   ]);
+  S.oggetti = await db.oggettiMappa().catch(() => null);   // null = non ancora attivi
   // cassette e foto: null = il database non è ancora aggiornato per queste funzioni
   S.dati = { t: Date.now(), filari, colture, attivita, raccolti, ricorrenze, cassette: cassette || [], conFoto: conFoto || [], cassetteAttive: cassette !== null, fotoAttive: conFoto !== null, storico: storico || [],
     vendita: vendita || [], ordini: ordini || [], impNeg: impNeg || [], negozioAttivo: vendita !== null && ordini !== null && impNeg !== null,
@@ -514,6 +515,11 @@ async function viewOggi() {
 // La posizione di ogni lotto si legge dalla descrizione ("80–90 m dal cancello…").
 // Fin dove possono scendere i lotti verso il cancello: sopra la casetta, il pozzo e il compost
 const LIMITE_GIU = 25;
+// Oggetti che l'amministratore disegna a mano sulla piantina
+const TIPI_OGGETTO = { compost: ['🍂', 'Compost', '#7a5a3a'], attrezzi: ['🧰', 'Attrezzi', '#8d8d8d'], cisterna: ['💧', 'Cisterna', '#4a90c2'], albero: ['🌳', 'Albero', '#4f8a4a'], altro: ['⬛', 'Altro', '#9a8f7a'] };
+const svgOggetto = (o) => { const t = TIPI_OGGETTO[o.tipo] || TIPI_OGGETTO.altro; const x = Number(o.x), m = Number(o.m), w = Number(o.largo), h = Number(o.lungo);
+  return `<g class="m-oggetto" data-oggetto="${o.id}"><rect x="${x - w / 2}" y="${93 - m - h / 2}" width="${w}" height="${h}" rx="${o.tipo === 'albero' || o.tipo === 'cisterna' ? Math.min(w, h) / 2 : 0.3}" fill="${t[2]}" stroke="#3a2c1c" stroke-width=".2"/>
+    <text x="${x}" y="${93 - m + 0.7}" class="m-ogg-ic">${t[0]}</text><text x="${x}" y="${93 - m + h / 2 + 1.9}" class="m-ogg-nome">${esc(o.nome || t[1])}</text></g>`; };
 function mappaTerreno(lotti, { stato = () => 'preso', attributi = () => '', sopra = '', semplice = false } = {}) {
   const L = 93; const W = 31;
   const pos = (l) => { const m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*m/.exec(l.descrizione || ''); return m ? [Number(m[1]), Number(m[2])] : null; };
@@ -561,8 +567,9 @@ function mappaTerreno(lotti, { stato = () => 'preso', attributi = () => '', sopr
       <path d="M0.9 ${Y(21)} L4 ${Y(17)} L7.1 ${Y(21)} M0.9 ${Y(13)} L4 ${Y(17)} L7.1 ${Y(13)}" class="m-tetto"/>
       <rect x="0.6" y="${Y(24.8)}" width="3.6" height="3.8" rx="0.4" class="m-compost" style="opacity:.35"/><circle cx="2.3" cy="${Y(22.4)}" r="1.1" class="m-pozzo"/><circle cx="2.3" cy="${Y(22.4)}" r="0.5" class="m-pozzo2"/></g>
     <text x="8.2" y="${Y(16.6)}" class="m-piccolo">casetta</text>
-    <rect x="5" y="${Y(24.8)}" width="2.2" height="2.6" rx="0.3" class="m-compost"/>
-    <text x="9.4" y="${Y(24)}" class="m-piccolo">pozzo</text><text x="9.4" y="${Y(21.8)}" class="m-piccolo">e compost</text>
+    ${(S.oggetti || []).some((o) => o.tipo === 'compost') ? `<text x="9.4" y="${Y(22.9)}" class="m-piccolo">pozzo</text>`
+      : `<rect x="5" y="${Y(24.8)}" width="2.2" height="2.6" rx="0.3" class="m-compost"/>
+    <text x="9.4" y="${Y(24)}" class="m-piccolo">pozzo</text><text x="9.4" y="${Y(21.8)}" class="m-piccolo">e compost</text>`}
     ${lottiSvg}
     ${(() => { const su = Math.max(...dis.map((l) => pos(l)[1])); const giu = Math.min(...dis.map((l) => pos(l)[0]));
       return `<g class="m-divisore"><line x1="15" y1="${Y(su) - 2.4}" x2="15" y2="${Y(su)}" class="d2"/><line x1="15" y1="${Y(giu)}" x2="15" y2="${Y(giu) + 1.2}" class="d2"/>
@@ -573,6 +580,7 @@ function mappaTerreno(lotti, { stato = () => 'preso', attributi = () => '', sopr
     <text x="15" y="-2.6" class="m-etichetta">fondo del terreno</text>
     <g transform="translate(33.5 3.5) rotate(-38)" class="m-bussola"><circle r="3"/><path d="M0 -2.4 L0.9 0.6 L0 0.1 L-0.9 0.6 Z"/><text y="-3.5">N</text></g>
     <g class="m-vento"><path d="M34.5 ${L - 2} L34.5 ${L - 12}" /><path d="M33.3 ${L - 10} L34.5 ${L - 12.6} L35.7 ${L - 10}"/><text transform="translate(37.2 ${L - 3}) rotate(-90)">libeccio dal mare</text></g>
+    ${(S.oggetti || []).map(svgOggetto).join('')}
     ${sopra}
   </svg>${semplice ? '</div>' : `
   <p class="legenda piccolo"><span><i class="l-inv"></i>metà invernale (verso il muro)</span><span><i class="l-est"></i>metà estiva (verso la rete)</span>
@@ -3336,6 +3344,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [93, '🗺️', 'Compost e altro sulla piantina', 'Sulla piantina ora compaiono le cose messe a mano dall\'amministratore, come il cumulo del compost, nel punto dove stanno davvero.', '#/'],
   [92, '🍉', 'Angurie più larghe, legumi in piantina', 'Come indica Orto Mio: le angurie vogliono 2 metri tra le file, e per fagiolini, fagioli e piselli il sito propone per prima la piantina (il seme resta possibile). Piselli a seme rugoso: meglio a febbraio–marzo.', '#/adesso/pisello'],
   [90, '🔔', 'Avvisi del mattino anche a sito chiuso', 'Gli avvisi vengono preparati per tre settimane: arrivano ogni mattina anche se non apri il sito. Serve un aggiornamento del database, fatto una volta dall\'amministratore.', '#/notifiche'],
   [90, '📷', 'Diario con le foto', 'In Altro: scatti una foto del lotto, di un filare o di una coltura, con la data. Le ritrovi in ordine, con il giorno dalla semina, e vedi dopo quanti giorni è arrivato davvero il primo raccolto.', '#/diario'],
@@ -4291,9 +4300,24 @@ async function viewAdmin(q) {
   const d = S.dati;
   const anno = Number(q.get('anno') || oggi().slice(0, 4));
   const schede = `<div class="schede">
-    ${[['panoramica', 'Panoramica'], ['lotti', 'Lotti'], ['persone', 'Utenti'], ['quote', '📐 Quote'], ['esporta', 'Raccolti e CSV']]
+    ${[['panoramica', 'Panoramica'], ['lotti', 'Lotti'], ['persone', 'Utenti'], ['quote', '📐 Quote'], ['disegna', '✏️ Disegna'], ['esporta', 'Raccolti e CSV']]
       .map(([k, t]) => `<button class="${vista === k ? 'on' : ''}" data-go="#/admin?vista=${k}">${t}</button>`).join('')}</div>`;
   let corpo = '';
+
+  if (vista === 'disegna') {
+    const ogg = S.oggetti; const tipoSel = q.get('tipo') || 'compost';
+    corpo = ogg === null || ogg === undefined ? '<div class="card evidenza">Per disegnare sulla piantina va eseguito una volta l\'aggiornamento del database (file <code>aggiornamento-piantina.sql</code>).</div>'
+      : `<div class="card"><p><strong>1.</strong> Scegli cosa vuoi mettere. <strong>2.</strong> Tocca la piantina nel punto giusto. <strong>3.</strong> Per spostarlo, trascinalo col dito.</p>
+        <div class="chips">${Object.entries(TIPI_OGGETTO).map(([k, t]) => `<button class="chip scelta-chip ${k === tipoSel ? 'on' : ''}" data-tipo-ogg="${k}">${t[0]} ${t[1]}</button>`).join('')}</div>
+        <p class="muted piccolo">Il muro è a sinistra, la rete a destra, il cancello in basso. Si muove a passi di mezzo metro. Lo vedono tutti gli ortolani.</p></div>
+      <div id="disegnaMappa">${mappaTerreno(S.lotti, { stato: (l) => (!l.assegnato_a && !l.intestatario ? 'libero' : 'preso'), semplice: true })}</div>
+      ${ogg.length ? `<div class="etichetta">Quello che hai messo (${ogg.length})</div>${ogg.map((o) => { const t = TIPI_OGGETTO[o.tipo] || TIPI_OGGETTO.altro;
+        return `<details class="card tendina"><summary>${t[0]} ${esc(o.nome || t[1])} <span class="muted piccolo">a ${kg(Number(o.x))} m dal muro e ${kg(Number(o.m))} m dal lato del cancello</span></summary>
+          <form data-ogg-form="${o.id}"><label>Nome<input name="nome" maxlength="30" value="${esc(o.nome || '')}" placeholder="${t[1]}"></label>
+            <div class="t-due"><label>Largo (m)<input name="largo" type="number" step="0.5" min="0.5" max="20" value="${Number(o.largo)}"></label><label>Lungo (m)<input name="lungo" type="number" step="0.5" min="0.5" max="30" value="${Number(o.lungo)}"></label></div>
+            <div class="t-due"><label>Dal muro (m)<input name="x" type="number" step="0.5" min="0" max="31" value="${Number(o.x)}"></label><label>Dal lato del cancello (m)<input name="m" type="number" step="0.5" min="0" max="93" value="${Number(o.m)}"></label></div>
+            <div class="riga-btn"><button class="btn piccolo-btn" type="submit">Salva</button><button type="button" class="btn pericolo piccolo-btn" data-via-ogg="${o.id}">Elimina</button></div></form></details>`; }).join('')}` : '<div class="card vuoto">Non hai ancora messo niente: tocca la piantina.</div>'}`;
+  }
 
   if (vista === 'panoramica') {
     corpo = mappaTerreno(S.lotti, { stato: (l) => (l.assegnato_a === S.sessione.user.id ? 'mio' : !l.assegnato_a && !l.intestatario ? 'libero' : 'preso'),
@@ -4395,6 +4419,7 @@ async function viewAdmin(q) {
   }
 
   layout('Amministrazione', schede + corpo, { indietro: '#/altro', attivo: 'altro' });
+  if (vista === 'disegna' && S.oggetti) attaccaDisegno(q.get('tipo') || 'compost');
   const qs = document.getElementById('qStampa'); if (qs) qs.onclick = () => window.print();
   attaccaQuote();
   const rio = document.getElementById('riordina'); if (rio) rio.onclick = riordinaLotti;
@@ -4493,6 +4518,36 @@ function scalaSotto(l, daNuovo) {
   return { mosse, mancano: Math.max(0, Math.round((pav - Math.min(fondo, daNuovo)) * 10) / 10) };
 }
 // Pagina Quote: i lotti si allungano, accorciano e spostano trascinandoli, come le celle di un foglio di calcolo
+// Scheda "Disegna": tocco sulla piantina = nuovo oggetto; trascinare un oggetto = spostarlo
+function attaccaDisegno(tipoSel) {
+  const svg = document.querySelector('#disegnaMappa svg'); if (!svg) return;
+  const mezzo = (v) => Math.round(v * 2) / 2;
+  const punto = (ev) => { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const r = p.matrixTransform(svg.getScreenCTM().inverse());
+    return { x: Math.min(31, Math.max(0, mezzo(r.x))), m: Math.min(93, Math.max(0, mezzo(93 - r.y))) }; };
+  const ricarica = async () => { S.oggetti = await db.oggettiMappa().catch(() => S.oggetti); render(); };
+  $app.querySelectorAll('[data-tipo-ogg]').forEach((b) => (b.onclick = () => vai(`#/admin?vista=disegna&tipo=${b.dataset.tipoOgg}`)));
+  let trascino = null;
+  svg.addEventListener('pointerdown', (ev) => { const g = ev.target.closest('[data-oggetto]');
+    trascino = g ? { g, id: Number(g.dataset.oggetto), da: punto(ev), mosso: false } : { nuovo: true, da: punto(ev), cx: ev.clientX, cy: ev.clientY };
+    if (g) { svg.setPointerCapture(ev.pointerId); g.classList.add('preso'); } });
+  svg.addEventListener('pointermove', (ev) => { if (!trascino || !trascino.g) return; const p = punto(ev);
+    if (p.x !== trascino.da.x || p.m !== trascino.da.m) trascino.mosso = true;
+    trascino.g.setAttribute('transform', `translate(${p.x - trascino.da.x} ${trascino.da.m - p.m})`); trascino.a = p; });
+  svg.addEventListener('pointerup', async (ev) => { const t = trascino; trascino = null; if (!t) return;
+    if (t.g) { t.g.classList.remove('preso'); if (!t.mosso || !t.a) return t.g.removeAttribute('transform');
+      const o = S.oggetti.find((y) => y.id === t.id); const x = Math.min(31, Math.max(0, Number(o.x) + t.a.x - t.da.x)); const m = Math.min(93, Math.max(0, Number(o.m) + t.a.m - t.da.m));
+      if (await conErrore(() => db.aggiorna('mappa_oggetti', t.id, { x, m }))) toast('Spostato ✓'); return ricarica(); }
+    if (Math.abs(ev.clientX - t.cx) > 8 || Math.abs(ev.clientY - t.cy) > 8) return;   // stava scorrendo la pagina, non toccando
+    const tp = TIPI_OGGETTO[tipoSel] ? tipoSel : 'compost';
+    if (!(await chiedi(`Metto ${TIPI_OGGETTO[tp][1].toLowerCase()} qui, a ${kg(t.da.x)} m dal muro e ${kg(t.da.m)} m dal lato del cancello?`, 'Sì, metti', 'No'))) return;
+    if (await conErrore(() => db.inserisci('mappa_oggetti', { tipo: tp, x: t.da.x, m: t.da.m, largo: tp === 'albero' ? 3 : 2, lungo: tp === 'albero' ? 3 : 2 }))) toast('Messo ✓'); ricarica(); });
+  svg.addEventListener('pointercancel', () => { if (trascino && trascino.g) { trascino.g.classList.remove('preso'); trascino.g.removeAttribute('transform'); } trascino = null; });
+  $app.querySelectorAll('[data-ogg-form]').forEach((f) => (f.onsubmit = async (e) => { e.preventDefault(); const v = (n) => Number(f.elements[n].value);
+    const riga = { nome: f.elements.nome.value.trim() || null, largo: v('largo'), lungo: v('lungo'), x: v('x'), m: v('m') };
+    if (await conErrore(() => db.aggiorna('mappa_oggetti', Number(f.dataset.oggForm), riga))) { toast('Salvato ✓'); ricarica(); } }));
+  $app.querySelectorAll('[data-via-ogg]').forEach((b) => (b.onclick = async () => { if (!(await chiedi('Togliere questo oggetto dalla piantina?', 'Togli'))) return;
+    if (await conErrore(() => db.elimina('mappa_oggetti', Number(b.dataset.viaOgg))) !== undefined) { toast('Tolto'); ricarica(); } }));
+}
 function attaccaQuote() {
   const svg = document.querySelector('svg.quote-svg'); if (!svg) return;
   const L = 93; const CIMA = 90; const PASSO = 0.5; const MIN = 2; const vivo = document.getElementById('qVivo');
