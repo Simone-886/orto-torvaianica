@@ -740,6 +740,40 @@ function regolaApplicabile(r, c) {
   return true;
 }
 
+// ---- Tempi dell'oliveto secondo il posto: ogni oliveto può avere i suoi mesi (dal clima del luogo, o scritti da chi lo coltiva) ----
+const TEMPI_LOCALI = new Map();   // lotto → { potatura:[mesi], concimazione:[mesi], rame:[mesi], trattamento:[mesi], raccolta:'MM-GG' }
+export function impostaTempiLocali(obj) { TEMPI_LOCALI.clear(); for (const [k, v] of Object.entries(obj || {})) if (v) TEMPI_LOCALI.set(Number(k), v); }
+export const TEMPI_OLIVO_BASE = { potatura: [2, 3], concimazione: [3], rame: [3, 11], trattamento: [7, 8, 9], raccolta: '10-15' };
+const mesiDi = (r, c) => { const t = c && c.specie === 'olivo' ? TEMPI_LOCALI.get(c.lotto_id) : null; return (t && Array.isArray(t[r.tipo]) && t[r.tipo].length ? t[r.tipo] : r.mesi) || null; };
+/** Dai dati di più anni (un valore al giorno) ricava le date che contano per un olivo. @param d {time:[iso], temperature_2m_min:[], temperature_2m_max:[]} */
+export function climaDaStorico(d, altitudine = null) {
+  const perAnno = {}; const somme = Array.from({ length: 12 }, () => [0, 0]);
+  (d.time || []).forEach((iso, i) => { const tmin = d.temperature_2m_min[i]; const tmax = d.temperature_2m_max[i]; if (tmin == null || tmax == null) return;
+    const a = iso.slice(0, 4); const m = Number(iso.slice(5, 7)); const gg = iso.slice(5); const A = perAnno[a] = perAnno[a] || { ultima: null, prima: null };
+    somme[m - 1][0] += (tmin + tmax) / 2; somme[m - 1][1]++;
+    if (tmin <= -2 && m <= 6) A.ultima = gg;                       // ultima gelata forte di fine inverno
+    if (tmin <= -1 && m >= 9 && !A.prima) A.prima = gg; });         // prima gelata d'autunno
+  const mediana = (xs) => { const v = xs.filter(Boolean).sort(); return v.length ? v[Math.floor(v.length / 2)] : null; };
+  const anni = Object.values(perAnno);
+  const conUltima = anni.filter((x) => x.ultima).length; const conPrima = anni.filter((x) => x.prima).length;
+  return { anni: anni.length, altitudine, medie: somme.map(([s2, n]) => (n ? Math.round((s2 / n) * 10) / 10 : null)),
+    ultimaGelata: conUltima * 2 >= anni.length ? mediana(anni.map((x) => x.ultima)) : null,       // null = di solito non gela forte
+    primaGelata: conPrima * 2 >= anni.length ? mediana(anni.map((x) => x.prima)) : null };
+}
+/** I mesi dei lavori dell'olivo per quel clima. Regole pratiche: sono stime, chi coltiva può correggerle. */
+export function tempiDaClima(cl) {
+  if (!cl || !cl.medie) return { ...TEMPI_OLIVO_BASE };
+  const mU = cl.ultimaGelata ? Number(cl.ultimaGelata.slice(0, 2)) : 1; const gU = cl.ultimaGelata ? Number(cl.ultimaGelata.slice(3)) : 1;
+  let pot = cl.ultimaGelata ? Math.min(4, Math.max(2, gU > 15 ? mU + 1 : mU)) : 2;      // si pota dopo le ultime gelate forti
+  const potatura = [pot, Math.min(5, pot + 1)];
+  const concimazione = [Math.min(5, pot + 1)];
+  const mosca = [6, 7, 8, 9, 10].filter((m) => cl.medie[m - 1] != null && cl.medie[m - 1] >= 18 && cl.medie[m - 1] <= 29);
+  let racc = '10-15';
+  if (cl.primaGelata) { const lim = aggiungiGiorni(`2001-${cl.primaGelata}`, -30).slice(5); racc = lim < '10-01' ? '10-01' : lim < '10-15' ? lim : '10-15'; }
+  else if ((cl.medie[9] ?? 0) >= 17) racc = '10-25';                                     // autunno caldo: maturano più tardi
+  return { potatura, concimazione, rame: [concimazione[0], 11], trattamento: mosca.length ? mosca : [7, 8, 9], raccolta: racc };
+}
+
 // Prossima scadenza di una regola per una coltura (null se non ce ne sono più)
 export function prossimaScadenza(r, c, attivita, oggi) {
   if (!regolaApplicabile(r, c)) return null;
@@ -749,11 +783,12 @@ export function prossimaScadenza(r, c, attivita, oggi) {
   const ultima = ultimaAttivita(attivita, c, r.tipo, c.data_impianto);
   let scad = ultima ? aggiungiGiorni(ultima, r.ogni) : inizio;
   if (scad < inizio) scad = inizio;
-  if (r.mesi) { // sposta al primo giorno utile in un mese consentito
+  const mesi = mesiDi(r, c);
+  if (mesi) { // sposta al primo giorno utile in un mese consentito
     let tent = 0;
-    while (!r.mesi.includes(meseDi(scad)) && tent < 400) { scad = aggiungiGiorni(scad, 1); tent++; }
+    while (!mesi.includes(meseDi(scad)) && tent < 400) { scad = aggiungiGiorni(scad, 1); tent++; }
     // lavoro di stagione saltato e stagione ormai passata: non resta "in ritardo" per mesi, si passa alla prossima stagione
-    if (scad < oggi && !r.mesi.includes(meseDi(oggi))) { scad = oggi; tent = 0; while (!r.mesi.includes(meseDi(scad)) && tent < 400) { scad = aggiungiGiorni(scad, 1); tent++; } }
+    if (scad < oggi && !mesi.includes(meseDi(oggi))) { scad = oggi; tent = 0; while (!mesi.includes(meseDi(scad)) && tent < 400) { scad = aggiungiGiorni(scad, 1); tent++; } }
   }
   if (fine && scad > fine) return null;
   return { data: scad, ultima, ritardo: giorniTra(scad, oggi) };
@@ -1035,7 +1070,7 @@ export function prossimeScadenze({ colture = [], attivita = [], oggi = isoOggi()
       const fine = r.a != null ? aggiungiGiorni(c.data_impianto, r.a) : limite;
       let n = 0;
       while (d <= limite && d <= fine && n < 20) {
-        if (!r.mesi || r.mesi.includes(meseDi(d))) out.push({ data: d, tipo: r.tipo, testo: r.testo, coltura: c, etichetta: etichettaColtura(c) });
+        if (!mesiDi(r, c) || mesiDi(r, c).includes(meseDi(d))) out.push({ data: d, tipo: r.tipo, testo: r.testo, coltura: c, etichetta: etichettaColtura(c) });
         d = aggiungiGiorni(d, r.ogni); n++;
       }
     }
@@ -1083,14 +1118,17 @@ export function calendario({ colture = [], attivita = [], oggi = isoOggi(), gior
       let n = 0;
       while (d <= limite && d <= fine && n < 80) {
         // lavoro di stagione caduto fuori dai suoi mesi: si passa al primo giorno del prossimo mese adatto, invece di saltarlo
-        if (r.mesi && !r.mesi.includes(meseDi(d))) { let t = 0; while (!r.mesi.includes(meseDi(d)) && t < 370) { d = aggiungiGiorni(d, 1); t++; } n++; continue; }
+        const mesi = mesiDi(r, c);
+        if (mesi && !mesi.includes(meseDi(d))) { let t = 0; while (!mesi.includes(meseDi(d)) && t < 370) { d = aggiungiGiorni(d, 1); t++; } n++; continue; }
         if (d >= oggi && !sostituita(c, r.tipo, ricorrenze, metaDi, d)) metti(d, r.tipo, r.testo, c, prog); d = aggiungiGiorni(d, r.ogni); n++; }
     }
     if (info.raccolta.length) {
       const ir = aggiungiGiorni(c.data_impianto, giorniPer(c.specie, c.data_impianto)[0]);
       if (ir > oggi && ir <= limite) metti(ir, 'raccolta', 'Inizio raccolta previsto', c, prog);
       else if (ir <= oggi && info.famiglia === 'perenni' && info.raccolta.length < 12) {   // piante che restano anni: la raccolta torna ogni stagione
-        for (let k = 0; k < 13; k++) { const dd = new Date(Date.UTC(Number(oggi.slice(0, 4)), Number(oggi.slice(5, 7)) - 1 + k, c.specie === 'olivo' ? 15 : 1)).toISOString().slice(0, 10); const m = meseDi(dd);
+        const tl = c.specie === 'olivo' ? (TEMPI_LOCALI.get(c.lotto_id) || TEMPI_OLIVO_BASE) : null;
+        if (tl && /^\d\d-\d\d$/.test(tl.raccolta || '')) { let dd = `${oggi.slice(0, 4)}-${tl.raccolta}`; if (dd <= oggi) dd = `${Number(oggi.slice(0, 4)) + 1}-${tl.raccolta}`; if (dd <= limite) metti(dd, 'raccolta', 'Inizio della raccolta di quest\'anno', c, prog); }
+        else for (let k = 0; k < 13; k++) { const dd = new Date(Date.UTC(Number(oggi.slice(0, 4)), Number(oggi.slice(5, 7)) - 1 + k, 1)).toISOString().slice(0, 10); const m = meseDi(dd);
           if (dd > oggi && dd <= limite && info.raccolta.includes(m) && !info.raccolta.includes(m === 1 ? 12 : m - 1)) { metti(dd, 'raccolta', 'Inizio della raccolta di quest\'anno', c, prog); break; } }
       }
     }
@@ -1276,7 +1314,8 @@ export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], 
  * Cosa dice il meteo per un oliveto nei prossimi giorni. Sono regole pratiche da manuale, da prendere come stime.
  * @returns {Array<{icona, titolo, testo, livello:'alta'|'media'|'bassa'}>}
  */
-export function consigliOliveto(meteo, oggi = isoOggi()) {
+export function consigliOliveto(meteo, oggi = isoOggi(), tempi = TEMPI_OLIVO_BASE) {
+  const T = { ...TEMPI_OLIVO_BASE, ...(tempi || {}) }; const mR = Number(String(T.raccolta).slice(0, 2)) || 10; const mesiRacc = [mR, mR % 12 + 1, (mR + 1) % 12 + 1];
   const out = []; if (!meteo || !meteo.giorni || !meteo.giorni.length) return out;
   const fut = meteo.giorni.filter((g) => g.data >= oggi).slice(0, 6); const pas = meteo.giorni.filter((g) => g.data < oggi).slice(-7);
   if (!fut.length) return out;
@@ -1288,15 +1327,15 @@ export function consigliOliveto(meteo, oggi = isoOggi()) {
   if (tmin <= -7) metti('🥶', `Gelo forte: minima ${tmin.toFixed(0)} °C`, 'Sotto i −7 °C l\'olivo può avere danni a rami e corteccia. Alle piante giovani conviene fasciare il tronco con tessuto non tessuto.', 'alta');
   else if (tmin <= -2) metti('❄️', `Gelate: minima ${tmin.toFixed(0)} °C`, 'Le piante adulte reggono. Per quelle messe da uno o due anni, pacciama il piede e non potare finché gela.', 'media');
   if (raff >= 60) metti('💨', `Vento forte: raffiche a ${raff.toFixed(0)} km/h`, 'Controlla tutori e legacci delle piante giovani. Se ci sono reti di raccolta stese, fissale o toglile.', 'alta');
-  if ([2, 3].includes(mese)) metti('✂️', 'Potatura', tmin > 0 && asciutto ? `Si può potare: niente gelo in arrivo, e dal ${formatoData(asciutto)} ci sono giorni asciutti.` : `Meglio aspettare a potare: ${tmin <= 0 ? 'è ancora previsto gelo' : 'è prevista pioggia, e i tagli bagnati si ammalano'}.`, 'media');
-  if ([3, 11].includes(mese)) metti('🛡️', 'Trattamento con il rame', asciutto ? `Giorno adatto dal ${formatoData(asciutto)}: servono almeno due giorni senza pioggia dopo il trattamento. Dosi e intervalli: quelli dell'etichetta.` : 'In questi giorni piove: il rame verrebbe lavato via. Aspetta una finestra asciutta.', 'media');
+  if (T.potatura.includes(mese)) metti('✂️', 'Potatura', tmin > 0 && asciutto ? `Si può potare: niente gelo in arrivo, e dal ${formatoData(asciutto)} ci sono giorni asciutti.` : `Meglio aspettare a potare: ${tmin <= 0 ? 'è ancora previsto gelo' : 'è prevista pioggia, e i tagli bagnati si ammalano'}.`, 'media');
+  if (T.rame.includes(mese)) metti('🛡️', 'Trattamento con il rame', asciutto ? `Giorno adatto dal ${formatoData(asciutto)}: servono almeno due giorni senza pioggia dopo il trattamento. Dosi e intervalli: quelli dell'etichetta.` : 'In questi giorni piove: il rame verrebbe lavato via. Aspetta una finestra asciutta.', 'media');
   if ([5, 6].includes(mese)) { const guai = [raff >= 50 ? 'vento forte' : '', pioggia >= 20 ? 'piogge insistenti' : '', tmax >= 32 ? `caldo fino a ${tmax.toFixed(0)} °C` : ''].filter(Boolean);
     metti('🌼', 'Fioritura', guai.length ? `In arrivo ${guai.join(' e ')}: possono far cadere fiori e ridurre le olive che legano. Non c'è molto da fare, ma evita trattamenti e lavori sulla chioma.` : 'Tempo buono per la fioritura: niente vento forte, piogge lunghe o caldo eccessivo.', guai.length ? 'media' : 'bassa'); }
   if ([6, 7, 8].includes(mese) && tmax >= 30 && pioggia < 5 && caduta < 5) metti('💧', 'Caldo e niente pioggia', 'Le piante adulte resistono. Quelle messe da meno di tre anni vanno bagnate: 20–30 litri a pianta ogni 7–10 giorni.', 'media');
-  if ([7, 8, 9, 10].includes(mese)) { const medie = fut.map((g) => ((g.tmin ?? 20) + (g.tmax ?? 30)) / 2); const media = medie.reduce((a, b) => a + b, 0) / medie.length;
+  if ([...T.trattamento, 10].includes(mese)) { const medie = fut.map((g) => ((g.tmin ?? 20) + (g.tmax ?? 30)) / 2); const media = medie.reduce((a, b) => a + b, 0) / medie.length;
     if (tmax >= 34) metti('🪰', 'Mosca dell\'olivo: il caldo la frena', `Con massime sui ${tmax.toFixed(0)} °C la mosca depone poco. Tieni comunque le trappole e guarda le olive una volta a settimana.`, 'bassa');
     else if (media >= 20 && media <= 30) metti('🪰', 'Mosca dell\'olivo: tempo favorevole', `Temperature miti (media sui ${media.toFixed(0)} °C)${pioggia >= 5 || caduta >= 5 ? ' e umidità' : ''}: sono le condizioni che preferisce. Controlla trappole e olive: se trovi molte punture, valuta di anticipare la raccolta.`, 'alta'); }
-  if ([10, 11, 12].includes(mese)) metti('🫒', 'Raccolta', asciutto ? `Giorni buoni per raccogliere dal ${formatoData(asciutto)}: asciutto e senza vento forte. Olive bagnate fermentano in fretta: portale al frantoio entro uno o due giorni.` : 'Giorni di pioggia o vento: meglio non raccogliere olive bagnate. Ricontrollo ogni giorno.', 'media');
+  if (mesiRacc.includes(mese)) metti('🫒', 'Raccolta', asciutto ? `Giorni buoni per raccogliere dal ${formatoData(asciutto)}: asciutto e senza vento forte. Olive bagnate fermentano in fretta: portale al frantoio entro uno o due giorni.` : 'Giorni di pioggia o vento: meglio non raccogliere olive bagnate. Ricontrollo ogni giorno.', 'media');
   if ([3, 4, 10, 11].includes(mese) && pioggia + caduta >= 30 && tmax >= 12 && tmax <= 24) metti('🍂', 'Umido e mite: occhio di pavone', 'Piogge frequenti con temperature miti favoriscono le macchie tonde sulle foglie. Se ne vedi tante, il rame va dato alla prima finestra asciutta.', 'media');
   if (!out.length) metti('✅', 'Nessun lavoro urgente', `Nei prossimi giorni: minime ${tmin.toFixed(0)} °C, massime ${tmax.toFixed(0)} °C, pioggia ${pioggia.toFixed(0)} mm. Per l'oliveto non c'è niente da segnalare.`, 'bassa');
   return out;

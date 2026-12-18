@@ -905,3 +905,13 @@ select.stretto { width: auto; }
 
 .spenta-poco { opacity: .75; }
 textarea { width: 100%; font: inherit; }
+
+/* Tempi dell'oliveto */
+.ol-tempi { border: 1px solid var(--bordo, #d5d9d0); border-radius: 10px; padding: 8px 10px; display: grid; gap: 4px; margin: 6px 0; }
+.mesi-scelta { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.mesi-scelta label { margin: 0; cursor: pointer; }
+.mesi-scelta input { position: absolute; opacity: 0; pointer-events: none; }
+.mesi-scelta span { display: inline-block; min-width: 48px; text-align: center; padding: 9px 8px; border-radius: 10px; border: 2px solid var(--bordo, #c9cec3); font-weight: 600; }
+.mesi-scelta input:checked + span { background: var(--verde); border-color: var(--verde); color: #fff; }
+.mesi-scelta input:focus-visible + span { outline: 3px solid var(--verde); outline-offset: 2px; }
+.riga-due { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

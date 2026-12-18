@@ -3,7 +3,7 @@
 // =====================================================================
 import * as db from './db.js';
 import { CONFIG } from './config.js';
-import { caricaMeteo, caricaMeteoLuogo, caricaVentoOrario, descriviCodice } from './meteo.js';
+import { caricaMeteo, caricaMeteoLuogo, caricaClima, climaInMemoria, caricaVentoOrario, descriviCodice } from './meteo.js';
 import * as R from './regole.js';
 import * as Sole from './sole.js';
 import * as G from './guida.js';
@@ -98,7 +98,7 @@ async function caricaDati(forza = false) {
     // senza rete: si usano i dati dell'ultima apertura
     const c = leggiCache();
     if (!senzaRete(e) || !c || c.uid !== S.sessione.user.id) throw e;
-    S.lotti = c.lotti; S.mappa = c.mappa || []; S.dati = { ricorrenze: [], cassette: [], conFoto: [], storico: [], vendita: [], ordini: [], impNeg: [], eventi: [], partecipanti: [], ...c.dati, t: Date.now() }; S.offline = true;
+    S.lotti = c.lotti; S.mappa = c.mappa || []; S.dati = { ricorrenze: [], cassette: [], conFoto: [], storico: [], vendita: [], ordini: [], impNeg: [], eventi: [], partecipanti: [], ...c.dati, t: Date.now() }; S.offline = true; applicaTempiPosti();
   }
   return S.dati;
 }
@@ -122,6 +122,7 @@ async function scaricaDati() {
   S.dati = { t: Date.now(), filari, colture, attivita, raccolti, ricorrenze, cassette: cassette || [], conFoto: conFoto || [], cassetteAttive: cassette !== null, fotoAttive: conFoto !== null, storico: storico || [],
     vendita: vendita || [], ordini: ordini || [], impNeg: impNeg || [], negozioAttivo: vendita !== null && ordini !== null && impNeg !== null,
     eventi: eventi || [], partecipanti: partecipanti || [], eventiAttivi: eventi !== null && partecipanti !== null };
+  applicaTempiPosti();
   return S.dati;
 }
 const invalida = () => { if (S.dati) S.dati.t = 0; };
@@ -275,6 +276,7 @@ async function render() {
     if (a === 'guida') return viewGuida(b, q);
     if (a === 'posto') return viewNuovoPosto(q);
     if (a === 'correggi') return viewCorreggi(q);
+    if (a === 'tempi') return viewTempiOliveto(q);
     if (a === 'terra') return viewTerra(q);
     if (a === 'diario') return viewDiario(q);
     if (a === 'bilancio' && isAdmin()) return viewBilancio(q);
@@ -3443,6 +3445,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [105, '🏔️', 'L\'oliveto segue il clima del suo posto', 'Potatura, concime, rame, mosca e raccolta ora si calcolano dal clima vero del posto dove sta l\'oliveto (gelate e temperature degli ultimi cinque anni). E chi lo coltiva può cambiare i mesi da solo: il calendario si aggiorna subito.', '#/'],
   [104, '✍️', 'Ho sbagliato qualcosa? Correggimi', 'In Altro, e nella scheda dell\'oliveto, c\'è un tasto per scrivere cosa non torna: una data, un consiglio, un lavoro. Arriva a chi gestisce il sito, che lo usa per correggere. Nel calendario ora compaiono anche la raccolta delle piante che restano anni, come olivi e carciofi.', '#/correggi'],
   [103, '🫒', 'Un oliveto, anche lontano da Torvaianica', 'Da Altro puoi aggiungere un oliveto in un altro posto: indichi dove si trova (con la posizione del telefono o le coordinate di Google Maps) e il sito segue meteo, sole e vento di lì, e ti dice quando potare, trattare e raccogliere.', '#/posto/nuovo'],
   [102, '🫒', 'Tasto Aggiorna in alto, e arriva l\'olivo', 'In alto a destra in ogni pagina c\'è il tasto 🔄: scarica subito l\'ultima versione del sito. Tra le colture ora c\'è anche l\'olivo, con potatura, concime, rame e controllo della mosca.', '#/adesso/olivo'],
@@ -4133,7 +4136,7 @@ function schedaOliveto(l, meteo) {
   const c = S.dati.colture.find((x) => x.lotto_id === l.id && x.specie === 'olivo' && x.stato !== 'finita');
   const at = Sole.albaTramonto(og, lat, lon); const luce = at ? Math.round((at.tramonto - at.alba) / 6) / 10 : null;
   const gg = meteo ? meteo.giorni.filter((g) => g.data >= og).slice(0, 4) : []; const g0 = gg[0];
-  const consigli = meteo ? R.consigliOliveto(meteo, og) : [];
+  const T = tempiOliveto(l); const consigli = meteo ? R.consigliOliveto(meteo, og, T.tempi) : [];
   return `<div class="card oliveto"><div class="riga-tit"><h2>🫒 ${esc(l.nome)}</h2><a class="link" href="${linkMappa(lat, lon)}" target="_blank" rel="noopener">📍 ${esc(l.luogo || 'mappa')}</a></div>
     <div class="piccolo">${c ? `${c.quantita ? c.quantita + ' piante' : 'Olivi'}${c.varieta ? ' · ' + esc(c.varieta) : ''} · piantati nel ${c.data_impianto.slice(0, 4)}` : 'Nessun olivo segnato'}</div>
     ${at ? `<div class="piccolo">☀️ Alba ${Sole.ora(at.alba)} · tramonto ${Sole.ora(at.tramonto)} · ${String(luce).replace('.', ',')} ore di luce</div>` : ''}
@@ -4141,9 +4144,70 @@ function schedaOliveto(l, meteo) {
       <div class="ol-giorni">${gg.map((g, i) => `<div><span class="muted piccolo">${i === 0 ? 'Oggi' : fData(g.data).replace(/ \d{4}$/, '')}</span><span>${descriviCodice(g.codice)[0]}</span><strong>${Math.round(g.tmin)}°/${Math.round(g.tmax)}°</strong><span class="piccolo ol-pioggia">${Math.round(g.pioggia || 0)} mm</span></div>`).join('')}</div>` : '<div class="piccolo muted">Carico il meteo del posto…</div>'}
     ${consigli.map((x) => `<div class="ol-consiglio ${x.livello}"><strong>${x.icona} ${esc(x.titolo)}</strong><div class="piccolo">${esc(x.testo)}</div></div>`).join('')}
     <div class="riga-btn">${c ? `<button class="btn piccolo-btn" data-go="#/coltura/${c.id}">Scheda e lavori</button><button class="btn raccolto piccolo-btn" data-go="#/raccolto?coltura=${c.id}">🧺 Olive raccolte</button><button class="btn secondario piccolo-btn" data-go="#/diario?coltura=${c.id}&nuova=1">📷 Foto</button>` : ''}</div>
+    <div class="ol-tempi"><strong>📅 I tempi di questo posto</strong>
+      <div class="piccolo">✂️ Potatura: ${mesiTesto(T.tempi.potatura)} · 🌱 Concime: ${mesiTesto(T.tempi.concimazione)} · 🛡️ Rame: ${mesiTesto(T.tempi.rame)} · 🪰 Mosca: ${mesiTesto(T.tempi.trattamento)} · 🫒 Raccolta: dal ${Number(T.tempi.raccolta.slice(3))} ${R.MESI[Number(T.tempi.raccolta.slice(0, 2)) - 1]}</div>
+      <div class="muted piccolo">${T.da === 'io' ? 'Scelti da chi coltiva qui: valgono più di ogni calcolo.' : T.da === 'clima' ? esc(fraseClima(T.clima)) : 'Sono i tempi generici del centro Italia: appena arriva il clima del posto si adattano da soli.'}</div>
+      <button class="link" data-go="#/tempi?lotto=${l.id}">Da noi si fa in altri mesi: cambia i tempi</button></div>
     <button class="btn secondario" data-go="#/correggi?arg=Oliveto&lotto=${l.id}">✍️ Ho sbagliato qualcosa? Correggimi</button>
     <p class="muted piccolo">Meteo e sole sono quelli della posizione dell'oliveto. I consigli sono stime dal meteo previsto: decidi sempre guardando le piante.</p></div>`;
 }
+// ---- I tempi dell'oliveto: prima quelli scritti da chi lo coltiva, poi quelli del clima del posto, poi quelli generici ----
+const SEGNO_TEMPI = 'TEMPI ';
+const filareOliveto = (l) => S.dati.filari.find((f) => f.lotto_id === l.id);
+function tempiScritti(l) { const f = S.dati && filareOliveto(l); if (!f || !String(f.note || '').startsWith(SEGNO_TEMPI)) return null;
+  try { const t = JSON.parse(f.note.slice(SEGNO_TEMPI.length)); const mesi = (x) => Array.isArray(x) && x.length && x.every((m) => Number.isInteger(m) && m >= 1 && m <= 12);
+    return mesi(t.potatura) && mesi(t.concimazione) && mesi(t.rame) && mesi(t.trattamento) && /^\d\d-\d\d$/.test(t.raccolta) ? t : null; } catch { return null; } }
+function tempiOliveto(l) {
+  const miei = tempiScritti(l); if (miei) return { tempi: miei, da: 'io' };
+  const cl = l.lat != null ? climaInMemoria(l.lat, l.lon) : null;
+  return cl ? { tempi: R.tempiDaClima(cl), da: 'clima', clima: cl } : { tempi: { ...R.TEMPI_OLIVO_BASE }, da: 'base' };
+}
+const mesiTesto = (mm) => { const v = [...mm].sort((a, b) => a - b); const fila = v.every((m, i) => i === 0 || m === v[i - 1] + 1); return v.length > 2 && fila ? `${R.MESI[v[0] - 1]}–${R.MESI[v[v.length - 1] - 1]}` : v.map((m) => R.MESI[m - 1]).join(' e '); };
+const quandoNelMese = (mmgg) => { const g = Number(mmgg.slice(3)); return `${g <= 10 ? 'inizio' : g <= 20 ? 'metà' : 'fine'} ${R.MESI[Number(mmgg.slice(0, 2)) - 1]}`; };
+function fraseClima(cl) {
+  const dove = cl.altitudine != null ? `a ${Math.round(cl.altitudine)} m di quota` : 'in questo posto';
+  const gelo = cl.ultimaGelata ? `le ultime gelate forti arrivano di solito verso ${quandoNelMese(cl.ultimaGelata)}` : 'di solito non gela forte';
+  const aut = cl.primaGelata ? `, le prime d'autunno verso ${quandoNelMese(cl.primaGelata)}` : '';
+  return `Calcolati dal clima degli ultimi ${cl.anni} anni ${dove}: ${gelo}${aut}. A gennaio la media è ${String(cl.medie[0]).replace('.', ',')}°.`;
+}
+// Passa i tempi di ogni oliveto alle regole (calendario, promemoria, avvisi) e scarica il clima che manca
+function applicaTempiPosti() {
+  if (!S.dati) return; const oliveti = S.lotti.filter(eOliveto);
+  R.impostaTempiLocali(Object.fromEntries(oliveti.map((l) => [l.id, tempiOliveto(l).tempi])));
+  for (const l of oliveti) { if (l.lat == null || tempiScritti(l) || climaInMemoria(l.lat, l.lon)) continue;
+    S.climaChiesto = S.climaChiesto || {}; if (S.climaChiesto[l.id]) continue; S.climaChiesto[l.id] = true;
+    caricaClima(l.lat, l.lon, R.climaDaStorico).then((cl) => { if (!cl) return; applicaTempiPosti(); const h = location.hash.split('?')[0]; if (h === '' || h === '#/' || h === `#/lotto/${l.id}` || h === '#/calendario') render(); }); }
+}
+const MESI_3 = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+function viewTempiOliveto(q) {
+  const l = S.lotti.find((x) => String(x.id) === q.get('lotto') && eOliveto(x)); const f = l && filareOliveto(l);
+  if (!l || !f || !(isAdmin() || l.assegnato_a === S.sessione.user.id)) return vai('#/');
+  const T = tempiOliveto(l); const t = T.tempi; const cl = l.lat != null ? climaInMemoria(l.lat, l.lon) : null;
+  const scelta = (nome, mesi, sel) => `<div class="mesi-scelta" data-mesi="${nome}">${mesi.map((m) => `<label><input type="checkbox" value="${m}" ${sel.includes(m) ? 'checked' : ''}><span>${MESI_3[m - 1]}</span></label>`).join('')}</div>`;
+  layout('I tempi dell\'oliveto', `
+    <div class="card"><h2>📅 Quando si fa da voi</h2>
+      <p>Segna i mesi come li fate davvero lì. Appena salvi, calendario, promemoria e avvisi di <strong>${esc(l.nome)}</strong> seguono le tue date. Vale solo per questo oliveto.</p>
+      <p class="muted piccolo">${T.da === 'io' ? 'Adesso valgono i tempi scelti da te.' : T.da === 'clima' ? esc(fraseClima(T.clima)) : 'Adesso valgono i tempi generici.'}</p>
+      <form id="fTempi">
+        <label>✂️ Potatura</label>${scelta('potatura', [1, 2, 3, 4, 5], t.potatura)}
+        <label>🌱 Concime</label>${scelta('concimazione', [2, 3, 4, 5, 6], t.concimazione)}
+        <label>🛡️ Rame</label>${scelta('rame', [2, 3, 4, 5, 10, 11, 12], t.rame)}
+        <label>🪰 Controllo della mosca</label>${scelta('trattamento', [5, 6, 7, 8, 9, 10], t.trattamento)}
+        <label>🫒 La raccolta comincia
+          <span class="riga-due"><select id="tGiorno">${[['01', 'ai primi di'], ['10', 'verso il 10 di'], ['15', 'a metà'], ['20', 'verso il 20 di'], ['25', 'a fine']].map(([g, n]) => `<option value="${g}" ${nearG(t.raccolta) === g ? 'selected' : ''}>${n}</option>`).join('')}</select>
+          <select id="tMese">${[9, 10, 11, 12, 1].map((m) => `<option value="${String(m).padStart(2, '0')}" ${Number(t.raccolta.slice(0, 2)) === m ? 'selected' : ''}>${R.MESI[m - 1]}</option>`).join('')}</select></span></label>
+        <button class="btn grande" type="submit">Salva i miei tempi</button>
+      </form>
+      ${T.da === 'io' ? `<button class="btn secondario" id="tClima">Torna ai tempi calcolati ${cl ? 'dal clima del posto' : 'in automatico'}</button>` : ''}
+      <p class="muted piccolo">Per tutto il resto (un consiglio che non torna, un lavoro che manca) usa <a class="link" href="#/correggi?arg=Oliveto&lotto=${l.id}">Correggimi</a>.</p></div>`, { indietro: `#/lotto/${l.id}`, attivo: 'lotto' });
+  const salva = async (nota, msg) => { if (await conErrore(() => db.aggiorna('filari', f.id, { note: nota })) !== undefined) { f.note = nota; applicaTempiPosti(); try { localStorage.removeItem('orto-avvisi-db'); } catch { /* ignora */ } toast(msg); vai(`#/lotto/${l.id}`); } };
+  document.getElementById('fTempi').onsubmit = (e) => { e.preventDefault(); const o = {};
+    for (const b of $app.querySelectorAll('[data-mesi]')) { o[b.dataset.mesi] = [...b.querySelectorAll('input:checked')].map((i) => Number(i.value)); if (!o[b.dataset.mesi].length) return toast('Segna almeno un mese per ogni lavoro'); }
+    o.raccolta = `${document.getElementById('tMese').value}-${document.getElementById('tGiorno').value}`;
+    salva(SEGNO_TEMPI + JSON.stringify(o), 'Tempi salvati: il calendario è aggiornato ✓'); };
+  const tc = document.getElementById('tClima'); if (tc) tc.onclick = () => salva(null, 'Tornati i tempi calcolati ✓');
+}
+const nearG = (mmgg) => { const g = Number(mmgg.slice(3)); return ['01', '10', '15', '20', '25'].reduce((a, b) => (Math.abs(Number(b) - g) < Math.abs(Number(a) - g) ? b : a)); };
 async function riempiOliveti() {
   const box = document.getElementById('oliveti'); if (!box) return;
   const miei = S.lotti.filter((l) => eOliveto(l) && l.lat != null && (l.assegnato_a === S.sessione.user.id || lottiVisibili().length === 1 && lottiVisibili()[0].id === l.id));
@@ -4219,7 +4283,9 @@ async function viewCorreggi(q) {
     ${admin ? `<form data-risp="${x.id}"><label>Risposta (se vuoi)<input name="r" maxlength="500" value="${esc(x.risposta || '')}" placeholder="es. Grazie, ho spostato la potatura a marzo"></label>
       <div class="riga-btn"><button class="btn piccolo-btn" type="submit">${x.stato === 'fatto' ? 'Salva la risposta' : '✓ Segna come recepita'}</button><button type="button" class="btn pericolo piccolo-btn" data-via-sugg="${x.id}">Elimina</button></div></form>`
       : x.stato !== 'fatto' ? `<button class="link" data-via-sugg="${x.id}">Ritira</button>` : ''}</div>`;
+  const mieiOliveti = mie.filter(eOliveto);
   layout('Correggimi', `
+    ${mieiOliveti.map((l) => `<div class="card evidenza"><strong>📅 Le date di ${esc(l.nome)} non tornano?</strong><p class="piccolo">Potatura, concime, rame, mosca e raccolta le cambi tu, subito: il calendario si aggiorna appena salvi.</p><button class="btn" data-go="#/tempi?lotto=${l.id}">Cambia i tempi dell'oliveto</button></div>`).join('')}
     <div class="card"><h2>✍️ Ho sbagliato qualcosa? Correggimi</h2>
       <p>Se un consiglio, una data o un lavoro non tornano con la tua esperienza, scrivilo qui con parole tue. Chi coltiva da anni un posto ne sa più di qualunque tabella.</p>
       <form id="fSugg">
@@ -4227,7 +4293,7 @@ async function viewCorreggi(q) {
         ${mie.length > 1 ? `<label>Quale posto<select id="sLotto"><option value="">Tutti</option>${mie.map((l) => `<option value="${l.id}" ${String(l.id) === q.get('lotto') ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select></label>` : ''}
         <label>Cosa non torna, e come fai tu<textarea id="sTesto" rows="5" maxlength="1500" required placeholder="es. Da noi le olive si raccolgono a fine ottobre, non a metà. E la potatura la facciamo a marzo, perché a febbraio gela ancora."></textarea></label>
         <button class="btn grande" type="submit">Invia la correzione</button>
-        <p class="muted piccolo">La legge chi gestisce il sito e la usa per correggere consigli e date. Non cambia niente da sola: quando viene recepita lo vedi qui sotto, con la risposta.</p>
+        <p class="muted piccolo">La legge chi gestisce il sito e la usa per correggere consigli e lavori: quando viene recepita lo vedi qui sotto, con la risposta. Le date dell'oliveto invece le cambi tu da solo, subito.</p>
       </form></div>
     ${tutte.length ? `<h2 class="sez">${admin ? 'Correzioni ricevute' : 'Le tue correzioni'} (${tutte.length})</h2>${tutte.map(riga).join('')}` : ''}`, opz);
   document.getElementById('fSugg').onsubmit = async (e) => { e.preventDefault(); const testo = document.getElementById('sTesto').value.trim(); if (testo.length < 3) return;

@@ -94,3 +94,19 @@ export async function caricaMeteoLuogo(lat, lon) {
     return m;
   } catch { return cache ? { ...cache, vecchio: true } : null; }
 }
+
+// Il clima del posto: minime e massime di ogni giorno degli ultimi 5 anni (archivio Open-Meteo). Si scarica una volta e si tiene.
+export function climaInMemoria(lat, lon) { try { return JSON.parse(localStorage.getItem(`orto-clima-${Number(lat).toFixed(2)},${Number(lon).toFixed(2)}`) || 'null'); } catch { return null; } }
+export async function caricaClima(lat, lon, riassumi) {
+  const gia = climaInMemoria(lat, lon); if (gia && Date.now() - gia.preso < 200 * 86400000) return gia;
+  try {
+    const a = new Date().getFullYear() - 1;
+    const p = new URLSearchParams({ latitude: Number(lat).toFixed(4), longitude: Number(lon).toFixed(4), start_date: `${a - 4}-01-01`, end_date: `${a}-12-31`, daily: 'temperature_2m_min,temperature_2m_max', timezone: 'auto' });
+    const risp = await fetch('https://archive-api.open-meteo.com/v1/archive?' + p.toString());
+    if (!risp.ok) throw new Error('clima');
+    const j = await risp.json(); if (!j.daily || !j.daily.time || j.daily.time.length < 700) throw new Error('clima');
+    const cl = { ...riassumi(j.daily, j.elevation ?? null), preso: Date.now() };
+    try { localStorage.setItem(`orto-clima-${Number(lat).toFixed(2)},${Number(lon).toFixed(2)}`, JSON.stringify(cl)); } catch { /* ignora */ }
+    return cl;
+  } catch { return gia || null; }
+}
