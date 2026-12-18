@@ -1265,6 +1265,23 @@ export function pianoAutomatico({ filari = [], meta, scelte = [], colture = [], 
   return { righe, liberi, note, conta };
 }
 
+// Un detto contadino per ogni mese: proverbi della tradizione italiana, da prendere con il sorriso
+export const DETTI = [
+  'Sotto la neve pane, sotto l\'acqua fame.',
+  'Se piove per la Candelora, dell\'inverno siamo fora.',
+  'Marzo pazzerello, guarda il sole e prendi l\'ombrello.',
+  'Aprile, ogni goccia un barile.',
+  'Maggio asciutto, grano per tutto.',
+  'Giugno, la falce in pugno.',
+  'Luglio dal gran caldo, bevi bene e batti saldo.',
+  'Agosto ci matura il grano e il mosto.',
+  'Settembre, l\'uva è fatta e il fico pende.',
+  'Ottobre piovoso, campo prosperoso.',
+  'Per San Martino ogni mosto diventa vino.',
+  'Dicembre nevoso, anno fruttuoso.',
+];
+export const dettoDelMese = (iso) => DETTI[Number(iso.slice(5, 7)) - 1];
+
 // ---------------------------------------------------------------------
 // LA LUNA (tradizione contadina: non ci sono prove che cambi il raccolto, ma molti ortolani la seguono)
 // ---------------------------------------------------------------------

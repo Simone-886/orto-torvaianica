@@ -479,6 +479,7 @@ async function viewOggi() {
       <p>Ti guido passo passo: filari, fori, irrigazione, telo e pacciamatura. Alla fine il sito crea lo schema del lotto.</p>
       <button class="btn grande" data-go="#/configura/${l.id}">🌱 Nuovo orto? Inizia la configurazione guidata</button></div>`).join('')}
     ${schedaMeteoBreve(S.meteo)}
+    <p class="detto">💬 <em>${esc(R.dettoDelMese(oggi()))}</em> <span class="muted piccolo">detto di ${R.MESI[Number(oggi().slice(5, 7)) - 1]}</span></p>
     ${(() => { const lp = lottoProposte(); if (!lp) return ''; const pr = proposteOggi(lp);
       if (!pr.length) { const at = pr.attesa || []; const nomi = at.slice(0, 6).map((x) => R.infoColtura(x.specie).nome.split(/ \(| \//)[0].toLowerCase()).join(', ');
         return `<div class="card proposte" id="proposte"><h2>🌱 Questa settimana</h2>
@@ -2437,7 +2438,8 @@ async function viewAdesso(q) {
           <p class="piccolo"><strong>Da seminare in luna ${fase}:</strong> ${esc(nomi(fase, 'seme'))}.</p>
           <p class="piccolo"><strong>Da trapiantare in luna ${fase}:</strong> ${esc(nomi(fase, 'piantina'))}.</p>
           ${l.crescente ? '' : `<p class="piccolo"><strong>Lavori da luna calante:</strong> ${esc(R.LAVORI_LUNA_CALANTE)}.</p>`}
-          <p class="muted piccolo">Dal calendario lunare di <a href="${R.FONTE_LUNA.url}" target="_blank" rel="noopener">Ortoggi</a>. È un'usanza contadina, non è provato che cambi il raccolto: sul sito decidono sempre meteo e temperature.</p></details>`; })()}
+          <p class="piccolo"><strong>I detti dei mesi</strong><br>${R.DETTI.map((x, k) => `<span class="${k === Number(oggi().slice(5, 7)) - 1 ? '' : 'muted'}">${R.MESI[k][0].toUpperCase() + R.MESI[k].slice(1)}: <em>${esc(x)}</em></span>`).join('<br>')}</p>
+          <p class="muted piccolo">Dal calendario lunare di <a href="${R.FONTE_LUNA.url}" target="_blank" rel="noopener">Ortoggi</a>, dove trovi anche i loro detti mese per mese. È un'usanza contadina, non è provato che cambi il raccolto: sul sito decidono sempre meteo e temperature.</p></details>`; })()}
       <p class="muted piccolo">Guardo il periodo dell'anno e le previsioni per l'orto. Non serve aver programmato niente.</p></div>`;
   } else testa = `<div class="card evidenza"><strong>🗓️ ${R.MESI[mese - 1][0].toUpperCase() + R.MESI[mese - 1].slice(1)}</strong><p class="piccolo">Per un altro mese guardo solo il periodo: il meteo di quei giorni non si può ancora sapere.</p></div>`;
   const niente = !r.adesso.length && !r.aspetta.length;
@@ -3436,6 +3438,7 @@ function viewNotifiche() {
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
   [102, '🫒', 'Tasto Aggiorna in alto, e arriva l\'olivo', 'In alto a destra in ogni pagina c\'è il tasto 🔄: scarica subito l\'ultima versione del sito. Tra le colture ora c\'è anche l\'olivo, con potatura, concime, rame e controllo della mosca.', '#/adesso/olivo'],
+  [102, '💬', 'Il detto del mese', 'Nella pagina Oggi, sotto il meteo, trovi un proverbio contadino diverso ogni mese. Tutti e dodici stanno in "Cosa piantare adesso", toccando la riga della luna.', '#/'],
   [101, '⚡', 'Gli aggiornamenti arrivano subito', 'Prima, dopo una novità, il telefono poteva mostrare la versione vecchia ancora per una decina di minuti. Ora a ogni apertura controlla se il sito è cambiato.', '#/altro'],
   [100, '🔄', 'Numero di versione e tasto Aggiorna', 'In fondo alla pagina Altro vedi il numero di versione del sito. Se ti dico che c\'è una novità e non la vedi, tocca "Aggiorna adesso": scarica subito l\'ultima versione.', '#/altro'],
   [99, '🌱', 'La proposta della settimana si vede sempre', 'Il riquadro "Questa settimana" nella pagina Oggi ora c\'è anche quando non conviene piantare: ti dice cosa sarebbe di stagione e perché è meglio aspettare (pioggia, vento, freddo).', '#/'],

@@ -890,3 +890,5 @@ select.stretto { width: auto; }
 
 /* Tasto Aggiorna nella barra in alto */
 .barra .aggiorna-btn { font-size: 1.15rem; min-width: 40px; flex: none; }
+
+.detto { margin: 4px 4px 12px; font-size: .98rem; }
