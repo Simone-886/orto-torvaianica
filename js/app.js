@@ -2235,7 +2235,9 @@ async function scaricaCopia(motivo = '') {
     const persone = isAdmin() ? (await db.profili().catch(() => [])) || [] : [];
     const copia = { sito: CONFIG.nomeSito, creataIl: new Date().toISOString(), ...(motivo ? { motivo } : {}), lotti: S.lotti.map(({ assegnatario, ...l }) => l),
       persone: persone.map((x) => ({ id: x.id, nome: x.nome, email: x.email, ruolo: x.ruolo, stato: x.stato })),
-      filari: d.filari, colture: d.colture, attivita: d.attivita, raccolti: d.raccolti, ricorrenze: d.ricorrenze || [] };
+      filari: d.filari, colture: d.colture, attivita: d.attivita, raccolti: d.raccolti, ricorrenze: d.ricorrenze || [],
+      bilancio: isAdmin() ? (await db.movimenti().catch(() => null)) || [] : [],
+      diario: (await db.diario(S.lotti.map((l) => l.id)).catch(() => null)) || [] };   // del diario l'elenco, senza le foto
     const a2 = document.createElement('a');
     a2.href = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' }));
     a2.download = `orto-copia-${oggi()}${motivo ? '-prima-di-cancellare' : ''}.json`; document.body.appendChild(a2); a2.click(); a2.remove();
@@ -3334,6 +3336,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [92, '🍉', 'Angurie più larghe, legumi in piantina', 'Come indica Orto Mio: le angurie vogliono 2 metri tra le file, e per fagiolini, fagioli e piselli il sito propone per prima la piantina (il seme resta possibile). Piselli a seme rugoso: meglio a febbraio–marzo.', '#/adesso/pisello'],
   [90, '🔔', 'Avvisi del mattino anche a sito chiuso', 'Gli avvisi vengono preparati per tre settimane: arrivano ogni mattina anche se non apri il sito. Serve un aggiornamento del database, fatto una volta dall\'amministratore.', '#/notifiche'],
   [90, '📷', 'Diario con le foto', 'In Altro: scatti una foto del lotto, di un filare o di una coltura, con la data. Le ritrovi in ordine, con il giorno dalla semina, e vedi dopo quanti giorni è arrivato davvero il primo raccolto.', '#/diario'],
   [90, '🌼', 'Porro, scalogno e fiori utili', 'Due ortaggi nuovi, porro e scalogno. Nei buoni vicini trovi anche tagete e nasturzio: per chi servono, quanto è provato e come metterli.', '#/adesso/porro'],
@@ -4080,6 +4083,7 @@ async function viewDiario(q) {
 // ---------------------------------------------------------------------
 // BILANCIO (solo amministratore)
 // ---------------------------------------------------------------------
+const QUOTA_LOTTO = 400;   // euro l'anno che paga ogni lotto (l'area di prova no)
 const CATEGORIE = { entrata: ['Quota lotto', 'Anticipo', 'Vendita prodotti', 'Altro'], uscita: ['Affitto del terreno', 'Acqua e irrigazione', 'Piantine e semi', 'Concimi e terriccio', 'Attrezzi', 'Carburante', 'Altro'] };
 async function viewBilancio(q) {
   const opz = { indietro: '#/altro', attivo: 'altro' };
@@ -4097,7 +4101,7 @@ async function viewBilancio(q) {
   const saldo = som(ent) - som(usc);
   const perCat = (xs) => Object.entries(xs.reduce((o, m) => { o[m.categoria] = (o[m.categoria] || 0) + Number(m.importo); return o; }, {})).sort((a, b) => b[1] - a[1]);
   const nomeL = (id) => S.lotti.find((l) => l.id === id)?.nome || '';
-  const quote = S.lotti.map((l) => ({ l, pagato: som(ent.filter((m) => m.lotto_id === l.id && (m.categoria === 'Quota lotto' || m.categoria === 'Anticipo'))) }));
+  const quote = S.lotti.filter((l) => !eProva(l)).map((l) => ({ l, pagato: som(ent.filter((m) => m.lotto_id === l.id && (m.categoria === 'Quota lotto' || m.categoria === 'Anticipo'))) }));
   const mod = q.get('modifica') ? tutti.find((m) => String(m.id) === q.get('modifica')) : null;
   const verso0 = mod ? mod.verso : (q.get('verso') === 'uscita' ? 'uscita' : 'entrata');
   const opzCat = (v, sel) => CATEGORIE[v].map((c) => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
@@ -4118,9 +4122,11 @@ async function viewBilancio(q) {
         <label>Nota (se vuoi)<input id="bNota" maxlength="200" value="${esc(mod?.nota || '')}"></label>
         <div class="riga-btn"><button class="btn grande" type="submit">${mod ? 'Salva le modifiche' : 'Salva'}</button>${mod ? '<button type="button" class="btn pericolo" id="bVia">Elimina</button>' : ''}</div>
       </form></details>
-    <details class="card tendina"><summary>🏡 Quote dei lotti <span class="muted piccolo">${quote.filter((x) => x.pagato > 0).length} su ${quote.length} hanno versato</span></summary>
-      <p class="muted piccolo">Somma di "Quota lotto" e "Anticipo" segnati su ogni lotto nel ${anno}.</p>
-      ${quote.map((x) => `<div class="riga-tit bil-riga"><span>${esc(x.l.nome)} <span class="muted piccolo">${x.l.superficie_m2 || '–'} m²${chiDi(x.l) ? ' · ' + esc(chiDi(x.l)) : ' · libero'}</span></span><strong class="${x.pagato > 0 ? 'bil-su' : 'muted'}">${x.pagato > 0 ? euro(x.pagato) : '—'}</strong></div>`).join('')}</details>
+    <details class="card tendina"><summary>🏡 Quote dei lotti <span class="muted piccolo">${quote.filter((x) => x.pagato >= QUOTA_LOTTO).length} su ${quote.length} in regola</span></summary>
+      <p class="muted piccolo">Ogni lotto paga ${euro(QUOTA_LOTTO)} l'anno. Conto "Quota lotto" e "Anticipo" segnati su ogni lotto nel ${anno}. In tutto: versati ${euro(quote.reduce((t, x) => t + x.pagato, 0))} su ${euro(QUOTA_LOTTO * quote.length)}.</p>
+      ${quote.map((x) => { const manca = QUOTA_LOTTO - x.pagato;
+        return `<div class="riga-tit bil-riga"><span>${esc(x.l.nome)} <span class="muted piccolo">${chiDi(x.l) ? esc(chiDi(x.l)) : 'libero'}</span></span>
+          <span class="bil-quota"><strong class="${x.pagato > 0 ? 'bil-su' : 'muted'}">${x.pagato > 0 ? euro(x.pagato) : '—'}</strong><span class="piccolo ${manca > 0 ? 'bil-giu' : 'muted'}">${manca > 0 ? 'mancano ' + euro(manca) : manca < 0 ? 'in regola, ' + euro(-manca) + ' in più' : 'in regola'}</span></span></div>`; }).join('')}</details>
     ${lista.length ? `<details class="card tendina"><summary>📊 Per voce</summary>
       ${ent.length ? `<div class="etichetta">Entrate</div>${perCat(ent).map(([c, v]) => `<div class="riga-tit bil-riga"><span>${esc(c)}</span><strong>${euro(v)}</strong></div>`).join('')}` : ''}
       ${usc.length ? `<div class="etichetta">Uscite</div>${perCat(usc).map(([c, v]) => `<div class="riga-tit bil-riga"><span>${esc(c)}</span><strong>${euro(v)}</strong></div>`).join('')}` : ''}</details>

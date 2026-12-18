@@ -860,3 +860,5 @@ details { scroll-margin-top: 70px; }
 .bil-su { color: var(--verde); } .bil-giu { color: var(--rosso); }
 .bil-riga { padding: 6px 0; border-bottom: 1px solid var(--bordo); }
 select.stretto { width: auto; }
+
+.bil-quota { display: grid; justify-items: end; }

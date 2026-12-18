@@ -170,10 +170,10 @@ export const COLTURE = {
   },
   pisello: {
     nome: 'Pisello', icona: '🫛', famiglia: 'legumi',
-    semina: [10, 11, 12, 1, 2], trapianto: [], raccolta: [3, 4, 5], giorni: [100, 160], rame: false,
+    semina: [10, 11, 12, 1, 2, 3], trapianto: [], raccolta: [3, 4, 5, 6], giorni: [100, 160], rame: false,
     regole: [{ tipo: 'sarchiatura', da: 30, a: 100, ogni: 30, salvoPacciamatura: true, testo: 'Sarchiare tra le file.' },
       { tipo: 'legatura', da: 40, a: 120, ogni: 20, testo: 'Sostenere con rete o rami secchi.' }],
-    consigli: ['Semina da novembre a febbraio.'],
+    consigli: ['Seme liscio: da novembre a febbraio. Seme rugoso (grinzoso, come il Rainier): meglio a febbraio–marzo, perché nel terreno freddo e bagnato marcisce più facilmente.'],
   },
   aglio: {
     nome: 'Aglio', icona: '🧄', famiglia: 'alliacee',
@@ -462,7 +462,9 @@ export function suggerimentiFilare({ filare, filari = [], colture = [], oggi = i
 // =====================================================================
 const GIORNO_INIZIO = { pomodoro: 15, peperone: 15, peperoncino: 15, melanzana: 15, melone: 15, anguria: 15, zucca: 15 }; // trapianto in campo aperto da metà aprile (Orto Mio), non prima
 const GIORNO_SEME = { pomodoro: 15, peperone: 15, peperoncino: 15, melanzana: 15 }; // semenzaio da metà febbraio
-export const tipoPredefinito = (specie) => { const c = COLTURE[specie]; return c && (!c.trapianto.length || SEMINA_DIRETTA.has(specie)) ? 'seme' : 'piantina'; };
+// Fagiolini, fagioli e piselli si possono seminare, ma il sito propone per prima la piantina, come fa Orto Mio
+const PIANTINA_PRIMA = new Set(['fagiolino', 'fagiolo', 'pisello']);
+export const tipoPredefinito = (specie) => { const c = COLTURE[specie]; return c && !PIANTINA_PRIMA.has(specie) && (!c.trapianto.length || SEMINA_DIRETTA.has(specie)) ? 'seme' : 'piantina'; };
 
 // ---- Tre modi di mettere una coltura: seme, piantina, piantina innestata ----
 export const TIPI_IMPIANTO = {
@@ -1128,7 +1130,7 @@ export function formatoData(iso) {
 // ---------------------------------------------------------------------
 const LARGHE = new Set(['zucchina', 'melone', 'anguria', 'zucca']); // si allargano: meglio un filare libero accanto
 // Distanza tra le file in cm, dalle schede Orto Mio (dove danno un intervallo, il valore di mezzo o il più comune)
-export const FILE_CM = { pomodoro: 100, peperone: 100, peperoncino: 100, melanzana: 100, zucchina: 120, cetriolo: 100, melone: 150, anguria: 150, zucca: 200,
+export const FILE_CM = { pomodoro: 100, peperone: 100, peperoncino: 100, melanzana: 100, zucchina: 120, cetriolo: 100, melone: 150, anguria: 200, zucca: 200,
   lattuga: 40, cavolfiore: 60, broccolo: 50, cavolo: 60, finocchio: 50, sedano: 45, cipolla: 30, porro: 40, scalogno: 30, aglio: 30, bietola: 40, radicchio: 40, catalogna: 40,
   fragola: 100, basilico: 30, prezzemolo: 25, carciofo: 120, asparago: 100, cime_di_rapa: 50, spinacio: 25, rucola: 15, mais: 50, carota: 25, fava: 45, aromatiche: 60, fagiolino: 50, fagiolo: 50, pisello: 50 };
 export function coltureDiMeta(meta, oggi = isoOggi()) {
