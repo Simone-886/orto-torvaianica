@@ -834,3 +834,15 @@ input, select, textarea, .barra select { font-size: max(16px, 1em) !important; }
 @media print { details.dq-card > *:not(summary) { display: block !important; } }
 
 details { scroll-margin-top: 70px; }
+
+/* Compost, concimi e semi */
+.t-scheda { border: 1px solid var(--bordo); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 4px; }
+.t-scheda.spenta { opacity: .65; }
+.t-scheda .link { justify-self: start; }
+.t-scheda .riga-btn { margin-top: 6px; }
+.t-barra { height: 8px; border-radius: 999px; background: var(--bordo); overflow: hidden; }
+.t-barra i { display: block; height: 100%; background: var(--verde); border-radius: 999px; }
+.t-form { border-top: 1px solid var(--bordo); margin-top: 12px; padding-top: 10px; }
+.t-due { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.t-tre { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+@media (max-width: 420px) { .t-due { grid-template-columns: 1fr; } }

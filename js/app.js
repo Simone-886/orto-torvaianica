@@ -13,6 +13,7 @@ import { passiImpianto, haAiuto, linkVideo } from './aiuto.js';
 import * as V from './varieta.js';
 import { ORTOMIO, urlOrtoMio, VIDEO_ORTAGGIO } from './ortomio.js';
 import { catalogoDi, ETICHETTA_COME } from './catalogo.js';
+import * as T from './terra.js';
 import { creaScena } from './scena3d.js';
 import { PAROLE, paroleIn, linkVideoParola } from './parole.js';
 
@@ -211,6 +212,7 @@ async function render() {
     if (a === 'calendario') return viewCalendario(q);
     if (a === 'meteo') return viewMeteo();
     if (a === 'guida') return viewGuida(b, q);
+    if (a === 'terra') return viewTerra(q);
     if (a === 'consigli') return viewConsigli();
     if (a === 'altro') return viewAltro();
     if (a === 'profilo') return viewProfilo();
@@ -3296,6 +3298,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [89, '🍂', 'Compost, concimi e semi', 'Pagina nuova in Altro: crei il cumulo di compost e il sito ti ricorda di rivoltarlo e ti dice quando è pronto; calcola paglia e concime per i tuoi metri; segni le semine in semenzaio e vedi quando spuntano e quando trapiantare.', '#/terra'],
   [88, '🗂️', 'Una tendina alla volta', 'Quando apri una tendina, quella che era aperta nello stesso gruppo si chiude da sola: sul telefono la pagina resta corta.', '#/adesso?vista=aromi'],
   [87, '🌶️', 'Il peperoncino è un ortaggio a sé', 'Prima i peperoncini stavano sotto "Peperone". Ora "Peperoncino piccante" ha la sua scheda, le sue 39 varietà, la sua acqua (poca) e si sceglie da solo quando aggiungi una coltura.', '#/adesso/peperoncino'],
   [86, '🗂️', 'Altre tendine', 'Nel piano proposto il disegno con le quote e i buoni vicini si aprono con un tocco. In Amministrazione ogni persona è una riga: la tocchi per vedere email, lotto e pulsanti.', '#/lotto'],
@@ -3779,6 +3782,174 @@ function viewConsigli() {
 }
 
 // ---------------------------------------------------------------------
+// COMPOST, PACCIAMATURA, CONCIMI E SEMI
+// ---------------------------------------------------------------------
+function viewTerra(q) {
+  const lotti = lottiVisibili();
+  if (!lotti.length) return layout('Compost, concimi e semi', '<div class="card vuoto">Serve un lotto assegnato per usare questa pagina.</div>', { indietro: '#/altro', attivo: 'altro' });
+  const lotto = lotti.find((l) => String(l.id) === q.get('lotto')) || lotti.find((l) => l.assegnato_a === S.profilo?.id) || lotti[0];
+  const apri = q.get('apri') || '';
+  const og = oggi();
+  const ids = new Set(lotti.map((l) => l.id));
+  const cumuli = (S.dati.ricorrenze || []).filter((x) => ids.has(x.lotto_id) && T.eCompost(x));
+  const semine = S.dati.attivita.map(T.leggiSemina).filter((s) => s && ids.has(s.lotto_id)).sort((a, b) => (a.data < b.data ? 1 : -1));
+  const meta = lotto.superficie_m2 ? Math.round(lotto.superficie_m2 / 2) : 100;
+  const specieLotto = [...new Set(S.dati.colture.filter((c) => c.lotto_id === lotto.id && c.stato !== 'finita').map((c) => c.specie))];
+  const scegliLotto = lotti.length > 1 ? `<label>Lotto<select id="tLotto">${lotti.map((l) => `<option value="${l.id}" ${l.id === lotto.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select></label>` : '';
+  const barra = (p) => `<div class="t-barra"><i style="width:${p}%"></i></div>`;
+
+  const schedaCumulo = (x) => {
+    const s = T.statoCompost(x, S.dati.attivita, og); const sc = R.scadenzaRicorrenza(x, S.dati.attivita, og); const chiuso = x.attiva === false;
+    return `<div class="t-scheda ${chiuso ? 'spenta' : ''}">
+      <div class="riga-tit"><strong>🍂 ${esc(x.titolo.replace(/^Compost\s*·?\s*/, '') || 'Cumulo')}</strong><span class="pill ${chiuso ? 'grigia' : ''}">${chiuso ? 'chiuso' : s.percento >= 100 ? 'pronto?' : s.percento + '%'}</span></div>
+      ${chiuso ? '' : barra(s.percento)}
+      <div class="piccolo">Avviato il ${fData(s.avvio)} · ${s.eta} giorni fa${chiuso ? '' : ` · pronto verso <strong>${fData(s.pronto)}</strong>`}</div>
+      ${chiuso ? '' : `<div class="piccolo">${esc(s.fase)}</div>
+      <div class="piccolo">Rivoltato ${s.giri.length} ${s.giri.length === 1 ? 'volta' : 'volte'}${s.giri.length ? ` (ultima: ${fData(s.giri[s.giri.length - 1])})` : ''}${sc ? ` · ${sc.ritardo > 0 ? `<span class="avviso-testo">da rivoltare da ${sc.ritardo} giorni</span>` : sc.ritardo === 0 ? '<strong>da rivoltare oggi</strong>' : 'prossimo giro: ' + fData(sc.data)}` : ''}</div>
+      <div class="riga-btn"><button class="btn piccolo-btn" data-giro="${x.id}">🔄 Rivoltato</button><button class="btn piccolo-btn secondario" data-chiudi="${x.id}">✓ È pronto</button></div>`}
+      <button class="link" data-via-cumulo="${x.id}">Elimina</button></div>`;
+  };
+  const schedaSemina = (s) => {
+    const st = T.statoSemina(s, og); const c = R.infoColtura(s.specie);
+    return `<div class="t-scheda">
+      <div class="riga-tit"><strong>${c.icona} ${esc(c.nome)}${s.varieta ? ' ' + esc(s.varieta) : ''}</strong><span class="pill ${st.pronta ? 'mia' : ''}">${st.pronta ? 'pronta' : st.eta + ' giorni'}</span></div>
+      <div class="piccolo">Seminata il ${fData(s.data)}${s.quanti ? ` · ${s.quanti} semi` : ''}</div>
+      <div class="piccolo">Spunta tra il ${fData(st.spuntaDa)} e il ${fData(st.spuntaA)} · trapianto tra il <strong>${fData(st.prontaDa)}</strong> e il ${fData(st.prontaA)}</div>
+      <div class="piccolo">${esc(st.fase)}</div>
+      <button class="link" data-via-semina="${s.id}">Elimina</button></div>`;
+  };
+  const semOrd = Object.keys(T.SEMENZAIO).sort((a, b) => R.infoColtura(a).nome.localeCompare(R.infoColtura(b).nome));
+
+  layout('Compost, concimi e semi', `
+    <div class="card"><p>Qui prepari quello che serve al terreno e alle piante: il <strong>compost</strong>, la <strong>paglia</strong>, il <strong>concime</strong> e le <strong>piantine dai semi</strong>. Tocca una riga per aprirla.</p>${scegliLotto}
+      <p class="muted piccolo">Dosi e tempi sono stime da manuale, adattate alla costa laziale: servono per orientarsi, poi conta quello che vedi in campo.</p></div>
+
+    <details class="card tendina" id="tCompost" ${apri === 'compost' ? 'open' : ''}><summary>🍂 Compost <span class="muted piccolo">${cumuli.filter((x) => x.attiva !== false).length ? cumuli.filter((x) => x.attiva !== false).length + ' in corso' : 'crea un cumulo'}</span></summary>
+      ${cumuli.length ? cumuli.map(schedaCumulo).join('') : '<p class="muted">Nessun cumulo ancora.</p>'}
+      <form id="fCumulo" class="t-form">
+        <div class="etichetta">Nuovo cumulo</div>
+        <label>Come lo chiami<input id="cuNome" maxlength="40" placeholder="es. Cumulo vicino alla casetta"></label>
+        <label>Avviato il<input type="date" id="cuData" value="${og}" max="${og}" required></label>
+        <div class="t-tre"><label>Largo (m)<input type="number" id="cuL" step="0.1" min="0.5" max="5" value="1"></label><label>Profondo (m)<input type="number" id="cuP" step="0.1" min="0.5" max="10" value="1"></label><label>Alto (m)<input type="number" id="cuH" step="0.1" min="0.3" max="2" value="1"></label></div>
+        <div class="consiglio" id="cuResa"></div>
+        <button class="btn grande" type="submit">＋ Crea il cumulo</button>
+        <p class="muted piccolo">Ti ricordo di rivoltarlo ogni ${T.OGNI_GIRO} giorni, in "Oggi" e nel calendario.</p>
+      </form>
+      <h3>La ricetta</h3>
+      <p class="piccolo"><strong>Due parti di secco:</strong> ${T.RICETTA_COMPOST.secco.join(', ')}.</p>
+      <p class="piccolo"><strong>Una parte di verde:</strong> ${esc(T.RICETTA_COMPOST.verde.join(', '))}.</p>
+      <p class="piccolo"><strong>Mai:</strong> ${T.RICETTA_COMPOST.no.join(', ')}.</p>
+      <p class="piccolo">Almeno 1 metro per lato, appoggiato sulla terra. Umido come una spugna strizzata: se puzza aggiungi secco, se non scalda aggiungi verde e acqua.</p>
+    </details>
+
+    <details class="card tendina" id="tPaglia" ${apri === 'paglia' ? 'open' : ''}><summary>🌾 Pacciamatura <span class="muted piccolo">quanta paglia serve</span></summary>
+      <p class="piccolo">Dove c'è il telo nero sei già a posto. La paglia serve dove il telo non c'è: fagiolini, lattughe, cipolle, tra una fila e l'altra.</p>
+      <label>Metri quadri da coprire<input type="number" id="paM2" min="1" max="2000" value="${Math.round(meta / 4)}"></label>
+      <div class="consiglio" id="paRis"></div>
+      <p class="piccolo"><strong>Quando:</strong> da maggio, a terreno caldo e dopo aver tolto le erbacce. Prima tiene il terreno freddo e ripara le lumache.</p>
+      <p class="piccolo"><strong>Come:</strong> 5–8 cm, lasciando libero il colletto della pianta. L'erba tagliata va fatta seccare qualche giorno, altrimenti fermenta. A fine stagione si interra: diventa sostanza per il terreno.</p>
+    </details>
+
+    <details class="card tendina" id="tConcime" ${apri === 'concime' ? 'open' : ''}><summary>🧪 Concimi <span class="muted piccolo">dosi per i tuoi metri</span></summary>
+      <div class="t-due"><label>Metri quadri<input type="number" id="coM2" min="1" max="5000" value="${meta}"></label>
+        <label>Per cosa<select id="coFame"><option value="1">Pomodori, peperoni, melanzane, zucchine, angurie</option><option value="0.5">Lattughe, bietole, finocchi</option><option value="0.3">Cipolle, aglio, carote</option><option value="0">Fave, piselli, fagiolini</option></select></label></div>
+      <p class="muted piccolo">${esc(lotto.nome)}: ${lotto.superficie_m2 || '–'} m² in tutto, circa ${meta} m² per metà.</p>
+      <div id="coRis"></div>
+      ${specieLotto.length ? `<h3>Quello che hai nel lotto</h3>${specieLotto.map((k) => { const c = R.infoColtura(k); const f = T.fameDi(k);
+        return `<p class="piccolo">${c.icona} <strong>${esc(c.nome)}:</strong> ${esc(T.etichettaFame(f))}. ${esc(T.COPERTURA[f >= 1 ? 1 : f >= 0.5 ? 0.5 : f > 0 ? 0.3 : 0])}</p>`; }).join('')}` : ''}
+      <div class="riga-btn"><button class="btn piccolo-btn secondario" data-go="#/ricorrenza/nuova">🔁 Promemoria concime</button><button class="btn piccolo-btn secondario" data-go="#/registra?tipo=concimazione">✓ Segna concime dato</button></div>
+      <p class="piccolo">Se il terreno è sabbioso il concime scappa con l'acqua: meglio poco e spesso. Quando fave e piselli finiscono, taglia le piante e interrale: lasciano azoto per chi viene dopo.</p>
+    </details>
+
+    <details class="card tendina" id="tSemi" ${apri === 'semi' ? 'open' : ''}><summary>🌱 Piantine dai semi <span class="muted piccolo">${semine.length ? semine.length + ' semine' : 'il semenzaio'}</span></summary>
+      ${semine.length ? semine.map(schedaSemina).join('') : '<p class="muted">Nessuna semina in semenzaio ancora.</p>'}
+      <form id="fSemina" class="t-form">
+        <div class="etichetta">Nuova semina in semenzaio</div>
+        <label>Cosa semini<select id="seSpecie">${semOrd.map((k) => `<option value="${k}">${esc(R.infoColtura(k).nome)}</option>`).join('')}</select></label>
+        <div id="seInfo"></div>
+        <div class="t-due"><label>Varietà (se vuoi)<input id="seVar" maxlength="40" placeholder="es. San Marzano"></label><label>Quanti semi<input type="number" id="seN" min="1" max="5000" placeholder="es. 40"></label></div>
+        <label>Seminati il<input type="date" id="seData" value="${og}" max="${og}" required></label>
+        <button class="btn grande" type="submit">＋ Segna la semina</button>
+      </form>
+      <h3>Come si fa</h3>
+      <p class="piccolo"><strong>Cosa serve:</strong> vassoi con i fori o vasetti, terriccio per semine (fine, non quello da giardino), un coperchio trasparente, tanta luce. Per pomodori, peperoni e melanzane a febbraio serve anche il caldo da sotto.</p>
+      <p class="piccolo"><strong>Semina:</strong> terriccio bagnato prima, uno o due semi per foro alla profondità giusta, coperchio chiuso finché spuntano. Poi coperchio via e luce subito, altrimenti filano (diventano lunghe e deboli).</p>
+      <p class="piccolo"><strong>Acqua:</strong> da sotto, nel sottovaso, quando il terriccio schiarisce. Troppa acqua le fa marcire al piede.</p>
+      <p class="piccolo"><strong>Prima dell'orto:</strong> una settimana fuori qualche ora al giorno, sempre di più, per abituarle a sole e vento.</p>
+      <p class="piccolo muted">Si seminano direttamente nel terreno, senza semenzaio: ${T.SEMINA_IN_CAMPO.map((k) => R.infoColtura(k).nome.toLowerCase()).join(', ')}.</p>
+    </details>
+
+    <details class="card tendina" id="tPropri" ${apri === 'propri' ? 'open' : ''}><summary>🫘 Tenere i semi delle tue piante</summary>
+      ${T.SEMI_PROPRI.map(([ic, tit, testo]) => `<p class="piccolo">${ic} <strong>${esc(tit)}.</strong> ${esc(testo)}</p>`).join('')}
+      <h3>Dove non conviene</h3>
+      ${T.SEMI_NO.map(([tit, testo]) => `<p class="piccolo">⚠️ <strong>${esc(tit)}.</strong> ${esc(testo)}</p>`).join('')}
+      <div class="consiglio">${esc(T.SEMI_CONSERVA)}</div>
+    </details>`, { indietro: '#/altro', attivo: 'altro' });
+
+  const num = (id) => Number(document.getElementById(id).value) || 0;
+  const tl = document.getElementById('tLotto'); if (tl) tl.onchange = () => vai(`#/terra?lotto=${tl.value}`);
+  const kg = (d) => (d.min === d.max ? `${d.min} kg` : `${d.min}–${d.max} kg`);
+  // Compost: resa del cumulo
+  const resa = () => { const r = T.resaCumulo(num('cuL'), num('cuP'), num('cuH'));
+    document.getElementById('cuResa').innerHTML = r.m3 < 0.9 ? 'Troppo piccolo per scaldare bene: prova ad arrivare a 1 metro per lato.'
+      : `Circa ${r.m3.toFixed(1).replace('.', ',')} m³ di materiale: da maturo darà sui <strong>${r.kg} kg</strong> di compost, abbastanza per ${Math.round(r.kg / 3.5)} m² di orto.`; };
+  ['cuL', 'cuP', 'cuH'].forEach((id) => (document.getElementById(id).oninput = resa)); resa();
+  // Paglia
+  const pag = () => { const p = T.paglia(num('paM2')); document.getElementById('paRis').innerHTML = `Servono circa <strong>${p.balle} ${p.balle === 1 ? 'balla piccola' : 'balle piccole'}</strong> di paglia (sui ${p.kg} kg), per uno strato di 5–8 cm.`; };
+  document.getElementById('paM2').oninput = pag; pag();
+  // Concimi
+  const con = () => { const m2 = num('coM2'); const f = Number(document.getElementById('coFame').value);
+    document.getElementById('coRis').innerHTML = f === 0
+      ? `<div class="consiglio">${esc(T.COPERTURA[0])} Al massimo un po' di compost se il terreno è molto povero.</div>`
+      : `<p class="piccolo"><strong>Prima di piantare, uno di questi</strong> (non tutti insieme):</p>` + Object.entries(T.FONDO).filter(([k]) => !(f < 0.5 && k === 'letame')).map(([k, p]) => { const d = T.doseFondo(k, m2, f);
+        return `<div class="t-scheda"><div class="riga-tit"><strong>${p.icona} ${esc(p.nome)}</strong><span class="pill">${kg(d)}</span></div><div class="piccolo">${esc(p.come)}</div><div class="piccolo muted">${esc(p.quando)}</div></div>`; }).join('')
+        + `<p class="piccolo"><strong>Durante la crescita:</strong> ${esc(T.COPERTURA[f])}</p>`; };
+  document.getElementById('coM2').oninput = con; document.getElementById('coFame').onchange = con; con();
+  // Semenzaio: scheda dell'ortaggio scelto
+  const inf = () => { const k = document.getElementById('seSpecie').value; const d = T.SEMENZAIO[k];
+    document.getElementById('seInfo').innerHTML = `<div class="consiglio"><strong>Quando:</strong> ${esc(d.quando)}.<br><strong>Profondità:</strong> ${d.prof < 0.3 ? 'appoggiato, senza coprire' : String(d.prof).replace('.', ',') + ' cm'} · <strong>caldo:</strong> ${d.temp[0]}–${d.temp[1]} °C<br><strong>Spunta in</strong> ${d.germ[0]}–${d.germ[1]} giorni · <strong>pronta in</strong> ${d.sett[0]}–${d.sett[1]} settimane${d.nota ? '<br>' + esc(d.nota) : ''}</div>`; };
+  document.getElementById('seSpecie').onchange = inf; inf();
+
+  const ricarica = (sez) => { invalida(); vai(`#/terra?apri=${sez}${lotti.length > 1 ? '&lotto=' + lotto.id : ''}`); };
+  document.getElementById('fCumulo').onsubmit = async (e) => {
+    e.preventDefault();
+    const nome = document.getElementById('cuNome').value.trim(); const data = document.getElementById('cuData').value;
+    const r3 = T.resaCumulo(num('cuL'), num('cuP'), num('cuH'));
+    const riga = { lotto_id: lotto.id, tipo: 'manutenzione', titolo: `${T.PREFISSO_COMPOST} · ${nome || 'cumulo'}`.slice(0, 60), prodotto: 'Rivoltare il cumulo',
+      note: `Avviato il ${data} · circa ${r3.m3.toFixed(1).replace('.', ',')} m³`, ogni_giorni: T.OGNI_GIRO, dal: R.aggiungiGiorni(data, T.OGNI_GIRO), al: null, meta: null, filare_id: null, coltura_id: null };
+    e.submitter.disabled = true;
+    const r = await conErrore(() => db.inserisci('ricorrenze', riga));
+    if (r) { toast('Cumulo creato ✓'); ricarica('compost'); } else e.submitter.disabled = false;
+  };
+  $app.querySelectorAll('[data-giro]').forEach((b) => (b.onclick = async () => {
+    const x = cumuli.find((y) => String(y.id) === b.dataset.giro);
+    b.disabled = true;
+    const r = await conErrore(() => db.inserisciOCoda('attivita', { tipo: 'manutenzione', data: og, lotto_id: x.lotto_id, ricorrenza_id: x.id, note: `${x.titolo} · rivoltato` }));
+    if (r) { toast(r.inCoda ? 'Salvato sul telefono: verrà inviato appena c\'è rete' : 'Segnato ✓'); if (!r.inCoda) ricarica('compost'); } else b.disabled = false;
+  }));
+  $app.querySelectorAll('[data-chiudi]').forEach((b) => (b.onclick = async () => {
+    if (!(await chiedi('Il compost è pronto? Chiudo il cumulo e non te lo ricordo più. Resta in elenco come "chiuso".', 'Sì, è pronto'))) return;
+    if (await conErrore(() => db.aggiorna('ricorrenze', Number(b.dataset.chiudi), { attiva: false, al: og }))) { toast('Cumulo chiuso ✓'); ricarica('compost'); }
+  }));
+  $app.querySelectorAll('[data-via-cumulo]').forEach((b) => (b.onclick = async () => {
+    if (!(await chiedi('Eliminare questo cumulo dall\'elenco? I rivoltamenti già segnati restano nel registro.', 'Elimina'))) return;
+    if (await conErrore(() => db.elimina('ricorrenze', Number(b.dataset.viaCumulo))) !== undefined) { toast('Eliminato'); ricarica('compost'); }
+  }));
+  document.getElementById('fSemina').onsubmit = async (e) => {
+    e.preventDefault();
+    const k = document.getElementById('seSpecie').value;
+    const riga = { tipo: 'nota', data: document.getElementById('seData').value, lotto_id: lotto.id, note: T.notaSemina(k, num('seN') || '', document.getElementById('seVar').value.trim()) };
+    e.submitter.disabled = true;
+    const r = await conErrore(() => db.inserisci('attivita', riga));
+    if (r) { toast('Semina segnata ✓'); ricarica('semi'); } else e.submitter.disabled = false;
+  };
+  $app.querySelectorAll('[data-via-semina]').forEach((b) => (b.onclick = async () => {
+    if (!(await chiedi('Eliminare questa semina dall\'elenco?', 'Elimina'))) return;
+    if (await conErrore(() => db.elimina('attivita', Number(b.dataset.viaSemina))) !== undefined) { toast('Eliminata'); ricarica('semi'); }
+  }));
+}
+
+// ---------------------------------------------------------------------
 // ALTRO, PROFILO
 // ---------------------------------------------------------------------
 function viewAltro() {
@@ -3794,6 +3965,7 @@ function viewAltro() {
       <a class="card voce" href="#/raccolti"><span>📊</span>I miei raccolti<small>Grafici per mese e per prodotto, elenco e foto della bilancia</small></a>
       <a class="card voce" href="#/vendita"><span>🧺</span>Prenotazioni<small>Cosa metti a disposizione, il peso massimo della cassetta e le richieste ricevute</small></a>
       <a class="card voce" href="#/cassette"><span>📦</span>Cassette<small>Prepara una cassetta con più prodotti e i pesi da mettere</small></a>
+      <a class="card voce" href="#/terra"><span>🍂</span>Compost, concimi e semi<small>Crea il cumulo, calcola paglia e concime per i tuoi metri, segui le piantine dal seme</small></a>
       <a class="card voce" href="#/ricorrenze"><span>🔁</span>Le mie attività ricorrenti<small>Concime, trattamenti e altro, con la cadenza che scegli tu</small></a>
       <a class="card voce" href="#/sole"><span>☀️</span>Sole sul terreno<small>Come si muovono luce e ombre, ora per ora</small></a>
       <a class="card voce" href="#/guida"><span>📖</span>Guida agli ortaggi<small>Come si pianta, sostegni, tagli, problemi e le parole spiegate semplici</small></a>
