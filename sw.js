@@ -1,6 +1,6 @@
 // Service worker: il sito si apre anche senza rete (dati e meteo restano quelli dell'ultima apertura)
 // Quando modifichi i file del sito, aumenta il numero di VERSIONE.
-const VERSIONE = 'orto-v100';
+const VERSIONE = 'orto-v101';
 const FILE = [
   './', './index.html', './privacy.html', './manifest.webmanifest', './css/style.css',
   './img/irrigazione-vena.jpg', './img/irrigazione-ala.jpg', './js/app.js', './js/db.js', './js/regole.js', './js/meteo.js', './js/sole.js', './js/scena3d.js', './js/guida.js', './js/aiuto.js', './js/parole.js', './js/demo.js', './js/varieta.js', './js/ortomio.js', './js/catalogo.js', './js/terra.js', './js/problemi.js', './js/immagini.js', './js/config.js',
@@ -32,7 +32,8 @@ self.addEventListener('fetch', (e) => {
   }
   // File del sito: prima la rete (per avere gli aggiornamenti), poi la cache se la rete è lenta o assente
   if (url.origin === self.location.origin) {
-    e.respondWith(conTimeout(fetch(req), 4000).then((risp) => {
+    // 'no-cache' = chiedi sempre al server se il file è cambiato: senza, il telefono può tenere la versione vecchia per una decina di minuti dopo ogni aggiornamento
+    e.respondWith(conTimeout(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), 4000).then((risp) => {
       if (risp.ok) { const copia = risp.clone(); caches.open(VERSIONE).then((c) => c.put(req, copia)); }
       return risp;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));

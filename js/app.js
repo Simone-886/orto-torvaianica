@@ -3423,6 +3423,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [101, '⚡', 'Gli aggiornamenti arrivano subito', 'Prima, dopo una novità, il telefono poteva mostrare la versione vecchia ancora per una decina di minuti. Ora a ogni apertura controlla se il sito è cambiato.', '#/altro'],
   [100, '🔄', 'Numero di versione e tasto Aggiorna', 'In fondo alla pagina Altro vedi il numero di versione del sito. Se ti dico che c\'è una novità e non la vedi, tocca "Aggiorna adesso": scarica subito l\'ultima versione.', '#/altro'],
   [99, '🌱', 'La proposta della settimana si vede sempre', 'Il riquadro "Questa settimana" nella pagina Oggi ora c\'è anche quando non conviene piantare: ti dice cosa sarebbe di stagione e perché è meglio aspettare (pioggia, vento, freddo).', '#/'],
   [98, '🛠️', 'Prova da amministratore', 'Oltre alla prova da visitatore c\'è un secondo link che mostra il sito come lo vede chi gestisce un terreno, con lotti, persone e conti inventati. Serve per farlo vedere a chi vuole usarlo per il suo terreno.', '#/altro'],
