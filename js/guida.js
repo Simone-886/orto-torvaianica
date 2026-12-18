@@ -534,6 +534,16 @@ export const GUIDA = {
     impianto: ['Bulbilli con la punta appena fuori terra, oppure piantine trapiantate a 2–3 cm di profondità.'],
     taglio: ['Nessuna potatura. Togli gli scapi fiorali se compaiono.', 'Non piegare le foglie per forza: aspetta che si corichino da sole.'],
     attenzione: ['Sospendi l\'acqua quando le foglie si piegano; lascia asciugare i bulbi qualche giorno prima di riporli.'] },
+  porro: {
+    tecniche: [],
+    impianto: ['Piantine grosse come una matita. Fai un buco profondo 10–15 cm con un bastone, cala la piantina e bagna: la terra scende da sola.', 'Si possono accorciare un po\' radici e foglie prima di piantare.'],
+    taglio: ['Nessuna potatura.', 'Rincalza due o tre volte durante la crescita: la parte coperta di terra resta bianca.'],
+    attenzione: ['Acqua regolare d\'estate. Togli lo scapo fiorale se compare.'] },
+  scalogno: {
+    tecniche: ['scapo'],
+    impianto: ['Bulbilli con la punta in su, appena coperti, uno ogni 15 cm.'],
+    taglio: ['Nessuna potatura. Togli gli scapi fiorali se compaiono.'],
+    attenzione: ['Poca acqua, niente negli ultimi 15 giorni. Si raccoglie quando le foglie ingialliscono e si fa asciugare all\'ombra.'] },
   lattuga: {
     tecniche: ['cuore'],
     impianto: ['Trapianto di piantine con il colletto a filo terra: se lo interri marcisce.', 'Trapianti scalari ogni due o tre settimane per raccogliere sempre.'],

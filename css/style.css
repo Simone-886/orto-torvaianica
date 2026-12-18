@@ -846,3 +846,17 @@ details { scroll-margin-top: 70px; }
 .t-due { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .t-tre { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 @media (max-width: 420px) { .t-due { grid-template-columns: 1fr; } }
+
+/* Diario con le foto */
+.diario-griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+.diario-voce { margin: 0; background: var(--carta, #fff); border: 1px solid var(--bordo); border-radius: 12px; overflow: hidden; }
+.diario-foto { aspect-ratio: 4 / 3; background: var(--bordo); cursor: pointer; }
+.diario-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.diario-voce figcaption { padding: 8px 10px; font-size: .92rem; }
+/* Bilancio */
+.bil-tre { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0; }
+.bil-tre div { display: grid; }
+.bil-tre strong { font-size: 1.05rem; }
+.bil-su { color: var(--verde); } .bil-giu { color: var(--rosso); }
+.bil-riga { padding: 6px 0; border-bottom: 1px solid var(--bordo); }
+select.stretto { width: auto; }

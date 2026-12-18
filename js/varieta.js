@@ -221,7 +221,7 @@ export function riconosci(specie, testo) {
 const ACQUA_SPECIE = {
   alta: ['zucchina', 'cetriolo', 'melanzana', 'peperone', 'sedano', 'finocchio', 'cavolfiore', 'broccolo', 'cavolo', 'lattuga', 'fragola', 'mais', 'zucca', 'bietola', 'spinacio', 'catalogna', 'radicchio', 'basilico', 'fagiolino'],
   media: ['pomodoro', 'patata', 'carota', 'pisello', 'fagiolo', 'prezzemolo', 'ravanello', 'rucola', 'cime_di_rapa', 'carciofo', 'asparago', 'melone', 'anguria'],
-  bassa: ['aglio', 'cipolla', 'fava', 'sovescio', 'aromatiche'],
+  bassa: ['aglio', 'cipolla', 'porro', 'scalogno', 'fava', 'sovescio', 'aromatiche'],
 };
 const NOTE_ACQUA = {
   alta: 'Ha bisogno di molta acqua: il terreno non deve mai asciugare del tutto.',

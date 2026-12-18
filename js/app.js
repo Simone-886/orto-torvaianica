@@ -213,6 +213,8 @@ async function render() {
     if (a === 'meteo') return viewMeteo();
     if (a === 'guida') return viewGuida(b, q);
     if (a === 'terra') return viewTerra(q);
+    if (a === 'diario') return viewDiario(q);
+    if (a === 'bilancio' && isAdmin()) return viewBilancio(q);
     if (a === 'consigli') return viewConsigli();
     if (a === 'altro') return viewAltro();
     if (a === 'profilo') return viewProfilo();
@@ -835,7 +837,7 @@ function viewConfigura(id) {
 // DISEGNO DEL FILARE: cosa c'è in ogni foro del gocciolatore
 // ---------------------------------------------------------------------
 const TINTE = { pomodoro: 4, peperone: 48, melanzana: 280, patata: 30, zucchina: 135, cetriolo: 160, melone: 28, anguria: 345, zucca: 22,
-  fagiolino: 175, fagiolo: 12, fava: 95, pisello: 115, aglio: 260, cipolla: 310, lattuga: 105, catalogna: 150, radicchio: 330, bietola: 190,
+  fagiolino: 175, fagiolo: 12, fava: 95, pisello: 115, aglio: 260, cipolla: 310, porro: 120, scalogno: 335, lattuga: 105, catalogna: 150, radicchio: 330, bietola: 190,
   spinacio: 145, rucola: 80, ravanello: 350, carota: 20, finocchio: 165, cavolfiore: 55, broccolo: 125, cavolo: 205, cime_di_rapa: 70,
   sedano: 90, mais: 45, basilico: 110, prezzemolo: 130, carciofo: 240, fragola: 355, asparago: 100, sovescio: 60 };
 const tinta = (specie) => { if (TINTE[specie] != null) return TINTE[specie]; let h = 0; for (const ch of String(specie)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
@@ -1745,6 +1747,10 @@ function viewScegli(id, q) {
           <div class="scorri">${dq.tabella}</div>
           <p class="muted piccolo">"Dal bordo lato muro" è misurato dal bordo del tuo lotto dalla parte del muro. Le misure partono dal centro del filare.</p>
           <button type="button" class="btn secondario" id="dqStampa">🖨️ Stampa il piano</button></details>` : ''; })()}
+      ${(() => { const sp = new Set(piano.righe.map((r) => r.specie)); const ff = R.FIORI_UTILI.filter((f) => f.con.some((k) => sp.has(k)));
+        return ff.length ? `<details class="card tendina"><summary>🌼 Fiori utili <span class="muted piccolo">${ff.map((f) => f.nome.toLowerCase()).join(' e ')}</span></summary>
+          <p class="muted piccolo">Non sono nel piano: si mettono in testa ai filari o tra le piante. Sono aiuti piccoli, non sostituiscono rotazione e controlli.</p>
+          ${ff.map((f) => rigaFiore(f, [...sp])).join('')}</details>` : ''; })()}
       ${(() => { const sv = R.suggerimentiVicinato([...new Set(piano.righe.map((r) => r.specie))], tutti.map((f) => [...new Set(perFilare(f.id).map((r) => r.specie))]));
         return sv.length ? `<details class="card tendina" ${sv.some((x) => x.tipo === 'attento') ? 'open' : ''}><summary>🤝 Buoni e cattivi vicini <span class="muted piccolo">${sv.length} ${sv.length === 1 ? 'suggerimento' : 'suggerimenti'}${sv.some((x) => x.tipo === 'attento') ? ' · ⚠️ c\'è un avviso' : ''}</span></summary>
           <p class="muted piccolo">Sono suggerimenti: il piano non cambia da solo. Se vuoi seguirli, torna a scegliere gli ortaggi o usa "modifica a mano".</p>
@@ -2173,6 +2179,7 @@ function viewColtura(id) {
         <p class="muted piccolo">Finché è in programma non genera promemoria di lavori. Se l'hai messa in un altro giorno, usa Modifica.</p>` : `<div class="riga-btn">
         <button class="btn" data-go="#/registra?coltura=${c.id}">＋ Attività</button>
         ${info.raccolta.length || !R.COLTURE[c.specie] ? `<button class="btn raccolto" data-go="#/raccolto?coltura=${c.id}">🧺 Raccolto</button>` : ''}
+        <button class="btn secondario" data-go="#/diario?coltura=${c.id}&nuova=1">📷 Foto</button>
       </div>`}
     </div>
     ${scad.length ? `<h2 class="sez">Prossimi lavori</h2><div class="card lista">${scad.map((s) => `<div class="att"><span class="att-ic">${iconaScad(s.tipo)}</span>
@@ -2346,6 +2353,12 @@ async function viewAdesso(q) {
   document.getElementById('adMese').onchange = (e) => vai(Number(e.target.value) === mOggi ? '#/adesso' : `#/adesso?mese=${e.target.value}`);
 }
 
+// Un fiore utile (tagete, nasturzio): per chi serve, quanto è provato e come si mette
+function rigaFiore(f, solo) {
+  const con = (Array.isArray(solo) ? f.con.filter((k) => solo.includes(k)) : f.con).map((k) => R.infoColtura(k).nome.split(/ \(| \//)[0].toLowerCase()).join(', ');
+  return `<div class="vic bene">${f.icona} <strong>${esc(f.nome)}</strong> <span class="pill">${R.ETICHETTA_VICINATO[f.livello]}</span>
+    <div class="piccolo">Vicino a: ${esc(con)}.</div><div class="piccolo">${esc(f.testo)}</div><div class="piccolo"><strong>Come:</strong> ${esc(f.come)}</div></div>`;
+}
 const schedeAdesso = (on) => `<div class="sezioni">
   <button class="${on === 'fare' ? 'on' : ''}" data-go="#/calendario">📅 Da fare</button>
   <button class="${on === 'adesso' ? 'on' : ''}" data-go="#/adesso">🌱 Piantare ora</button>
@@ -2458,9 +2471,11 @@ async function viewAdessoSpecie(specie) {
       ${pn ? `<div class="ad-sez"><h3>🌾 Pacciamatura naturale</h3><p>Per questo ortaggio va bene <strong>${esc(pn.materiale)}</strong>: ${esc(pn.perche)}.</p><ul class="elenco">${R.REGOLE_PACCIAMATURA.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted piccolo">La paglia è leggera ed economica ma va rimessa; le foglie secche sono gratis ma vanno sminuzzate perché si compattano; il compost nutre ma si consuma in fretta; il cippato dura a lungo ma all'inizio toglie un po' di azoto. Riassunto dalla guida di SeminaLab.</p></div>` : ''}</details>
     ${(() => { const v = R.viciniDi(specie); const nomi = (l) => l.map((k) => R.infoColtura(k).nome.split(/ \(| \//)[0].toLowerCase()).join(', ');
       const riga = (x, segno) => `<div class="vic ${segno === '⚠️' ? 'attento' : 'bene'}">${segno} <strong>${esc(nomi(x.con))}</strong> <span class="pill">${R.ETICHETTA_VICINATO[x.livello]}</span><div class="piccolo">${esc(x.testo)}</div></div>`;
-      return v.buoni.length || v.evita.length ? `<details class="card"><summary>🤝 Buoni e cattivi vicini</summary>
+      const fiori = R.fioriPer(specie);
+      return v.buoni.length || v.evita.length || fiori.length ? `<details class="card"><summary>🤝 Buoni e cattivi vicini</summary>
         ${v.buoni.length ? `<div class="etichetta">Sta bene con</div>${v.buoni.map((x) => riga(x, '✅')).join('')}` : ''}
         ${v.evita.length ? `<div class="etichetta">Meglio lontano da</div>${v.evita.map((x) => riga(x, '⚠️')).join('')}` : ''}
+        ${fiori.length ? `<div class="etichetta">Fiori utili</div>${fiori.map(rigaFiore).join('')}` : ''}
         <p class="muted piccolo">Dove è scritto "tradizione" è un abbinamento tramandato dagli ortolani, senza prove solide: provalo, ma non aspettarti miracoli.</p></details>` : ''; })()}
     ${(() => { const cat = catalogoDi(specie); if (!cat.length) return '';
       const tipi = V.tipiDi(specie); const gruppi = [...tipi.map((t) => [t.nome, cat.filter((x) => x.t === t.id)]), ['Altre', cat.filter((x) => !x.t || !tipi.some((t) => t.id === x.t))]].filter((g) => g[1].length);
@@ -3269,6 +3284,23 @@ function programmaAvvisi(argomenti) {
     nuovi[giorno] = 1;
   }
   try { localStorage.setItem('orto-notifiche-prog', JSON.stringify(nuovi)); } catch { /* pazienza */ }
+  preparaAvvisiLontani(argomenti, ign);
+}
+// Dal 4° al 21° giorno gli avvisi si lasciano scritti nel database, che li manda da solo ogni mattina anche se il sito resta chiuso.
+// Una volta al giorno. Se il database non è aggiornato non succede niente e restano i tre giorni di prima.
+async function preparaAvvisiLontani(argomenti, ign) {
+  try {
+    if (localStorage.getItem('orto-avvisi-db') === oggi()) return;
+    const miei = S.lotti.filter((l) => l.assegnato_a === S.sessione.user.id && canaleDi(l.id)).map((l) => l.id); if (!miei.length) return;
+    const righe = [];
+    for (let k = 4; k <= 21; k++) { const giorno = R.aggiungiGiorni(oggi(), k);
+      const lista = R.calcolaPromemoria({ ...argomenti, oggi: giorno }).filter((x) => !ign.has(x.chiave) && miei.includes(x.lottoId));
+      for (const lid of miei) { const xs = lista.filter((x) => x.lottoId === lid); if (!xs.length) continue;
+        righe.push({ lotto_id: lid, giorno, titolo: xs.length === 1 ? 'Oggi nell\'orto: 1 cosa da fare' : `Oggi nell'orto: ${xs.length} cose da fare`,
+          testo: (xs.slice(0, 6).map((x) => '• ' + x.titolo).join('\n') + (xs.length > 6 ? `\n… e altre ${xs.length - 6}` : '')).slice(0, 900) }); } }
+    const ok = await db.salvaAvvisi(miei, righe);
+    localStorage.setItem('orto-avvisi-db', oggi()); localStorage.setItem('orto-avvisi-auto', ok ? '1' : '0');
+  } catch { /* senza rete o senza permesso: si riprova alla prossima apertura */ }
 }
 function viewNotifiche() {
   const lotti = lottiVisibili().filter((l) => canaleDi(l.id));
@@ -3288,16 +3320,21 @@ function viewNotifiche() {
       <ul class="passi-lista"><li><strong>Avviso del mattino</strong> (ore 7:30) con le cose da fare quel giorno.</li>
         <li><strong>Ricordamelo:</strong> su ogni attività della pagina Oggi c'è il tasto 🔔: scegli tu quando vuoi essere avvisato.</li>
         <li><strong>Prenotazioni:</strong> un avviso appena qualcuno prenota una cassetta.</li></ul>
-      <p class="consiglio">L'avviso del mattino viene preparato quando apri il sito, per i tre giorni dopo. Se non apri il sito per più di tre giorni, gli avvisi del mattino si fermano finché non lo riapri.</p></div>`, { indietro: '#/altro', attivo: 'altro' });
+      <p class="consiglio">${(() => { try { return localStorage.getItem('orto-avvisi-auto') === '1'; } catch { return false; } })()
+        ? 'Gli avvisi del mattino sono preparati per le <strong>tre settimane</strong> dopo l\'ultima volta che hai aperto il sito: arrivano anche se non lo apri. Si basano su quello che avevi segnato quel giorno, quindi ogni tanto aprilo e segna i lavori fatti.'
+        : 'L\'avviso del mattino viene preparato quando apri il sito, per i tre giorni dopo. Se non apri il sito per più di tre giorni, gli avvisi del mattino si fermano finché non lo riapri.'}</p></div>`, { indietro: '#/altro', attivo: 'altro' });
   $app.querySelectorAll('[data-copia]').forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(canaleDi(Number(b.dataset.copia))); toast('Nome copiato ✓'); } catch { toast('Tieni premuto sul nome per copiarlo'); } }));
   $app.querySelectorAll('[data-prova]').forEach((b) => (b.onclick = async () => { const ok = await mandaNotifica(canaleDi(Number(b.dataset.prova)), { titolo: 'Orto Torvaianica', testo: 'Notifica di prova: se la leggi, funziona tutto.' });
     toast(ok ? 'Inviata: guarda il telefono' : 'Non riesco a inviarla: serve la rete', ok ? '' : 'errore'); }));
-  document.getElementById('nAttiva').onclick = () => { try { localStorage.setItem('orto-notifiche', on ? '0' : '1'); if (on) localStorage.removeItem('orto-notifiche-prog'); } catch { /* pazienza */ } toast(on ? 'Notifiche spente' : 'Notifiche attive ✓'); viewNotifiche(); };
+  document.getElementById('nAttiva').onclick = () => { try { localStorage.setItem('orto-notifiche', on ? '0' : '1'); if (on) localStorage.removeItem('orto-notifiche-prog'); localStorage.removeItem('orto-avvisi-db'); } catch { /* pazienza */ } toast(on ? 'Notifiche spente' : 'Notifiche attive ✓'); viewNotifiche(); };
 }
 
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [90, '🔔', 'Avvisi del mattino anche a sito chiuso', 'Gli avvisi vengono preparati per tre settimane: arrivano ogni mattina anche se non apri il sito. Serve un aggiornamento del database, fatto una volta dall\'amministratore.', '#/notifiche'],
+  [90, '📷', 'Diario con le foto', 'In Altro: scatti una foto del lotto, di un filare o di una coltura, con la data. Le ritrovi in ordine, con il giorno dalla semina, e vedi dopo quanti giorni è arrivato davvero il primo raccolto.', '#/diario'],
+  [90, '🌼', 'Porro, scalogno e fiori utili', 'Due ortaggi nuovi, porro e scalogno. Nei buoni vicini trovi anche tagete e nasturzio: per chi servono, quanto è provato e come metterli.', '#/adesso/porro'],
   [89, '🍂', 'Compost, concimi e semi', 'Pagina nuova in Altro: crei il cumulo di compost e il sito ti ricorda di rivoltarlo e ti dice quando è pronto; calcola paglia e concime per i tuoi metri; segni le semine in semenzaio e vedi quando spuntano e quando trapiantare.', '#/terra'],
   [88, '🗂️', 'Una tendina alla volta', 'Quando apri una tendina, quella che era aperta nello stesso gruppo si chiude da sola: sul telefono la pagina resta corta.', '#/adesso?vista=aromi'],
   [87, '🌶️', 'Il peperoncino è un ortaggio a sé', 'Prima i peperoncini stavano sotto "Peperone". Ora "Peperoncino piccante" ha la sua scheda, le sue 39 varietà, la sua acqua (poca) e si sceglie da solo quando aggiungi una coltura.', '#/adesso/peperoncino'],
@@ -3950,6 +3987,167 @@ function viewTerra(q) {
 }
 
 // ---------------------------------------------------------------------
+// DIARIO CON LE FOTO
+// ---------------------------------------------------------------------
+const FILE_SQL_NUOVO = 'aggiornamento-diario-bilancio-avvisi.sql';
+async function viewDiario(q) {
+  const lotti = lottiVisibili();
+  const opz = { indietro: '#/altro', attivo: 'altro' };
+  if (!lotti.length) return layout('Diario con le foto', '<div class="card vuoto">Serve un lotto assegnato.</div>', opz);
+  layout('Diario con le foto', '<div class="card vuoto">Carico il diario…</div>', opz);
+  const ids = lotti.map((l) => l.id);
+  const righe = await db.diario(ids).catch(() => undefined);
+  if (location.hash.split('?')[0] !== '#/diario') return;
+  if (righe === undefined) return layout('Diario con le foto', '<div class="card vuoto">Per vedere il diario serve la connessione.</div>', opz);
+  if (righe === null) return layout('Diario con le foto', `<div class="card evidenza">Per usare il diario va eseguito una volta l'aggiornamento del database (file <code>${FILE_SQL_NUOVO}</code>).</div>`, opz);
+  const d = S.dati; const og = oggi();
+  const fCol = q.get('coltura'); const fFil = q.get('filare');
+  const colSel = fCol && d.colture.find((c) => String(c.id) === fCol);
+  const lotto = (colSel && lotti.find((l) => l.id === colSel.lotto_id)) || lotti.find((l) => l.assegnato_a === S.profilo?.id) || lotti[0];
+  const nomeFil = (id) => d.filari.find((f) => f.id === id)?.nome || '';
+  const nomeCol = (c) => `${R.infoColtura(c.specie).nome}${c.varieta ? ' ' + c.varieta : ''}`;
+  const dove = (x) => { const c = x.coltura_id && d.colture.find((y) => y.id === x.coltura_id);
+    return c ? `${R.infoColtura(c.specie).icona} ${esc(nomeCol(c))} · ${esc(nomeFil(c.filare_id))}` : x.filare_id ? esc(nomeFil(x.filare_id)) : 'Tutto il lotto'; };
+  const giornoDi = (x) => { const c = x.coltura_id && d.colture.find((y) => y.id === x.coltura_id); if (!c || c.stato === 'programmata') return '';
+    const g = R.giorniTra(c.data_impianto, x.data); return g >= 0 ? ` · giorno ${g}` : ''; };
+  const lista = righe.filter((x) => (!fCol || String(x.coltura_id) === fCol) && (!fFil || String(x.filare_id) === fFil));
+  // I tempi veri: dal giorno in cui hai piantato al primo raccolto segnato
+  const tempi = {};
+  for (const c of d.colture) { if (!ids.includes(c.lotto_id) || c.stato === 'programmata') continue;
+    const primo = d.raccolti.filter((r) => r.coltura_id === c.id).map((r) => r.data).sort()[0]; if (!primo) continue;
+    const g = R.giorniTra(c.data_impianto, primo); if (g <= 0) continue; (tempi[c.specie] = tempi[c.specie] || []).push(g); }
+  const righeTempi = Object.entries(tempi).map(([k, gs]) => { const c = R.infoColtura(k); const medio = Math.round(gs.reduce((a, b) => a + b, 0) / gs.length); const stima = R.COLTURE[k] ? R.COLTURE[k].giorni[0] : null;
+    return `<p class="piccolo">${c.icona} <strong>${esc(c.nome)}:</strong> primo raccolto dopo <strong>${medio} giorni</strong>${gs.length > 1 ? ` (media di ${gs.length} colture)` : ''}${stima ? ` · il sito ne stima ${stima}${Math.abs(medio - stima) >= 10 ? (medio < stima ? ': da te arriva prima' : ': da te arriva dopo') : ''}` : ''}</p>`; });
+  const colture = d.colture.filter((c) => c.lotto_id === lotto.id && c.stato !== 'finita'); const filari = d.filari.filter((f) => f.lotto_id === lotto.id);
+  const o = (v, t, sel) => `<option value="${v}" ${sel ? 'selected' : ''}>${t}</option>`;
+  const mesi = []; for (const x of lista) { const m = x.data.slice(0, 7); if (!mesi.length || mesi[mesi.length - 1][0] !== m) mesi.push([m, []]); mesi[mesi.length - 1][1].push(x); }
+  layout('Diario con le foto', `
+    <div class="card"><p>Una foto ogni tanto, sempre dallo stesso punto: dopo qualche mese vedi come sono cresciute le piante. Le foto restano nel tuo lotto, le vede solo chi lo gestisce.</p>
+      ${fCol || fFil ? `<p class="piccolo"><span class="pill">${fCol && colSel ? esc(nomeCol(colSel)) : esc(nomeFil(Number(fFil)))}</span> <button class="link" data-go="#/diario">Vedi tutto</button></p>` : ''}</div>
+    <details class="card tendina" id="dNuova" ${q.get('nuova') || !righe.length ? 'open' : ''}><summary>📷 Nuova foto</summary>
+      <form id="fDiario">
+        <label class="btn secondario grande foto-btn">📷 Scatta o scegli la foto<input type="file" id="dFoto" accept="image/*" hidden></label>
+        <div id="dAnteprima"></div>
+        ${lotti.length > 1 ? `<p class="muted piccolo">Lotto: ${esc(lotto.nome)}</p>` : ''}
+        <label>Cosa hai fotografato<select id="dDove">${o('lotto', 'Tutto il lotto', !colSel && !fFil)}
+          ${colture.length ? `<optgroup label="Una coltura">${colture.map((c) => o('c' + c.id, `${esc(nomeCol(c))} · ${esc(nomeFil(c.filare_id))}`, colSel && colSel.id === c.id)).join('')}</optgroup>` : ''}
+          ${filari.length ? `<optgroup label="Un filare">${filari.map((f) => o('f' + f.id, esc(f.nome), String(f.id) === fFil)).join('')}</optgroup>` : ''}</select></label>
+        <label>Quando<input type="date" id="dData" value="${og}" max="${og}" required></label>
+        <label>Nota (se vuoi)<input id="dNota" maxlength="200" placeholder="es. primi fiori, foglie gialle in basso"></label>
+        <button class="btn grande" type="submit">Salva nel diario</button>
+      </form></details>
+    ${righeTempi.length ? `<details class="card tendina"><summary>⏱️ I tuoi tempi veri <span class="muted piccolo">dal trapianto al primo raccolto</span></summary>
+      <p class="muted piccolo">Calcolati da quello che hai segnato: data di impianto e primo raccolto. Più stagioni registri, più sono affidabili.</p>${righeTempi.join('')}</details>` : ''}
+    ${lista.length ? mesi.map(([m, xs]) => `<h2 class="sez">${R.MESI[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}</h2>
+      <div class="diario-griglia">${xs.map((x) => `<figure class="diario-voce" data-voce="${x.id}"><div class="diario-foto" data-foto-id="${x.id}"></div>
+        <figcaption><strong>${fData(x.data)}</strong>${giornoDi(x)}<br><span class="piccolo">${dove(x)}</span>${x.nota ? `<br><span class="piccolo">${esc(x.nota)}</span>` : ''}
+        <button class="link" data-via-foto="${x.id}">Elimina</button></figcaption></figure>`).join('')}</div>`).join('')
+      : '<div class="card vuoto">Nessuna foto ancora.</div>'}
+    ${lista.length > 12 ? '<button class="btn secondario grande" id="dAltre">Mostra altre foto</button>' : ''}`, opz);
+
+  // le foto si scaricano a gruppi di 12
+  let caricate = 0;
+  const caricaGruppo = async () => { const gruppo = lista.slice(caricate, caricate + 12); caricate += gruppo.length;
+    const foto = await db.fotoDiario(gruppo.map((x) => x.id)).catch(() => []);
+    for (const f of foto) { const el = $app.querySelector(`[data-foto-id="${f.id}"]`); if (el && /^data:image\//.test(f.foto)) el.innerHTML = `<img src="${f.foto}" alt="Foto del ${fData(gruppo.find((x) => x.id === f.id)?.data || og)}" loading="lazy">`; }
+    const b = document.getElementById('dAltre'); if (b && caricate >= lista.length) b.remove(); };
+  if (lista.length) caricaGruppo();
+  const ba = document.getElementById('dAltre'); if (ba) ba.onclick = caricaGruppo;
+  $app.querySelectorAll('.diario-foto').forEach((el) => (el.onclick = () => { const img = el.querySelector('img'); if (!img) return;
+    const v = document.createElement('div'); v.className = 'velo sopra'; v.innerHTML = `<div class="card dialogo alto"><img src="${img.src}" alt="" class="locandina"><button class="btn secondario grande" data-chiudi>Chiudi</button></div>`;
+    v.onclick = (e) => { if (e.target === v || e.target.closest('[data-chiudi]')) v.remove(); }; document.body.appendChild(v); }));
+  let foto = null;
+  document.getElementById('dFoto').onchange = async (e) => { const f = e.target.files[0]; if (!f) return;
+    try { foto = await rimpicciolisci(f, 1100, 0.68); if (foto.length > 580000) foto = await rimpicciolisci(f, 800, 0.6); } catch { foto = null; return toast('Non riesco a leggere l\'immagine', 'errore'); }
+    document.getElementById('dAnteprima').innerHTML = `<img src="${foto}" alt="Anteprima" class="locandina">`; };
+  document.getElementById('fDiario').onsubmit = async (e) => {
+    e.preventDefault(); if (!foto) return toast('Prima scatta o scegli la foto', 'errore');
+    const dv = document.getElementById('dDove').value; const c = dv.startsWith('c') ? d.colture.find((y) => y.id === Number(dv.slice(1))) : null;
+    const riga = { lotto_id: lotto.id, data: document.getElementById('dData').value, nota: document.getElementById('dNota').value.trim() || null, foto,
+      coltura_id: c ? c.id : null, filare_id: c ? c.filare_id : dv.startsWith('f') ? Number(dv.slice(1)) : null };
+    e.submitter.disabled = true;
+    const r = await conErrore(() => db.inserisci('diario', riga));
+    if (r) { toast('Foto salvata ✓'); render(); } else e.submitter.disabled = false;
+  };
+  $app.querySelectorAll('[data-via-foto]').forEach((b) => (b.onclick = async () => {
+    if (!(await chiedi('Eliminare questa foto dal diario? Non si può recuperare.', 'Elimina'))) return;
+    if (await conErrore(() => db.elimina('diario', Number(b.dataset.viaFoto))) !== undefined) { toast('Eliminata'); render(); }
+  }));
+}
+
+// ---------------------------------------------------------------------
+// BILANCIO (solo amministratore)
+// ---------------------------------------------------------------------
+const CATEGORIE = { entrata: ['Quota lotto', 'Anticipo', 'Vendita prodotti', 'Altro'], uscita: ['Affitto del terreno', 'Acqua e irrigazione', 'Piantine e semi', 'Concimi e terriccio', 'Attrezzi', 'Carburante', 'Altro'] };
+async function viewBilancio(q) {
+  const opz = { indietro: '#/altro', attivo: 'altro' };
+  layout('Bilancio', '<div class="card vuoto">Carico il bilancio…</div>', opz);
+  const tutti = await db.movimenti().catch(() => undefined);
+  if (location.hash.split('?')[0] !== '#/bilancio') return;
+  if (tutti === undefined) return layout('Bilancio', '<div class="card vuoto">Per vedere il bilancio serve la connessione.</div>', opz);
+  if (tutti === null) return layout('Bilancio', `<div class="card evidenza">Per usare il bilancio va eseguito una volta l'aggiornamento del database (file <code>${FILE_SQL_NUOVO}</code>).</div>`, opz);
+  const og = oggi(); const annoOra = Number(og.slice(0, 4));
+  const anni = [...new Set([annoOra, ...tutti.map((m) => Number(m.data.slice(0, 4)))])].sort((a, b) => b - a);
+  const anno = Number(q.get('anno')) || annoOra;
+  const lista = tutti.filter((m) => m.data.startsWith(String(anno)));
+  const som = (xs) => xs.reduce((t, m) => t + Number(m.importo), 0);
+  const ent = lista.filter((m) => m.verso === 'entrata'); const usc = lista.filter((m) => m.verso === 'uscita');
+  const saldo = som(ent) - som(usc);
+  const perCat = (xs) => Object.entries(xs.reduce((o, m) => { o[m.categoria] = (o[m.categoria] || 0) + Number(m.importo); return o; }, {})).sort((a, b) => b[1] - a[1]);
+  const nomeL = (id) => S.lotti.find((l) => l.id === id)?.nome || '';
+  const quote = S.lotti.map((l) => ({ l, pagato: som(ent.filter((m) => m.lotto_id === l.id && (m.categoria === 'Quota lotto' || m.categoria === 'Anticipo'))) }));
+  const mod = q.get('modifica') ? tutti.find((m) => String(m.id) === q.get('modifica')) : null;
+  const verso0 = mod ? mod.verso : (q.get('verso') === 'uscita' ? 'uscita' : 'entrata');
+  const opzCat = (v, sel) => CATEGORIE[v].map((c) => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  layout('Bilancio', `
+    <div class="card"><div class="riga-tit"><strong>Anno</strong><select id="bAnno" class="stretto">${anni.map((a) => `<option ${a === anno ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
+      <div class="bil-tre"><div><span class="muted piccolo">Entrate</span><strong class="bil-su">${euro(som(ent))}</strong></div><div><span class="muted piccolo">Uscite</span><strong class="bil-giu">${euro(som(usc))}</strong></div>
+        <div><span class="muted piccolo">Saldo</span><strong class="${saldo >= 0 ? 'bil-su' : 'bil-giu'}">${saldo >= 0 ? '' : '− '}${euro(Math.abs(saldo))}</strong></div></div>
+      <p class="muted piccolo">Lo vedi solo tu, come amministratore. Sono i conti che scrivi qui: il sito non incassa e non paga niente.</p></div>
+    <details class="card tendina" id="bNuovo" ${mod || !lista.length ? 'open' : ''}><summary>${mod ? '✏️ Modifica movimento' : '＋ Nuovo movimento'}</summary>
+      <form id="fMov">
+        <div class="etichetta">Entrata o uscita</div>
+        <div class="scelte" data-gruppo="verso"><button type="button" data-val="entrata" class="${verso0 === 'entrata' ? 'on' : ''}"><span>⬇️</span>Entrata</button><button type="button" data-val="uscita" class="${verso0 === 'uscita' ? 'on' : ''}"><span>⬆️</span>Uscita</button></div>
+        <label>Per cosa<select id="bCat">${opzCat(verso0, mod?.categoria)}</select></label>
+        <div class="t-due"><label>Quanto (€)<input type="number" id="bImporto" step="0.01" min="0.01" max="999999" required inputmode="decimal" value="${mod ? Number(mod.importo) : ''}"></label>
+          <label>Quando<input type="date" id="bData" value="${mod ? mod.data : og}" required></label></div>
+        <label>Lotto (se riguarda un lotto)<select id="bLotto"><option value="">Nessuno</option>${S.lotti.map((l) => `<option value="${l.id}" ${mod && mod.lotto_id === l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select></label>
+        <label>Da chi o a chi (se vuoi)<input id="bChi" maxlength="60" value="${esc(mod?.chi || '')}" placeholder="es. il nome di chi ha pagato, o il negozio"></label>
+        <label>Nota (se vuoi)<input id="bNota" maxlength="200" value="${esc(mod?.nota || '')}"></label>
+        <div class="riga-btn"><button class="btn grande" type="submit">${mod ? 'Salva le modifiche' : 'Salva'}</button>${mod ? '<button type="button" class="btn pericolo" id="bVia">Elimina</button>' : ''}</div>
+      </form></details>
+    <details class="card tendina"><summary>🏡 Quote dei lotti <span class="muted piccolo">${quote.filter((x) => x.pagato > 0).length} su ${quote.length} hanno versato</span></summary>
+      <p class="muted piccolo">Somma di "Quota lotto" e "Anticipo" segnati su ogni lotto nel ${anno}.</p>
+      ${quote.map((x) => `<div class="riga-tit bil-riga"><span>${esc(x.l.nome)} <span class="muted piccolo">${x.l.superficie_m2 || '–'} m²${x.l.assegnatario ? ' · ' + esc(x.l.assegnatario.nome || '') : ' · libero'}</span></span><strong class="${x.pagato > 0 ? 'bil-su' : 'muted'}">${x.pagato > 0 ? euro(x.pagato) : '—'}</strong></div>`).join('')}</details>
+    ${lista.length ? `<details class="card tendina"><summary>📊 Per voce</summary>
+      ${ent.length ? `<div class="etichetta">Entrate</div>${perCat(ent).map(([c, v]) => `<div class="riga-tit bil-riga"><span>${esc(c)}</span><strong>${euro(v)}</strong></div>`).join('')}` : ''}
+      ${usc.length ? `<div class="etichetta">Uscite</div>${perCat(usc).map(([c, v]) => `<div class="riga-tit bil-riga"><span>${esc(c)}</span><strong>${euro(v)}</strong></div>`).join('')}` : ''}</details>
+    <h2 class="sez">Movimenti del ${anno}</h2>
+    <div class="card lista">${lista.map((m) => `<a class="att" href="#/bilancio?anno=${anno}&modifica=${m.id}"><span class="att-ic">${m.verso === 'entrata' ? '⬇️' : '⬆️'}</span>
+      <span><strong>${esc(m.categoria)}</strong>${m.lotto_id ? ' · ' + esc(nomeL(m.lotto_id)) : ''}<br><span class="muted piccolo">${fData(m.data)}${m.chi ? ' · ' + esc(m.chi) : ''}${m.nota ? ' · ' + esc(m.nota) : ''}</span></span>
+      <strong class="${m.verso === 'entrata' ? 'bil-su' : 'bil-giu'}">${m.verso === 'entrata' ? '+' : '−'} ${euro(m.importo)}</strong></a>`).join('')}</div>
+    <button class="btn secondario grande" id="bCsv">⬇️ Scarica l'elenco (CSV)</button>` : '<div class="card vuoto">Nessun movimento in questo anno.</div>'}`, opz);
+  document.getElementById('bAnno').onchange = (e) => vai(`#/bilancio?anno=${e.target.value}`);
+  attivaScelte((gruppo, val) => { if (gruppo === 'verso') document.getElementById('bCat').innerHTML = opzCat(val); });
+  document.getElementById('fMov').onsubmit = async (e) => {
+    e.preventDefault();
+    const importo = Math.round(Number(String(document.getElementById('bImporto').value).replace(',', '.')) * 100) / 100;
+    if (!(importo > 0)) return toast('Scrivi quanto', 'errore');
+    const riga = { verso: valoreScelta('verso') || verso0, categoria: document.getElementById('bCat').value, importo, data: document.getElementById('bData').value,
+      lotto_id: Number(document.getElementById('bLotto').value) || null, chi: document.getElementById('bChi').value.trim() || null, nota: document.getElementById('bNota').value.trim() || null };
+    e.submitter.disabled = true;
+    const r = await conErrore(() => (mod ? db.aggiorna('movimenti', mod.id, riga) : db.inserisci('movimenti', riga)));
+    if (r) { toast('Salvato ✓'); vai(`#/bilancio?anno=${riga.data.slice(0, 4)}`); } else e.submitter.disabled = false;
+  };
+  const via = document.getElementById('bVia');
+  if (via) via.onclick = async () => { if (!(await chiedi('Eliminare questo movimento?', 'Elimina'))) return;
+    if (await conErrore(() => db.elimina('movimenti', mod.id)) !== undefined) { toast('Eliminato'); vai(`#/bilancio?anno=${anno}`); } };
+  const csv = document.getElementById('bCsv');
+  if (csv) csv.onclick = () => scaricaCsv(`bilancio-${anno}.csv`, ['Data', 'Entrata o uscita', 'Voce', 'Importo', 'Lotto', 'Da chi o a chi', 'Nota'],
+    [...lista].reverse().map((m) => [m.data, m.verso, m.categoria, String(Number(m.importo).toFixed(2)).replace('.', ','), m.lotto_id ? nomeL(m.lotto_id) : '', m.chi || '', m.nota || '']));
+}
+
+// ---------------------------------------------------------------------
 // ALTRO, PROFILO
 // ---------------------------------------------------------------------
 function viewAltro() {
@@ -3965,6 +4163,8 @@ function viewAltro() {
       <a class="card voce" href="#/raccolti"><span>📊</span>I miei raccolti<small>Grafici per mese e per prodotto, elenco e foto della bilancia</small></a>
       <a class="card voce" href="#/vendita"><span>🧺</span>Prenotazioni<small>Cosa metti a disposizione, il peso massimo della cassetta e le richieste ricevute</small></a>
       <a class="card voce" href="#/cassette"><span>📦</span>Cassette<small>Prepara una cassetta con più prodotti e i pesi da mettere</small></a>
+      ${isAdmin() ? '<a class="card voce" href="#/bilancio"><span>💶</span>Bilancio<small>Quote, anticipi e spese del terreno: lo vedi solo tu</small></a>' : ''}
+      <a class="card voce" href="#/diario"><span>📷</span>Diario con le foto<small>Foto datate di lotto, filari e colture, e i tuoi tempi veri di raccolta</small></a>
       <a class="card voce" href="#/terra"><span>🍂</span>Compost, concimi e semi<small>Crea il cumulo, calcola paglia e concime per i tuoi metri, segui le piantine dal seme</small></a>
       <a class="card voce" href="#/ricorrenze"><span>🔁</span>Le mie attività ricorrenti<small>Concime, trattamenti e altro, con la cadenza che scegli tu</small></a>
       <a class="card voce" href="#/sole"><span>☀️</span>Sole sul terreno<small>Come si muovono luce e ombre, ora per ora</small></a>

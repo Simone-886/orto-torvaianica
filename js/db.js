@@ -243,3 +243,26 @@ export async function liberaLotto(id, svuota) { return ok(await sb.rpc('libera_l
 export async function inserisciMolti(tabella, righe) {
   return ok(await sb.from(tabella).insert(righe).select());
 }
+
+// ---- Diario con le foto, bilancio, avvisi preparati: null se il database non è ancora aggiornato ----
+const mancaNuovo = (e) => /diario|movimenti|avvisi_programmati|schema cache|does not exist/i.test((e && e.message) || '');
+export async function diario(lottoIds) {   // senza le foto, che pesano: si scaricano a gruppi
+  if (!lottoIds.length) return [];
+  const { data, error } = await sb.from('diario').select('id,lotto_id,filare_id,coltura_id,data,nota,creato_da,creato_il').in('lotto_id', lottoIds).order('data', { ascending: false }).order('id', { ascending: false }).limit(1000);
+  if (error) { if (mancaNuovo(error)) return null; throw traduciErrore(error); }
+  return data;
+}
+export async function fotoDiario(ids) { if (!ids.length) return []; return ok(await sb.from('diario').select('id,foto').in('id', ids)); }
+export async function movimenti() {
+  const { data, error } = await sb.from('movimenti').select('*').order('data', { ascending: false }).order('id', { ascending: false }).limit(5000);
+  if (error) { if (mancaNuovo(error)) return null; throw traduciErrore(error); }
+  return data;
+}
+// Riscrive gli avvisi del mattino non ancora partiti per questi lotti. false = il database non è aggiornato.
+export async function salvaAvvisi(lottoIds, righe) {
+  if (!lottoIds.length) return true;
+  const c = await sb.from('avvisi_programmati').delete().in('lotto_id', lottoIds).eq('inviato', false);
+  if (c.error) { if (mancaNuovo(c.error)) return false; throw traduciErrore(c.error); }
+  if (righe.length) ok(await sb.from('avvisi_programmati').upsert(righe, { onConflict: 'lotto_id,giorno' }));
+  return true;
+}

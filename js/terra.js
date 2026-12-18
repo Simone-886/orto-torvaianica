@@ -39,7 +39,7 @@ export const FONDO = {
 const FAME = {
   pomodoro: 1, peperone: 1, peperoncino: 1, melanzana: 1, zucchina: 1, cetriolo: 1, melone: 1, anguria: 1, zucca: 1, patata: 1, mais: 1, cavolfiore: 1, broccolo: 1, cavolo: 1, sedano: 1, carciofo: 1,
   lattuga: 0.5, catalogna: 0.5, radicchio: 0.5, bietola: 0.5, spinacio: 0.5, rucola: 0.5, finocchio: 0.5, cime_di_rapa: 0.5, basilico: 0.5, prezzemolo: 0.5, fragola: 0.5, asparago: 0.5,
-  aglio: 0.3, cipolla: 0.3, carota: 0.3, ravanello: 0.3, aromatiche: 0.3,
+  aglio: 0.3, cipolla: 0.3, scalogno: 0.3, porro: 0.5, carota: 0.3, ravanello: 0.3, aromatiche: 0.3,
   fava: 0, pisello: 0, fagiolino: 0, fagiolo: 0, sovescio: 0,
 };
 export const fameDi = (specie) => (specie in FAME ? FAME[specie] : 0.5);
@@ -84,11 +84,12 @@ export const SEMENZAIO = {
   cavolo:      { germ: [4, 7], temp: [18, 24], sett: [5, 6], prof: 1, quando: 'da giugno ad agosto, all\'ombra', nota: 'Come il cavolfiore.' },
   finocchio:   { germ: [7, 12], temp: [18, 22], sett: [4, 5], prof: 1, quando: 'da fine giugno ad agosto', nota: 'Trapiantalo giovane, con il pane di terra intero.' },
   cipolla:     { germ: [8, 12], temp: [15, 20], sett: [8, 10], prof: 1, quando: 'agosto – settembre (invernali) o gennaio – febbraio', nota: 'Si semina fitta e si trapianta quando è grossa come una matita.' },
+  porro:       { germ: [10, 14], temp: [15, 20], sett: [10, 12], prof: 1, quando: 'da febbraio ad aprile', nota: 'Si semina fitto e si trapianta quando è grosso come una matita.' },
   radicchio:   { germ: [4, 7], temp: [18, 22], sett: [4, 5], prof: 0.5, quando: 'da giugno ad agosto', nota: '' },
   catalogna:   { germ: [4, 7], temp: [18, 22], sett: [4, 5], prof: 0.5, quando: 'da giugno ad agosto', nota: '' },
 };
 // Questi si seminano direttamente nel terreno: il semenzaio non conviene
-export const SEMINA_IN_CAMPO = ['fava', 'pisello', 'fagiolino', 'fagiolo', 'carota', 'ravanello', 'rucola', 'spinacio', 'aglio', 'patata', 'cime_di_rapa', 'mais'];
+export const SEMINA_IN_CAMPO = ['fava', 'pisello', 'fagiolino', 'fagiolo', 'carota', 'ravanello', 'rucola', 'spinacio', 'aglio', 'scalogno', 'patata', 'cime_di_rapa', 'mais'];
 export const haSemenzaio = (specie) => specie in SEMENZAIO;
 
 export const PREFISSO_SEMINA = '🌱 Semenzaio';
