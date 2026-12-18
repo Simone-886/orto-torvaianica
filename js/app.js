@@ -3445,6 +3445,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [107, '📋', 'Oliveto in Molise: le indicazioni della Regione', 'Nella scheda dell\'oliveto, se il posto è in Molise, trovi le indicazioni del Servizio Fitosanitario regionale su mosca e rame e il collegamento ai comunicati dell\'anno.', '#/'],
   [106, '🏔️', 'L\'oliveto segue il clima del suo posto', 'Potatura, concime, rame, mosca e raccolta ora si calcolano dal clima vero del posto dove sta l\'oliveto (gelate e temperature degli ultimi cinque anni). E chi lo coltiva può cambiare i mesi da solo: il calendario si aggiorna subito.', '#/'],
   [104, '✍️', 'Ho sbagliato qualcosa? Correggimi', 'In Altro, e nella scheda dell\'oliveto, c\'è un tasto per scrivere cosa non torna: una data, un consiglio, un lavoro. Arriva a chi gestisce il sito, che lo usa per correggere. Nel calendario ora compaiono anche la raccolta delle piante che restano anni, come olivi e carciofi.', '#/correggi'],
   [103, '🫒', 'Un oliveto, anche lontano da Torvaianica', 'Da Altro puoi aggiungere un oliveto in un altro posto: indichi dove si trova (con la posizione del telefono o le coordinate di Google Maps) e il sito segue meteo, sole e vento di lì, e ti dice quando potare, trattare e raccogliere.', '#/posto/nuovo'],
@@ -4148,10 +4149,20 @@ function schedaOliveto(l, meteo) {
       <div class="piccolo">✂️ Potatura: ${mesiTesto(T.tempi.potatura)} · 🌱 Concime: ${mesiTesto(T.tempi.concimazione)} · 🛡️ Rame: ${mesiTesto(T.tempi.rame)} · 🪰 Mosca: ${mesiTesto(T.tempi.trattamento)} · 🫒 Raccolta: dal ${Number(T.tempi.raccolta.slice(3))} ${R.MESI[Number(T.tempi.raccolta.slice(0, 2)) - 1]}</div>
       <div class="muted piccolo">${T.da === 'io' ? 'Scelti da chi coltiva qui: valgono più di ogni calcolo.' : T.da === 'clima' ? esc(fraseClima(T.clima)) : 'Sono i tempi generici del centro Italia: appena arriva il clima del posto si adattano da soli.'}</div>
       <button class="link" data-go="#/tempi?lotto=${l.id}">Da noi si fa in altri mesi: cambia i tempi</button></div>
+    ${inMolise(lat, lon) ? `<details class="ol-regione"><summary>📋 Dalla Regione Molise (Servizio Fitosanitario)</summary>
+      <ul class="piccolo"><li><strong>Mosca:</strong> conta le olive punte direttamente sui frutti. Per le olive da olio la Regione ragiona su una soglia intorno al 10% di olive con punture fertili; per le olive da tavola e le varietà non del posto molto meno.</li>
+      <li><strong>Se la mosca cresce a ridosso della maturazione:</strong> meglio raccogliere e molire presto che fare un trattamento in più.</li>
+      <li><strong>Rame:</strong> dopo la raccolta e dopo la potatura, contro occhio di pavone, lebbra e rogna. Limite di legge 28 kg per ettaro in 7 anni: in pratica non più di 4 kg per ettaro l'anno.</li>
+      <li><strong>Chioma ariosa</strong> e niente ristagni d'acqua nei terreni argillosi: riducono le malattie.</li></ul>
+      <p class="muted piccolo">Riassunto di un comunicato del Servizio Fitosanitario (mosca dell'olivo, settembre 2023): le regole e i prodotti ammessi cambiano ogni anno, quindi guarda sempre l'ultimo.</p>
+      <a class="btn secondario piccolo-btn" href="https://www.regione.molise.it/flex/cm/pages/ServeBLOB.php/L/IT/IDPagina/18077" target="_blank" rel="noopener">Comunicati fitosanitari dell'anno</a>
+      <a class="btn secondario piccolo-btn" href="https://www.regione.molise.it/flex/cm/pages/ServeBLOB.php/L/IT/IDPagina/22116" target="_blank" rel="noopener">Disciplinari di produzione integrata</a></details>` : ''}
     <button class="btn secondario" data-go="#/correggi?arg=Oliveto&lotto=${l.id}">✍️ Ho sbagliato qualcosa? Correggimi</button>
     <p class="muted piccolo">Meteo e sole sono quelli della posizione dell'oliveto. I consigli sono stime dal meteo previsto: decidi sempre guardando le piante.</p></div>`;
 }
 // ---- I tempi dell'oliveto: prima quelli scritti da chi lo coltiva, poi quelli del clima del posto, poi quelli generici ----
+// Riquadro approssimato del Molise (ai bordi può prendere un pezzetto delle regioni vicine)
+const inMolise = (lat, lon) => lat >= 41.36 && lat <= 42.07 && lon >= 13.94 && lon <= 15.17;
 const SEGNO_TEMPI = 'TEMPI ';
 const filareOliveto = (l) => S.dati.filari.find((f) => f.lotto_id === l.id);
 function tempiScritti(l) { const f = S.dati && filareOliveto(l); if (!f || !String(f.note || '').startsWith(SEGNO_TEMPI)) return null;
