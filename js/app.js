@@ -3448,6 +3448,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [110, '🍂', 'Compost a strati: verde e marrone', 'In Compost, concimi e semi trovi il disegno degli strati: verde (roba fresca, azoto) e marrone (roba secca, carbonio), sempre alternati. Le quantità precise non contano. E come capire se è compost o è marcito.', '#/terra?apri=compost'],
   [109, '🔔', 'Appunti e correzioni: avviso a chi gestisce il sito', 'Quando chi coltiva scrive un appunto libero o una correzione, chi gestisce il sito lo trova segnalato in Oggi e può applicarlo da lì: cambiare i tempi o i dati di quell\'oliveto e segnarlo come recepito.', '#/correggi'],
   [108, '📥', 'Popola i dati del tuo oliveto', 'In Altro c\'è la voce Popola i dati: chi segue un oliveto scrive com\'è il terreno, l\'acqua, la varietà, i numeri di un\'analisi. Consigli e data di raccolta si adattano subito.', '#/popola'],
   [107, '📋', 'Oliveto in Molise: le indicazioni della Regione', 'Nella scheda dell\'oliveto, se il posto è in Molise, trovi le indicazioni del Servizio Fitosanitario regionale su mosca e rame e il collegamento ai comunicati dell\'anno.', '#/'],
@@ -4007,17 +4008,17 @@ function viewTerra(q) {
         <p class="muted piccolo">Ti ricordo di rivoltarlo ogni ${T.OGNI_GIRO} giorni, in "Oggi" e nel calendario.</p>
       </form>
       <h3>La ricetta</h3>
-      <p class="piccolo"><strong>Due parti di secco:</strong> ${T.RICETTA_COMPOST.secco.join(', ')}.</p>
-      <p class="piccolo"><strong>Una parte di verde:</strong> ${esc(T.RICETTA_COMPOST.verde.join(', '))}.</p>
+      <p class="piccolo"><strong>Secco (marrone), a occhio un po' di più:</strong> ${T.RICETTA_COMPOST.secco.join(', ')}.</p>
+      <p class="piccolo"><strong>Verde:</strong> ${esc(T.RICETTA_COMPOST.verde.join(', '))}.</p>
       <p class="piccolo"><strong>Mai:</strong> ${T.RICETTA_COMPOST.no.join(', ')}.</p>
       <h3>A strati: marrone, verde, marrone, verde</h3>
-      <div class="strati-compost"><div class="verde"><strong>Verde = azoto</strong><span>erba, scarti di cucina, piante dell'orto · 5–10 cm</span></div><div class="marrone"><strong>Marrone = carbonio</strong><span>foglie secche, paglia, cartone, rametti · 10–20 cm</span></div><div class="verde"><strong>Verde = azoto</strong><span>bagnato e molle: scalda il cumulo</span></div><div class="marrone"><strong>Marrone = carbonio</strong><span>secco e duro: fa passare l'aria. Si parte da qui, sul fondo</span></div></div>
-      <p class="piccolo">Il verde da solo marcisce e puzza, il marrone da solo resta lì per anni: è l'alternanza che fa il compost. Chiudi sempre con uno strato marrone, così non arrivano moscerini.</p>
+      <div class="strati-compost"><div class="verde"><strong>Verde = azoto</strong><span>roba fresca e umida: erba tagliata, scarti di frutta e verdura, piante dell'orto, fondi di caffè</span></div><div class="marrone"><strong>Marrone = carbonio</strong><span>roba secca e dura: foglie secche, paglia, rametti, cartone, segatura</span></div><div class="verde"><strong>Verde = azoto</strong><span>dà il nutrimento e fa scaldare il cumulo</span></div><div class="marrone"><strong>Marrone = carbonio</strong><span>fa passare l'aria e asciuga. Si parte da qui, sul fondo</span></div></div>
+      <p class="piccolo"><strong>Le quantità precise non contano:</strong> non serve pesare né misurare gli strati. Conta farlo così, uno strato verde e uno marrone, sempre alternati. Il verde da solo marcisce e puzza, il marrone da solo resta lì per anni. Chiudi sempre con uno strato marrone, così non arrivano moscerini.</p>
       <h3>Marcio o compost?</h3>
       <ul class="piccolo"><li><strong>Compost fatto bene:</strong> scuro, sbriciolato, sa di sottobosco, non si riconosce più quello che ci hai messo. Stretto in mano resta unito e non gocciola.</li>
         <li><strong>Materiale marcio:</strong> molle e viscido, puzza di uova marce o di ammoniaca, è fradicio. È mancata l'aria: troppo verde o troppa acqua.</li>
         <li><strong>Come si rimedia:</strong> rivoltalo tutto e mescola materiale marrone e secco (foglie, paglia, cartone a pezzi). In pochi giorni l'odore passa.</li></ul>
-      <p class="muted piccolo">Spunto da un video di Molishere sul compost (strati di azoto e carbonio). Spessori e rimedi sono indicazioni pratiche generali.</p>
+      <p class="muted piccolo">Spunto da un video di Molishere sul compost: strati alternati di azoto e carbonio, senza badare alle percentuali. I rimedi sono indicazioni pratiche generali.</p>
       <p class="piccolo">Almeno 1 metro per lato, appoggiato sulla terra. Umido come una spugna strizzata: se puzza aggiungi secco, se non scalda aggiungi verde e acqua.</p>
     </details>
 
