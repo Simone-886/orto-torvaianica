@@ -23,7 +23,7 @@ export function statoCompost(ric, attivita, oggi) {
 export const RICETTA_COMPOST = {
   secco: ['foglie secche', 'paglia', 'cartone senza stampa a pezzi', 'rametti tritati', 'segatura non trattata (poca)'],
   verde: ['erba tagliata', 'scarti crudi di frutta e verdura', 'piante dell\'orto a fine ciclo', 'fondi di caffè', 'letame'],
-  no: ['piante malate', 'erbacce già con il seme', 'carne, pesce, cibi cotti', 'bucce di agrumi in quantità', 'cenere di carbonella'],
+  no: ['piante malate ed erbacce con il seme, se il cumulo non scalda (vedi sotto)', 'carne, pesce, cibi cotti', 'bucce di agrumi in quantità', 'cenere di carbonella'],
 };
 // Quanto compost dà un cumulo: perde circa metà del volume; 1 m³ maturo ≈ 500 kg
 export function resaCumulo(l, p, h) { const m3 = l * p * h; return { m3, kg: Math.round(m3 * 0.5 * 500 / 10) * 10 }; }

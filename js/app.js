@@ -3448,6 +3448,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [112, '🌡️', 'Compost: il calore e le piante malate', 'Se il cumulo arriva tra 50 e 70 gradi per 5–6 giorni, il calore uccide malattie e semi di erbacce: in quel caso anche le piante malate possono andare nel compost. Trovi tutto in Compost, concimi e semi.', '#/terra?apri=compost'],
   [111, '🍂', 'Compost a strati: verde e marrone', 'In Compost, concimi e semi trovi il disegno degli strati: verde (roba fresca, azoto) e marrone (roba secca, carbonio), sempre alternati. Le quantità precise non contano: conta alternare e tenerlo umido ma non troppo. E come capire se è compost o è marcito.', '#/terra?apri=compost'],
   [109, '🔔', 'Appunti e correzioni: avviso a chi gestisce il sito', 'Quando chi coltiva scrive un appunto libero o una correzione, chi gestisce il sito lo trova segnalato in Oggi e può applicarlo da lì: cambiare i tempi o i dati di quell\'oliveto e segnarlo come recepito.', '#/correggi'],
   [108, '📥', 'Popola i dati del tuo oliveto', 'In Altro c\'è la voce Popola i dati: chi segue un oliveto scrive com\'è il terreno, l\'acqua, la varietà, i numeri di un\'analisi. Consigli e data di raccolta si adattano subito.', '#/popola'],
@@ -4015,11 +4016,17 @@ function viewTerra(q) {
       <div class="strati-compost"><div class="verde"><strong>Verde = azoto</strong><span>roba fresca e umida: erba tagliata, scarti di frutta e verdura, piante dell'orto, fondi di caffè</span></div><div class="marrone"><strong>Marrone = carbonio</strong><span>roba secca e dura: foglie secche, paglia, rametti, cartone, segatura</span></div><div class="verde"><strong>Verde = azoto</strong><span>dà il nutrimento e fa scaldare il cumulo</span></div><div class="marrone"><strong>Marrone = carbonio</strong><span>fa passare l'aria e asciuga. Si parte da qui, sul fondo</span></div></div>
       <p class="piccolo"><strong>Le quantità precise non contano:</strong> non serve pesare né misurare gli strati. Conta farlo così, uno strato verde e uno marrone, sempre alternati. Il verde da solo marcisce e puzza, il marrone da solo resta lì per anni. Chiudi sempre con uno strato marrone, così non arrivano moscerini.</p>
       <p class="piccolo"><strong>Umido, ma non troppo.</strong> Deve stare come una spugna strizzata: prendi una manciata e stringi, deve restare unita senza gocciolare. Se si sbriciola è secco: bagnalo con l'annaffiatoio mentre lo rivolti. Se gocciola è fradicio: aggiungi marrone secco e, quando piove molto, coprilo con un telo o un cartone.</p>
+      <h3>🌡️ Il calore: da 50 a 70 gradi</h3>
+      <p class="piccolo">Un cumulo fatto bene si scalda da solo. Se dentro arriva <strong>tra 50 e 70 gradi e ci resta 5–6 giorni</strong>, il calore uccide le malattie e i semi delle erbacce.</p>
+      <ul class="piccolo"><li><strong>Piante malate nel compost?</strong> Sì, nessun problema, ma solo se il cumulo raggiunge davvero quel calore. Mettile al centro, dove scalda di più.</li>
+        <li><strong>Come lo sai:</strong> con un termometro da compost (quello con l'asta lunga, costa pochi euro) infilato nel mezzo. Senza termometro: infila la mano o un ferro, deve scottare.</li>
+        <li><strong>Se non scalda</strong> (cumulo piccolo, sotto il metro cubo, o freddo): le piante malate e le erbacce con il seme lasciale fuori.</li>
+        <li><strong>Sopra i 70 gradi</strong> è troppo: rivoltalo per farlo sfiatare.</li></ul>
       <h3>Marcio o compost?</h3>
       <ul class="piccolo"><li><strong>Compost fatto bene:</strong> scuro, sbriciolato, sa di sottobosco, non si riconosce più quello che ci hai messo. Stretto in mano resta unito e non gocciola.</li>
         <li><strong>Materiale marcio:</strong> molle e viscido, puzza di uova marce o di ammoniaca, è fradicio. È mancata l'aria: troppo verde o troppa acqua.</li>
         <li><strong>Come si rimedia:</strong> rivoltalo tutto e mescola materiale marrone e secco (foglie, paglia, cartone a pezzi). In pochi giorni l'odore passa.</li></ul>
-      <p class="muted piccolo">Spunto da un video di Molishere sul compost: strati alternati di azoto e carbonio, senza badare alle percentuali. I rimedi sono indicazioni pratiche generali.</p>
+      <p class="muted piccolo">Spunti da due video di Molishere sul compost: strati alternati di azoto e carbonio senza badare alle percentuali, e piante malate ammesse se il cumulo sta a 50–70 gradi per 5–6 giorni. Rimedi, misura del cumulo e limite dei 70 gradi sono indicazioni pratiche generali.</p>
       <p class="piccolo">Almeno 1 metro per lato, appoggiato sulla terra. Umido come una spugna strizzata: se puzza aggiungi secco, se non scalda aggiungi verde e acqua.</p>
     </details>
 
