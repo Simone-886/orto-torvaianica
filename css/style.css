@@ -924,3 +924,9 @@ textarea { width: 100%; font: inherit; }
 .ol-dati { margin: 4px 0; padding-left: 18px; display: grid; gap: 4px; }
 
 .griglia-due { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.strati-compost { display: grid; gap: 3px; margin: 6px 0; border-radius: 10px; overflow: hidden; }
+.strati-compost div { padding: 8px 10px; color: #fff; display: grid; gap: 1px; }
+.strati-compost div span { font-size: .85em; opacity: .95; }
+.strati-compost .verde { background: #2f6b3a; }
+.strati-compost .marrone { background: #7a4a1e; }

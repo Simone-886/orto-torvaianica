@@ -538,6 +538,8 @@ async function viewOggi() {
   `, { attivo: 'oggi' });
   if (isAdmin() && !S.offline) db.richiesteLotto().then((rs) => { const n = (rs || []).filter((r) => r.stato === 'in_attesa').length; const box = document.getElementById('attesaAdmin');
     if (n && box) box.insertAdjacentHTML('beforebegin', `<a class="card evidenza ordini-nuovi" href="#/admin?vista=persone">🌱 <strong>${n === 1 ? '1 richiesta di lotto' : n + ' richieste di lotto'}</strong><br><span class="piccolo">Tocca per vederla e approvarla</span></a>`); }).catch(() => {});
+  if (isAdmin() && !S.offline) db.suggerimenti().then((ss) => { const n = (ss || []).filter((x) => x.stato !== 'fatto' && x.utente_id !== S.sessione.user.id).length; const box = document.getElementById('attesaAdmin');
+    if (n && box) box.insertAdjacentHTML('beforebegin', `<a class="card evidenza ordini-nuovi" href="#/correggi">✍️ <strong>${n === 1 ? '1 appunto o correzione da leggere' : n + ' appunti o correzioni da leggere'}</strong><br><span class="piccolo">Scritti da chi coltiva: tocca per leggerli e applicarli</span></a>`); }).catch(() => {});
   if (isAdmin() && !S.offline) db.profili().then((ps) => {
     const n = ps.filter((x) => x.stato === 'in_attesa' && x.ruolo !== 'admin').length; const box = document.getElementById('attesaAdmin');
     if (n && box) box.innerHTML = `<div class="card evidenza"><h2>⏳ ${n === 1 ? 'Una persona aspetta' : n + ' persone aspettano'} la tua autorizzazione</h2>
@@ -3446,6 +3448,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [109, '🔔', 'Appunti e correzioni: avviso a chi gestisce il sito', 'Quando chi coltiva scrive un appunto libero o una correzione, chi gestisce il sito lo trova segnalato in Oggi e può applicarlo da lì: cambiare i tempi o i dati di quell\'oliveto e segnarlo come recepito.', '#/correggi'],
   [108, '📥', 'Popola i dati del tuo oliveto', 'In Altro c\'è la voce Popola i dati: chi segue un oliveto scrive com\'è il terreno, l\'acqua, la varietà, i numeri di un\'analisi. Consigli e data di raccolta si adattano subito.', '#/popola'],
   [107, '📋', 'Oliveto in Molise: le indicazioni della Regione', 'Nella scheda dell\'oliveto, se il posto è in Molise, trovi le indicazioni del Servizio Fitosanitario regionale su mosca e rame e il collegamento ai comunicati dell\'anno.', '#/'],
   [106, '🏔️', 'L\'oliveto segue il clima del suo posto', 'Potatura, concime, rame, mosca e raccolta ora si calcolano dal clima vero del posto dove sta l\'oliveto (gelate e temperature degli ultimi cinque anni). E chi lo coltiva può cambiare i mesi da solo: il calendario si aggiorna subito.', '#/'],
@@ -4007,6 +4010,14 @@ function viewTerra(q) {
       <p class="piccolo"><strong>Due parti di secco:</strong> ${T.RICETTA_COMPOST.secco.join(', ')}.</p>
       <p class="piccolo"><strong>Una parte di verde:</strong> ${esc(T.RICETTA_COMPOST.verde.join(', '))}.</p>
       <p class="piccolo"><strong>Mai:</strong> ${T.RICETTA_COMPOST.no.join(', ')}.</p>
+      <h3>A strati: marrone, verde, marrone, verde</h3>
+      <div class="strati-compost"><div class="verde"><strong>Verde = azoto</strong><span>erba, scarti di cucina, piante dell'orto · 5–10 cm</span></div><div class="marrone"><strong>Marrone = carbonio</strong><span>foglie secche, paglia, cartone, rametti · 10–20 cm</span></div><div class="verde"><strong>Verde = azoto</strong><span>bagnato e molle: scalda il cumulo</span></div><div class="marrone"><strong>Marrone = carbonio</strong><span>secco e duro: fa passare l'aria. Si parte da qui, sul fondo</span></div></div>
+      <p class="piccolo">Il verde da solo marcisce e puzza, il marrone da solo resta lì per anni: è l'alternanza che fa il compost. Chiudi sempre con uno strato marrone, così non arrivano moscerini.</p>
+      <h3>Marcio o compost?</h3>
+      <ul class="piccolo"><li><strong>Compost fatto bene:</strong> scuro, sbriciolato, sa di sottobosco, non si riconosce più quello che ci hai messo. Stretto in mano resta unito e non gocciola.</li>
+        <li><strong>Materiale marcio:</strong> molle e viscido, puzza di uova marce o di ammoniaca, è fradicio. È mancata l'aria: troppo verde o troppa acqua.</li>
+        <li><strong>Come si rimedia:</strong> rivoltalo tutto e mescola materiale marrone e secco (foglie, paglia, cartone a pezzi). In pochi giorni l'odore passa.</li></ul>
+      <p class="muted piccolo">Spunto da un video di Molishere sul compost (strati di azoto e carbonio). Spessori e rimedi sono indicazioni pratiche generali.</p>
       <p class="piccolo">Almeno 1 metro per lato, appoggiato sulla terra. Umido come una spugna strizzata: se puzza aggiungi secco, se non scalda aggiungi verde e acqua.</p>
     </details>
 
@@ -4234,14 +4245,15 @@ function viewPopola(q) {
         <label>Altro che vuoi ricordare del posto<textarea name="appunti" rows="3" maxlength="600" placeholder="es. La parte bassa gela di più. Frantoio a novembre. Analisi del 2024.">${esc(d.appunti || '')}</textarea></label>
         <button class="btn grande" type="submit">Salva i dati</button>
       </form>
-      <p class="muted piccolo">${piene ? `Hai già scritto ${piene} ${piene === 1 ? 'dato' : 'dati'}. ` : ''}Li vede solo chi coltiva questo oliveto e chi gestisce il sito. Non scrivere qui nomi, telefoni o indirizzi.</p></div>`, opz);
+      <p class="muted piccolo">${piene ? `Hai già scritto ${piene} ${piene === 1 ? 'dato' : 'dati'}. ` : ''}Li vede solo chi coltiva questo oliveto e chi gestisce il sito. Gli appunti liberi arrivano a chi gestisce il sito, che li legge e li applica. Non scrivere qui nomi, telefoni o indirizzi.</p></div>`, opz);
   const pq = document.getElementById('pQuale'); if (pq) pq.onchange = () => vai(`#/popola?lotto=${pq.value}`);
   document.getElementById('fPopola').onsubmit = async (e) => { e.preventDefault(); const fd = new FormData(e.target); const nuovi = {};
     for (const [k] of CAMPI_POSTO) if (fd.get(k)) nuovi[k] = String(fd.get(k));
     for (const [k, , mn, mx] of NUMERI_POSTO) { const v = String(fd.get(k) || '').replace(',', '.'); if (v !== '' && Number.isFinite(Number(v)) && Number(v) >= mn && Number(v) <= mx) nuovi[k] = Number(v); }
     const ap = String(fd.get('appunti') || '').trim(); if (ap) nuovi.appunti = ap.slice(0, 600);
-    const nota = notaPosto(tempiScritti(l), nuovi);
-    if (await conErrore(() => db.aggiorna('filari', f.id, { note: nota })) !== undefined) { f.note = nota; applicaTempiPosti(); try { localStorage.removeItem('orto-avvisi-db'); } catch { /* ignora */ } toast('Dati salvati ✓'); vai(`#/lotto/${l.id}`); } };
+    const nota = notaPosto(tempiScritti(l), nuovi); const appuntiNuovi = ap && ap !== (d.appunti || '') && !isAdmin();
+    if (await conErrore(() => db.aggiorna('filari', f.id, { note: nota })) !== undefined) { f.note = nota;
+      if (appuntiNuovi) await db.inserisci('suggerimenti', { argomento: 'Appunti del posto', testo: ap, lotto_id: l.id }).catch(() => {}); applicaTempiPosti(); try { localStorage.removeItem('orto-avvisi-db'); } catch { /* ignora */ } toast('Dati salvati ✓'); vai(q.get('da') === 'correggi' ? '#/correggi' : `#/lotto/${l.id}`); } };
 }
 const mesiTesto = (mm) => { const v = [...mm].sort((a, b) => a - b); const fila = v.every((m, i) => i === 0 || m === v[i - 1] + 1); return v.length > 2 && fila ? `${R.MESI[v[0] - 1]}–${R.MESI[v[v.length - 1] - 1]}` : v.map((m) => R.MESI[m - 1]).join(' e '); };
 const quandoNelMese = (mmgg) => { const g = Number(mmgg.slice(3)); return `${g <= 10 ? 'inizio' : g <= 20 ? 'metà' : 'fine'} ${R.MESI[Number(mmgg.slice(0, 2)) - 1]}`; };
@@ -4281,7 +4293,7 @@ function viewTempiOliveto(q) {
       </form>
       ${T.da === 'io' ? `<button class="btn secondario" id="tClima">Torna ai tempi calcolati ${cl ? 'dal clima del posto' : 'in automatico'}</button>` : ''}
       <p class="muted piccolo">Per tutto il resto (un consiglio che non torna, un lavoro che manca) usa <a class="link" href="#/correggi?arg=Oliveto&lotto=${l.id}">Correggimi</a>.</p></div>`, { indietro: `#/lotto/${l.id}`, attivo: 'lotto' });
-  const salva = async (nota, msg) => { if (await conErrore(() => db.aggiorna('filari', f.id, { note: nota })) !== undefined) { f.note = nota; applicaTempiPosti(); try { localStorage.removeItem('orto-avvisi-db'); } catch { /* ignora */ } toast(msg); vai(`#/lotto/${l.id}`); } };
+  const salva = async (nota, msg) => { if (await conErrore(() => db.aggiorna('filari', f.id, { note: nota })) !== undefined) { f.note = nota; applicaTempiPosti(); try { localStorage.removeItem('orto-avvisi-db'); } catch { /* ignora */ } toast(msg); vai(q.get('da') === 'correggi' ? '#/correggi' : `#/lotto/${l.id}`); } };
   document.getElementById('fTempi').onsubmit = (e) => { e.preventDefault(); const o = {};
     for (const b of $app.querySelectorAll('[data-mesi]')) { o[b.dataset.mesi] = [...b.querySelectorAll('input:checked')].map((i) => Number(i.value)); if (!o[b.dataset.mesi].length) return toast('Segna almeno un mese per ogni lavoro'); }
     o.raccolta = `${document.getElementById('tMese').value}-${document.getElementById('tGiorno').value}`;
@@ -4361,6 +4373,7 @@ async function viewCorreggi(q) {
     <div class="riga-tit"><strong>${admin && x.utente_id !== io ? esc(chi(x.utente_id)) : 'Tu'}${x.argomento ? ' · ' + esc(x.argomento) : ''}</strong><span class="pill ${x.stato === 'fatto' ? '' : 'gialla'}">${x.stato === 'fatto' ? '✓ recepita' : 'in attesa'}</span></div>
     <div class="muted piccolo">${fData(x.creato_il.slice(0, 10))}${x.lotto_id ? ' · ' + esc(nomeL(x.lotto_id)) : ''}</div>
     <p>${esc(x.testo)}</p>${x.risposta ? `<div class="consiglio">💬 ${esc(x.risposta)}</div>` : ''}
+    ${admin && eOliveto(S.lotti.find((l) => l.id === x.lotto_id)) ? `<div class="riga-btn"><button class="btn secondario piccolo-btn" data-go="#/tempi?lotto=${x.lotto_id}&da=correggi">📅 Cambia i tempi di questo oliveto</button><button class="btn secondario piccolo-btn" data-go="#/popola?lotto=${x.lotto_id}&da=correggi">📥 Cambia i suoi dati</button></div>` : ''}
     ${admin ? `<form data-risp="${x.id}"><label>Risposta (se vuoi)<input name="r" maxlength="500" value="${esc(x.risposta || '')}" placeholder="es. Grazie, ho spostato la potatura a marzo"></label>
       <div class="riga-btn"><button class="btn piccolo-btn" type="submit">${x.stato === 'fatto' ? 'Salva la risposta' : '✓ Segna come recepita'}</button><button type="button" class="btn pericolo piccolo-btn" data-via-sugg="${x.id}">Elimina</button></div></form>`
       : x.stato !== 'fatto' ? `<button class="link" data-via-sugg="${x.id}">Ritira</button>` : ''}</div>`;
