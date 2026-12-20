@@ -140,12 +140,12 @@ const invalida = () => { if (S.dati) S.dati.t = 0; };
 function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = false } = {}) {
   if (titolo === 'Oggi') setTimeout(popupIngresso, 400);
   const mieiSel = lottiMiei(); const altroScelto = S.lotti.find((l) => String(l.id) === String(S.lottoSel) && !mieiSel.includes(l));
-  const sel = senzaLotto ? '' : mieiSel.length > 1 || (isAdmin() && S.lotti.length > 1) ? `
+  const sel = senzaLotto ? '' : mieiSel.length > 1 || altroScelto || (isAdmin() && S.lottoSel === 'terreno') ? `
     <select id="selLotto" aria-label="Quale lotto vuoi vedere">
       ${mieiSel.length > 1 ? `<option value="tutti" ${S.lottoSel === 'tutti' ? 'selected' : ''}>Tutti i miei lotti</option>` : ''}
       ${mieiSel.map((l) => `<option value="${l.id}" ${String(S.lottoSel) === String(l.id) || (mieiSel.length === 1 && S.lottoSel === 'tutti') ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
       ${altroScelto ? `<option value="${altroScelto.id}" selected>${esc(altroScelto.nome)} (di un altro)</option>` : ''}
-      ${isAdmin() && mieiSel.length < S.lotti.length ? `<option value="terreno" ${S.lottoSel === 'terreno' ? 'selected' : ''}>🛠️ Tutto il terreno</option>` : ''}
+      ${isAdmin() && S.lottoSel === 'terreno' ? '<option value="terreno" selected>🛠️ Tutto il terreno</option>' : ''}
     </select>` : (mieiSel[0] ? `<span class="pill">${esc(mieiSel[0].nome)}</span>` : '');
   const nCoda = db.coda().length;
   $app.innerHTML = `
@@ -3482,7 +3482,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
-  [117, '🌱', 'Solo i tuoi lotti, proposte più giuste, guida più corta', 'Nel menu in alto scegli solo tra i lotti che coltivi tu (chi amministra trova in fondo la voce Tutto il terreno). Nella configurazione guidata prima ti chiedo come bagni: se bagni a mano, le domande sul tubo a goccia non compaiono. Quello che hai già piantato o messo in programma, in uno qualsiasi dei tuoi lotti, non ti viene più riproposto. La proposta segue il lotto che scegli in alto. E l\'invito a configurare compare solo per un lotto ancora vuoto.', '#/'],
+  [118, '🌱', 'Solo i tuoi lotti, proposte più giuste, guida più corta', 'Nel menu in alto scegli solo tra i lotti che coltivi tu (chi amministra accende la vista di tutto il terreno dalla pagina Amministrazione). Nel bilancio ci sono le voci Bolletta della corrente (per il pozzo) e IMU. Nella configurazione guidata prima ti chiedo come bagni: se bagni a mano, le domande sul tubo a goccia non compaiono. Quello che hai già piantato o messo in programma, in uno qualsiasi dei tuoi lotti, non ti viene più riproposto. La proposta segue il lotto che scegli in alto. E l\'invito a configurare compare solo per un lotto ancora vuoto.', '#/'],
   [116, '🏠', 'Oggi e Altro più ordinati', 'In Oggi trovi subito il meteo e le cose da fare, poi cosa piantare questa settimana; il Registro rapido è in fondo, in una riga che si apre. La pagina Altro è divisa in gruppi con un titolo, così le voci si trovano prima.', '#/'],
   [115, '⏰', 'Scegli a che ora ricevere l\'avviso', 'In Altro → Notifiche scegli l\'ora dell\'avviso con le cose da fare. Vale la tua ora locale: chi vive all\'estero lo riceve al suo mattino.', '#/notifiche'],
   [114, '📅', 'Periodi di semina e luna ricontrollati', 'Luna: aggiunte fava, mais, patata, rucola e asparago; lattuga e bietola ora in calante, basilico e cime di rapa in crescente; per carota e ravanello nessuna fase obbligata perché i calendari non sono d\'accordo. Mesi di semina e di raccolta: più larghi per bietola, carota, cetriolo, prezzemolo, ravanello, spinacio, radicchio, fagiolo e fava (anche a febbraio); raccolta più lunga per patata, zucchina, anguria e melone.', '#/adesso'],
@@ -4541,7 +4541,7 @@ async function viewDiario(q) {
 // BILANCIO (solo amministratore)
 // ---------------------------------------------------------------------
 const QUOTA_LOTTO = 400;   // euro l'anno che paga ogni lotto (l'area di prova no)
-const CATEGORIE = { entrata: ['Quota lotto', 'Anticipo', 'Vendita prodotti', 'Altro'], uscita: ['Affitto del terreno', 'Acqua e irrigazione', 'Piantine e semi', 'Concimi e terriccio', 'Attrezzi', 'Carburante', 'Altro'] };
+const CATEGORIE = { entrata: ['Quota lotto', 'Anticipo', 'Vendita prodotti', 'Altro'], uscita: ['Affitto del terreno', 'Bolletta della corrente (pozzo)', 'IMU', 'Acqua e irrigazione', 'Piantine e semi', 'Concimi e terriccio', 'Attrezzi', 'Carburante', 'Altro'] };
 async function viewBilancio(q) {
   const opz = { indietro: '#/altro', attivo: 'altro' };
   layout('Bilancio', '<div class="card vuoto">Carico il bilancio…</div>', opz);
@@ -4877,7 +4877,12 @@ async function viewAdmin(q) {
       <p class="muted piccolo">I file CSV si aprono con Excel, Numbers o Fogli Google (separatore punto e virgola).</p>`;
   }
 
-  layout('Amministrazione', schede + corpo, { indietro: '#/altro', attivo: 'altro' });
+  const tuttoOn = S.lottoSel === 'terreno';
+  const vistaTerreno = `<div class="card ${tuttoOn ? 'evidenza' : ''}"><strong>👁️ Cosa vedi nelle pagine Oggi, Lotto e Calendario</strong>
+    <p class="piccolo">${tuttoOn ? 'Adesso vedi <strong>tutto il terreno</strong>: i lavori e i lotti di tutti. Attento a non modificare il lotto di un altro per sbaglio.' : 'Adesso vedi <strong>solo i tuoi lotti</strong>, come un ortolano. Per guardare i lavori di tutti accendi la vista di tutto il terreno.'}</p>
+    <button class="btn ${tuttoOn ? '' : 'secondario'}" id="vistaTerreno">${tuttoOn ? 'Torna a vedere solo i miei lotti' : '🛠️ Vedi tutto il terreno'}</button></div>`;
+  layout('Amministrazione', schede + (vista === 'panoramica' ? vistaTerreno : '') + corpo, { indietro: '#/altro', attivo: 'altro' });
+  const vt = document.getElementById('vistaTerreno'); if (vt) vt.onclick = () => { S.lottoSel = tuttoOn ? 'tutti' : 'terreno'; localStorage.setItem('orto-lotto', S.lottoSel); toast(tuttoOn ? 'Ora vedi solo i tuoi lotti' : 'Ora vedi tutto il terreno'); render(); };
   if (vista === 'disegna' && S.oggetti) attaccaDisegno(q.get('tipo') || 'compost');
   const qs = document.getElementById('qStampa'); if (qs) qs.onclick = () => window.print();
   attaccaQuote();
