@@ -3365,6 +3365,13 @@ function mandaNotifica(canale, { titolo, testo, quando = null, dove = '#/' }) {
   if (quando) p.set('delay', String(Math.floor(quando.getTime() / 1000)));
   return fetch(`https://ntfy.sh/${encodeURIComponent(canale)}?${p.toString()}`, { method: 'POST', body: testo, mode: 'no-cors' }).then(() => true).catch(() => false);
 }
+// A che ora arriva l'avviso del giorno: la sceglie ognuno, nella sua ora locale (default 7:30)
+const fusoMio = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Rome'; } catch { return 'Europe/Rome'; } };
+function oraAvviso() {
+  const mio = S.dati && (S.dati.impNeg || []).find((x) => S.lotti.some((l) => l.id === x.lotto_id && l.assegnato_a === S.sessione.user.id) && Number.isInteger(x.avviso_ora));
+  let v = mio ? mio.avviso_ora : null; if (v == null) { try { const t = localStorage.getItem('orto-avviso-ora'); if (t !== null) v = Number(t); } catch { /* pazienza */ } }
+  return Number.isInteger(v) && v >= 0 && v <= 23 ? v : 7;
+}
 const alleOre = (giorniDaOggi, ora, minuti = 0) => { const d = new Date(); d.setDate(d.getDate() + giorniDaOggi); d.setHours(ora, minuti, 0, 0); return d; };
 // "Ricordamelo": l'ortolano sceglie quando, e la notifica arriva anche a sito chiuso
 function chiediRicordo(p) {
@@ -3395,7 +3402,7 @@ function programmaAvvisi(argomenti) {
     const perLotto = {}; lista.forEach((x) => { (perLotto[x.lottoId] = perLotto[x.lottoId] || []).push(x); });
     Object.entries(perLotto).forEach(([lid, xs]) => { const canale = canaleDi(Number(lid)); if (!canale) return;
       mandaNotifica(canale, { titolo: xs.length === 1 ? 'Oggi nell\'orto: 1 cosa da fare' : `Oggi nell'orto: ${xs.length} cose da fare`,
-        testo: xs.slice(0, 6).map((x) => '• ' + (x.avviso || x.titolo)).join('\n') + (xs.length > 6 ? `\n… e altre ${xs.length - 6}` : ''), quando: alleOre(k, 7, 30) }); });
+        testo: xs.slice(0, 6).map((x) => '• ' + (x.avviso || x.titolo)).join('\n') + (xs.length > 6 ? `\n… e altre ${xs.length - 6}` : ''), quando: alleOre(k, oraAvviso(), 30) }); });
     nuovi[giorno] = 1;
   }
   try { localStorage.setItem('orto-notifiche-prog', JSON.stringify(nuovi)); } catch { /* pazienza */ }
@@ -3431,8 +3438,12 @@ function viewNotifiche() {
         <div class="riga-btn"><button class="btn secondario piccolo-btn" data-copia="${l.id}">Copia il nome</button><button class="btn secondario piccolo-btn" data-prova="${l.id}">Manda una notifica di prova</button></div>`).join('')}
       <p class="muted piccolo">Il nome del canale è segreto: chi lo conosce riceve i tuoi avvisi. Nei messaggi ci sono solo i lavori dell'orto, mai nomi o telefoni.</p>
       <button class="btn grande ${on ? 'secondario' : ''}" id="nAttiva">${on ? 'Spegni le notifiche su questo telefono' : '🔔 Attiva su questo telefono'}</button></div>
+    <div class="card"><h2>⏰ A che ora vuoi l'avviso</h2>
+      <label>L'avviso con le cose da fare arriva alle<select id="nOra">${Array.from({ length: 18 }, (_, i) => i + 5).map((h) => `<option value="${h}" ${h === oraAvviso() ? 'selected' : ''}>${h}:30</option>`).join('')}</select></label>
+      <p class="muted piccolo">È la tua ora, quella di dove ti trovi adesso (<strong>${esc(fusoMio().replace(/_/g, ' '))}</strong>): se vivi all'estero l'avviso arriva al tuo mattino, non a quello italiano. Gli avvisi già preparati per i prossimi tre giorni restano all'ora di prima.</p>
+      <button class="btn" id="nOraSalva">Salva l'ora</button></div>
     <div class="card"><h2>Cosa ricevi</h2>
-      <ul class="passi-lista"><li><strong>Avviso del mattino</strong> (ore 7:30) con le cose da fare quel giorno.</li>
+      <ul class="passi-lista"><li><strong>Avviso del giorno</strong> (alle ${oraAvviso()}:30, ora tua) con le cose da fare quel giorno.</li>
         <li><strong>Quando piantare:</strong> per le colture del tuo piano l'avviso dice se il meteo è adatto, se conviene aspettare (notti fredde, pioggia forte, vento) e com'è la luna.</li>
         <li><strong>Ricordamelo:</strong> su ogni attività della pagina Oggi c'è il tasto 🔔: scegli tu quando vuoi essere avvisato.</li>
         <li><strong>Prenotazioni:</strong> un avviso appena qualcuno prenota una cassetta.</li></ul>
@@ -3442,12 +3453,18 @@ function viewNotifiche() {
   $app.querySelectorAll('[data-copia]').forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(canaleDi(Number(b.dataset.copia))); toast('Nome copiato ✓'); } catch { toast('Tieni premuto sul nome per copiarlo'); } }));
   $app.querySelectorAll('[data-prova]').forEach((b) => (b.onclick = async () => { const ok = await mandaNotifica(canaleDi(Number(b.dataset.prova)), { titolo: 'Orto Torvaianica', testo: 'Notifica di prova: se la leggi, funziona tutto.' });
     toast(ok ? 'Inviata: guarda il telefono' : 'Non riesco a inviarla: serve la rete', ok ? '' : 'errore'); }));
+  document.getElementById('nOraSalva').onclick = async (e) => { const h = Number(document.getElementById('nOra').value); e.target.disabled = true;
+    try { localStorage.setItem('orto-avviso-ora', String(h)); } catch { /* pazienza */ }
+    const miei = S.lotti.filter((l) => l.assegnato_a === S.sessione.user.id && canaleDi(l.id)); let nelDb = miei.length > 0;
+    for (const l of miei) { try { const r = await db.salvaImpostazioniNegozio(l.id, { avviso_ora: h, avviso_fuso: fusoMio() }); const im = S.dati.impNeg.find((x) => x.lotto_id === l.id); if (im && r) Object.assign(im, r); } catch { nelDb = false; } }
+    toast(nelDb ? `Fatto: l'avviso arriva alle ${h}:30 ✓` : `Salvato su questo telefono (${h}:30). Per gli avvisi a sito chiuso serve l'aggiornamento del database.`); viewNotifiche(); };
   document.getElementById('nAttiva').onclick = () => { try { localStorage.setItem('orto-notifiche', on ? '0' : '1'); if (on) localStorage.removeItem('orto-notifiche-prog'); localStorage.removeItem('orto-avvisi-db'); } catch { /* pazienza */ } toast(on ? 'Notifiche spente' : 'Notifiche attive ✓'); viewNotifiche(); };
 }
 
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [115, '⏰', 'Scegli a che ora ricevere l\'avviso', 'In Altro → Notifiche scegli l\'ora dell\'avviso con le cose da fare. Vale la tua ora locale: chi vive all\'estero lo riceve al suo mattino.', '#/notifiche'],
   [114, '📅', 'Periodi di semina e luna ricontrollati', 'Luna: aggiunte fava, mais, patata, rucola e asparago; lattuga e bietola ora in calante, basilico e cime di rapa in crescente; per carota e ravanello nessuna fase obbligata perché i calendari non sono d\'accordo. Mesi di semina e di raccolta: più larghi per bietola, carota, cetriolo, prezzemolo, ravanello, spinacio, radicchio, fagiolo e fava (anche a febbraio); raccolta più lunga per patata, zucchina, anguria e melone.', '#/adesso'],
   [112, '🌡️', 'Compost: il calore e le piante malate', 'Se il cumulo arriva tra 50 e 70 gradi per 5–6 giorni, il calore uccide malattie e semi di erbacce: in quel caso anche le piante malate possono andare nel compost. Trovi tutto in Compost, concimi e semi.', '#/terra?apri=compost'],
   [111, '🍂', 'Compost a strati: verde e marrone', 'In Compost, concimi e semi trovi il disegno degli strati: verde (roba fresca, azoto) e marrone (roba secca, carbonio), sempre alternati. Le quantità precise non contano: conta alternare e tenerlo umido ma non troppo. E come capire se è compost o è marcito.', '#/terra?apri=compost'],
