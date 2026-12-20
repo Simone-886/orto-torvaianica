@@ -945,3 +945,10 @@ textarea { width: 100%; font: inherit; }
 
 .come-si-fa { margin-top: 6px; }
 .sez-aperta { outline: 3px solid var(--verde); outline-offset: 2px; border-radius: 12px; scroll-margin-top: 80px; }
+
+/* Tabelle semplici (registro degli accessi) */
+.tab-scorri { overflow-x: auto; margin: 8px 0; }
+table.tab { width: 100%; border-collapse: collapse; font-size: .95rem; }
+table.tab th, table.tab td { padding: 8px 6px; border-bottom: 1px solid var(--bordo); text-align: left; }
+table.tab th { font-weight: 600; color: var(--muted); font-size: .85rem; }
+table.tab .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

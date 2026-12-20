@@ -291,3 +291,24 @@ export async function suggerimenti() {
   if (error) { if (/suggerimenti|schema cache|does not exist/i.test(error.message || '')) return null; throw traduciErrore(error); }
   return data;
 }
+
+// ---- Registro degli accessi ------------------------------------------
+// Visitatore senza account: aumenta solo un contatore del giorno (nessun dato che lo identifichi).
+// Va con una chiamata diretta, perché nella prova da visitatore il collegamento vero al database non è caricato.
+export async function segnaVisita(tipo) {
+  if (CONFIG.supabaseUrl.includes('INCOLLA')) return false;
+  try { const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/rpc/segna_visita`, { method: 'POST',
+    headers: { apikey: CONFIG.supabaseKey, Authorization: `Bearer ${CONFIG.supabaseKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_tipo: tipo }) });
+    return r.ok; } catch { return false; }
+}
+export async function segnaAccesso() { if (demo || !sb) return false; try { const { error } = await sb.rpc('segna_accesso'); return !error; } catch { return false; } }
+/** @returns {{visite:Array, accessi:Array}|null} null se manca l'aggiornamento del database */
+export async function registroAccessi() {
+  const da = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+  const [v, a] = await Promise.all([sb.from('visite').select('*').gte('giorno', da).order('giorno', { ascending: false }),
+    sb.from('accessi_utenti').select('*').gte('giorno', da).order('giorno', { ascending: false }).limit(5000)]);
+  const manca = (e) => e && /visite|accessi_utenti|schema cache|does not exist/i.test(e.message || '');
+  if (manca(v.error) || manca(a.error)) return null;
+  if (v.error) throw traduciErrore(v.error); if (a.error) throw traduciErrore(a.error);
+  return { visite: v.data || [], accessi: a.data || [] };
+}
