@@ -3493,7 +3493,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
-  [120, '👣', 'Registro degli accessi', 'In Amministrazione c\'è la scheda Accessi: quante persone hanno aperto il sito o la prova da visitatore, e quando è entrato l\'ultima volta chi ha un account.', '#/admin?vista=accessi'],
+  [121, '👣', 'Registro degli accessi', 'In Amministrazione c\'è la scheda Accessi: quante persone hanno aperto il sito o la prova da visitatore, e quando è entrato l\'ultima volta chi ha un account. Telefono e computer sono contati tutti e due, separati.', '#/admin?vista=accessi'],
   [119, '📖', 'Come si fa: dal lavoro alla guida', 'Nel calendario e nelle cose da fare, accanto a ogni lavoro c\'è il tasto Come si fa: apre la guida di quell\'ortaggio proprio nel punto giusto (tagli, legature, come si pianta, acqua, problemi).', '#/calendario'],
   [118, '🌱', 'Solo i tuoi lotti, proposte più giuste, guida più corta', 'Nel menu in alto scegli solo tra i lotti che coltivi tu (chi amministra accende la vista di tutto il terreno dalla pagina Amministrazione). Nel bilancio ci sono le voci Bolletta della corrente (per il pozzo) e IMU. Nella configurazione guidata prima ti chiedo come bagni: se bagni a mano, le domande sul tubo a goccia non compaiono. Quello che hai già piantato o messo in programma, in uno qualsiasi dei tuoi lotti, non ti viene più riproposto. La proposta segue il lotto che scegli in alto. E l\'invito a configurare compare solo per un lotto ancora vuoto.', '#/'],
   [116, '🏠', 'Oggi e Altro più ordinati', 'In Oggi trovi subito il meteo e le cose da fare, poi cosa piantare questa settimana; il Registro rapido è in fondo, in una riga che si apre. La pagina Altro è divisa in gruppi con un titolo, così le voci si trovano prima.', '#/'],
@@ -4794,20 +4794,21 @@ async function viewAdmin(q) {
     else {
       const ps = await db.profili().catch(() => []); const nomeDi = (id) => { const x = ps.find((y) => y.id === id); return x ? (x.nome || x.email || 'Senza nome') : 'Account cancellato'; };
       const da7 = R.aggiungiGiorni(oggi(), -6); const da30 = R.aggiungiGiorni(oggi(), -29);
-      const somma = (tipo, da) => reg.visite.filter((v) => v.tipo === tipo && v.giorno >= da).reduce((a, v) => a + v.quante, 0);
-      const perUtente = new Map(); reg.accessi.forEach((a) => { const u = perUtente.get(a.utente_id) || { giorni: 0, giorni30: 0, ultimo: null }; u.giorni++; if (a.giorno >= da30) u.giorni30++; if (!u.ultimo || a.ultimo > u.ultimo) u.ultimo = a.ultimo; perUtente.set(a.utente_id, u); });
+      const somma = (tipo, da, disp = null) => reg.visite.filter((v) => v.tipo === tipo && v.giorno >= da && (!disp || (v.dispositivo || 'telefono') === disp)).reduce((a, v) => a + v.quante, 0);
+      const cella = (tipo, da) => { const t = somma(tipo, da); return `<td class="num"><strong>${t}</strong>${t ? `<br><span class="muted piccolo">📱 ${somma(tipo, da, 'telefono')} · 💻 ${somma(tipo, da, 'pc')}</span>` : ''}</td>`; };
+      const perUtente = new Map(); reg.accessi.forEach((a) => { const u = perUtente.get(a.utente_id) || { g30: new Set(), tel: new Set(), pc: new Set(), ultimo: null, ultimoDa: '' }; if (a.giorno >= da30) { u.g30.add(a.giorno); ((a.dispositivo || 'telefono') === 'pc' ? u.pc : u.tel).add(a.giorno); } if (!u.ultimo || a.ultimo > u.ultimo) { u.ultimo = a.ultimo; u.ultimoDa = (a.dispositivo || 'telefono') === 'pc' ? '💻' : '📱'; } perUtente.set(a.utente_id, u); });
       const mai = ps.filter((x) => x.stato !== 'in_attesa' && !perUtente.has(x.id));
       const quando = (iso) => { const g = iso.slice(0, 10); return g === oggi() ? 'oggi' : g === R.aggiungiGiorni(oggi(), -1) ? 'ieri' : fData(g); };
       const giorniV = [...new Set(reg.visite.map((v) => v.giorno))].sort().reverse().slice(0, 14);
-      const riga = (tit, tipo) => `<tr><td>${tit}</td><td class="num">${somma(tipo, oggi())}</td><td class="num">${somma(tipo, da7)}</td><td class="num">${somma(tipo, da30)}</td></tr>`;
+      const riga = (tit, tipo) => `<tr><td>${tit}</td>${cella(tipo, oggi())}${cella(tipo, da7)}${cella(tipo, da30)}</tr>`;
       corpo = `<div class="card"><h2>👣 Visitatori senza account</h2>
-          <p class="muted piccolo">Di loro non si sa chi sono: conto solo quante volte il sito è stato aperto. Lo stesso telefono conta una volta al giorno.</p>
+          <p class="muted piccolo">Di loro non si sa chi sono: conto solo quante volte il sito è stato aperto. Conto sia chi entra dal telefono (📱) sia chi entra dal computer (💻). Lo stesso apparecchio conta una volta al giorno.</p>
           <div class="tab-scorri"><table class="tab"><thead><tr><th></th><th class="num">Oggi</th><th class="num">7 giorni</th><th class="num">30 giorni</th></tr></thead><tbody>
             ${riga('Hanno aperto il sito senza entrare', 'pagina')}${riga('Hanno provato l\'orto da visitatore', 'prova')}${riga('Hanno aperto la prova da amministratore', 'prova_admin')}</tbody></table></div>
           ${giorniV.length ? `<details><summary>Giorno per giorno</summary><ul class="elenco piccolo">${giorniV.map((g) => { const n = (t) => reg.visite.filter((v) => v.giorno === g && v.tipo === t).reduce((a, v) => a + v.quante, 0); return `<li><strong>${esc(quando(g))}</strong>: ${n('pagina')} senza entrare · ${n('prova')} in prova · ${n('prova_admin')} prova amministratore</li>`; }).join('')}</ul></details>` : '<p class="muted piccolo">Ancora nessuna visita registrata: il conto parte da oggi.</p>'}</div>
         <div class="card"><h2>👤 Chi ha un account</h2>
-          <p class="muted piccolo">Ultima volta che è entrato e in quanti giorni diversi, negli ultimi 30.</p>
-          ${perUtente.size ? `<ul class="elenco">${[...perUtente.entries()].sort((a, b) => (a[1].ultimo < b[1].ultimo ? 1 : -1)).map(([id, u]) => `<li><strong>${esc(nomeDi(id))}</strong>: ${esc(quando(u.ultimo))} · ${u.giorni30} ${u.giorni30 === 1 ? 'giorno' : 'giorni'} su 30</li>`).join('')}</ul>` : '<p class="muted">Ancora nessun accesso registrato: il conto parte da oggi.</p>'}
+          <p class="muted piccolo">Ultima volta che è entrato, da dove, e in quanti giorni diversi negli ultimi 30.</p>
+          ${perUtente.size ? `<ul class="elenco">${[...perUtente.entries()].sort((a, b) => (a[1].ultimo < b[1].ultimo ? 1 : -1)).map(([id, u]) => `<li><strong>${esc(nomeDi(id))}</strong>: ${esc(quando(u.ultimo))} ${u.ultimoDa} · ${u.g30.size} ${u.g30.size === 1 ? 'giorno' : 'giorni'} su 30 <span class="muted piccolo">(📱 ${u.tel.size} · 💻 ${u.pc.size})</span></li>`).join('')}</ul>` : '<p class="muted">Ancora nessun accesso registrato: il conto parte da oggi.</p>'}
           ${mai.length ? `<p class="piccolo"><strong>Mai entrati da quando c'è il registro:</strong> ${mai.map((x) => esc(x.nome || x.email || 'Senza nome')).join(', ')}.</p>` : ''}</div>
         <p class="muted piccolo">Il registro tiene gli ultimi 13 mesi e qui mostra gli ultimi 90 giorni. Parte dal giorno in cui è stato acceso: prima non c'è niente.</p>`;
     }

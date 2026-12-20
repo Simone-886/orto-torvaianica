@@ -295,13 +295,15 @@ export async function suggerimenti() {
 // ---- Registro degli accessi ------------------------------------------
 // Visitatore senza account: aumenta solo un contatore del giorno (nessun dato che lo identifichi).
 // Va con una chiamata diretta, perché nella prova da visitatore il collegamento vero al database non è caricato.
+// Telefono (o tablet) oppure computer: serve solo a contare separati i due modi di entrare
+const dispositivo = () => { try { return (matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) ? 'telefono' : 'pc'; } catch { return 'telefono'; } };
 export async function segnaVisita(tipo) {
   if (CONFIG.supabaseUrl.includes('INCOLLA')) return false;
   try { const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/rpc/segna_visita`, { method: 'POST',
-    headers: { apikey: CONFIG.supabaseKey, Authorization: `Bearer ${CONFIG.supabaseKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_tipo: tipo }) });
+    headers: { apikey: CONFIG.supabaseKey, Authorization: `Bearer ${CONFIG.supabaseKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_tipo: tipo, p_dispositivo: dispositivo() }) });
     return r.ok; } catch { return false; }
 }
-export async function segnaAccesso() { if (demo || !sb) return false; try { const { error } = await sb.rpc('segna_accesso'); return !error; } catch { return false; } }
+export async function segnaAccesso() { if (demo || !sb) return false; try { const { error } = await sb.rpc('segna_accesso', { p_dispositivo: dispositivo() }); return !error; } catch { return false; } }
 /** @returns {{visite:Array, accessi:Array}|null} null se manca l'aggiornamento del database */
 export async function registroAccessi() {
   const da = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
