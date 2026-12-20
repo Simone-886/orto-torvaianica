@@ -1377,9 +1377,11 @@ export function luna(dataIso) {
 export const FONTE_LUNA = { nome: 'Ortoggi – Le fasi lunari nell\'orto', url: 'https://www.ortoggi.it/le_fasi_lunari_orto.php' };
 const LUNA_ORTAGGI = {
   pomodoro: ['C', 'C'], peperone: ['C', 'C'], peperoncino: ['C', 'C'], melanzana: ['C', 'C'], zucchina: ['C', 'C'], zucca: ['C', 'C'], cetriolo: ['C', 'C'], anguria: ['C', 'C'], melone: ['C', 'C'],
-  fagiolino: ['C', null], fagiolo: ['C', null], pisello: ['C', null], prezzemolo: ['C', null], ravanello: ['C', null], carota: ['C', null], carciofo: ['C', null],
+  fagiolino: ['C', null], fagiolo: ['C', null], pisello: ['C', null], prezzemolo: ['C', null], carciofo: ['C', null], fava: ['C', null], mais: ['C', 'C'],
+  // carota e ravanello: i due calendari consultati dicono cose opposte, quindi nessuna fase obbligata
+  ravanello: ['E', null], carota: ['E', null], patata: ['D', null], rucola: ['D', 'D'], asparago: [null, 'D'],
   aglio: ['D', 'D'], scalogno: ['D', 'D'], cipolla: ['D', 'D'], porro: [null, 'D'], finocchio: ['D', 'D'], spinacio: ['D', 'D'], catalogna: ['D', 'D'], radicchio: ['D', 'D'],
-  lattuga: ['E', 'E'], bietola: ['E', 'D'], cime_di_rapa: ['E', 'D'], cavolo: ['D', 'E'], cavolfiore: ['D', 'E'], broccolo: ['D', 'E'], sedano: ['D', 'E'], basilico: ['E', 'C'], aromatiche: [null, 'C'],
+  lattuga: ['D', 'D'], bietola: ['D', 'D'], cime_di_rapa: ['C', 'D'], cavolo: ['D', 'E'], cavolfiore: ['D', 'E'], broccolo: ['D', 'E'], sedano: ['D', 'E'], basilico: ['C', 'C'], aromatiche: [null, 'C'],
 };
 // Lavori che la stessa fonte mette in luna calante
 export const LAVORI_LUNA_CALANTE = 'cimature, togliere le femminelle, rincalzare, concimare, mettere i tutori, raccogliere patate e cipolle';
