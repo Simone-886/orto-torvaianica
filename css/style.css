@@ -930,3 +930,15 @@ textarea { width: 100%; font: inherit; }
 .strati-compost div span { font-size: .85em; opacity: .95; }
 .strati-compost .verde { background: #2f6b3a; }
 .strati-compost .marrone { background: #7a4a1e; }
+
+/* Pagina Oggi riordinata */
+.ad-link { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 6px; text-decoration: none; color: inherit; }
+.ad-link > span:first-child { font-size: 1.5rem; }
+.ad-link .ad-testo { display: grid; gap: 3px; }
+.ad-link .ad-testo small { font-weight: 400; color: var(--muted); line-height: 1.35; }
+.reg-rapido .griglia-azioni { margin-top: 10px; }
+.proposte h2 .pill, .card h2 .pill { font-size: .75rem; vertical-align: middle; }
+
+.menu .menu-tit { margin: 16px 4px 2px; font-size: 1rem; color: var(--verde); }
+.menu .menu-tit:first-child { margin-top: 4px; }
+.prom-azioni .link { font-size: .92rem; padding: 6px 2px; }
