@@ -154,6 +154,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
       <h1>${esc(titolo)}</h1>
       ${sel}
       <button type="button" class="icona-btn aggiorna-btn" data-aggiorna-sito aria-label="Aggiorna il sito all'ultima versione" title="Aggiorna il sito">🔄</button>
+      <button type="button" class="icona-btn versione-btn" data-versione aria-label="Che versione ho" title="Che versione ho">?</button>
     </header>
     ${nCoda ? `<div class="avviso-coda">📶 ${nCoda} registrazion${nCoda === 1 ? 'e' : 'i'} in attesa di rete <button class="link" id="btnCoda">Invia ora</button></div>` : ''}
     ${db.demo ? `<div class="avviso-demo">${db.demoAdmin ? '🛠️ <strong>Prova da amministratore:</strong> un terreno finto con persone inventate. In <strong>Altro → Amministrazione</strong> vedi lotti, utenti, piantina e bilancio. Puoi toccare tutto: niente è vero e niente viene salvato.'
@@ -187,6 +188,23 @@ async function aggiornaSito() {
   location.reload();
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-aggiorna-sito]')) { e.preventDefault(); aggiornaSito(); } });
+// Il tasto "?": che versione ho su questo apparecchio, e se è l'ultima pubblicata
+async function mostraVersione() {
+  const mia = NOVITA_ULTIMA; const d = document.createElement('div'); d.className = 'velo';
+  const disegna = (stato) => { d.innerHTML = `<div class="card dialogo" role="dialog" aria-modal="true"><h2>Versione del sito</h2>
+    <p class="versione-num">Su questo apparecchio: <strong>versione ${mia}</strong></p>${stato}
+    <div class="riga-btn"><button type="button" class="btn secondario" data-chiudi>Chiudi</button><button type="button" class="btn" data-aggiorna-sito>🔄 Aggiorna adesso</button></div></div>`; };
+  disegna('<p class="muted">Controllo qual è l\'ultima pubblicata…</p>');
+  d.onclick = (e) => { if (e.target === d || e.target.closest('[data-chiudi]')) d.remove(); };
+  document.body.appendChild(d);
+  let ultima = null;
+  try { const t = await (await fetch(`sw.js?x=${Date.now()}`, { cache: 'no-store' })).text(); const m = t.match(/orto-v(\d+)/); if (m) ultima = Number(m[1]); } catch { /* senza rete */ }
+  if (!d.isConnected) return;
+  disegna(ultima === null ? '<p>📶 Senza rete non riesco a controllare se ce n\'è una più nuova.</p>'
+    : ultima > mia ? `<p class="evidenza-testo">⬆️ È uscita la <strong>versione ${ultima}</strong>. Premi "Aggiorna adesso" per averla.</p>`
+      : '<p>✅ <strong>Sei aggiornato</strong>: è l\'ultima versione pubblicata.</p>');
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-versione]')) { e.preventDefault(); mostraVersione(); } });
 
 // ---------- "Come funziona": la presentazione per chi arriva da visitatore ----------
 // Ogni pagina: icona, titolo, due righe e un esempio disegnato come nel sito. Gli esempi sono inventati.
@@ -3493,6 +3511,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [123, '❓', 'Il tasto ? ti dice che versione hai', 'In alto a destra, accanto al tasto per aggiornare, c\'è un punto interrogativo: toccalo per sapere che versione hai su quell\'apparecchio e se è l\'ultima pubblicata.', '#/altro'],
   [122, '💻', 'Si vede meglio dal computer', 'Sul computer la pagina è più larga, le schede dell\'Amministrazione stanno tutte in vista senza barra da scorrere, la piantina è più grande e la pagina Altro è su due colonne.', '#/admin'],
   [121, '👣', 'Registro degli accessi', 'In Amministrazione c\'è la scheda Accessi: quante persone hanno aperto il sito o la prova da visitatore, e quando è entrato l\'ultima volta chi ha un account. Telefono e computer sono contati tutti e due, separati.', '#/admin?vista=accessi'],
   [119, '📖', 'Come si fa: dal lavoro alla guida', 'Nel calendario e nelle cose da fare, accanto a ogni lavoro c\'è il tasto Come si fa: apre la guida di quell\'ortaggio proprio nel punto giusto (tagli, legature, come si pianta, acqua, problemi).', '#/calendario'],

@@ -309,7 +309,7 @@ export async function registroAccessi() {
   const da = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
   const [v, a] = await Promise.all([sb.from('visite').select('*').gte('giorno', da).order('giorno', { ascending: false }),
     sb.from('accessi_utenti').select('*').gte('giorno', da).order('giorno', { ascending: false }).limit(5000)]);
-  const manca = (e) => e && /visite|accessi_utenti|schema cache|does not exist/i.test(e.message || '');
+  const manca = (e) => e && !/permission denied/i.test(e.message || '') && /schema cache|does not exist|Could not find the table/i.test(e.message || '');
   if (manca(v.error) || manca(a.error)) return null;
   if (v.error) throw traduciErrore(v.error); if (a.error) throw traduciErrore(a.error);
   return { visite: v.data || [], accessi: a.data || [] };
