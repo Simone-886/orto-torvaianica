@@ -3448,6 +3448,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [113, '📅', 'Periodi di semina ricontrollati', 'Ho ricontrollato i mesi di semina e di raccolta: più larghi per bietola, carota, cetriolo, prezzemolo, ravanello, spinacio, radicchio, fagiolo e fava (anche a febbraio); raccolta più lunga per patata, zucchina, anguria e melone.', '#/adesso'],
   [112, '🌡️', 'Compost: il calore e le piante malate', 'Se il cumulo arriva tra 50 e 70 gradi per 5–6 giorni, il calore uccide malattie e semi di erbacce: in quel caso anche le piante malate possono andare nel compost. Trovi tutto in Compost, concimi e semi.', '#/terra?apri=compost'],
   [111, '🍂', 'Compost a strati: verde e marrone', 'In Compost, concimi e semi trovi il disegno degli strati: verde (roba fresca, azoto) e marrone (roba secca, carbonio), sempre alternati. Le quantità precise non contano: conta alternare e tenerlo umido ma non troppo. E come capire se è compost o è marcito.', '#/terra?apri=compost'],
   [109, '🔔', 'Appunti e correzioni: avviso a chi gestisce il sito', 'Quando chi coltiva scrive un appunto libero o una correzione, chi gestisce il sito lo trova segnalato in Oggi e può applicarlo da lì: cambiare i tempi o i dati di quell\'oliveto e segnarlo come recepito.', '#/correggi'],

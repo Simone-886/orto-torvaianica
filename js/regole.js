@@ -95,7 +95,7 @@ export const COLTURE = {
   },
   patata: {
     nome: 'Patata', icona: '🥔', famiglia: 'solanacee',
-    semina: [2, 3], trapianto: [], raccolta: [6], giorni: [90, 120], rame: true,
+    semina: [2, 3], trapianto: [], raccolta: [6, 7], giorni: [90, 120], rame: true,
     regole: [
       { tipo: 'sarchiatura', da: 20, a: 55, ogni: 15, testo: 'Rincalzare: portare terra a cumulo lungo la fila, evita ristagni e tuberi verdi.' },
     ],
@@ -108,7 +108,7 @@ export const COLTURE = {
   },
   zucchina: {
     nome: 'Zucchina', icona: '🥒', famiglia: 'cucurbitacee',
-    semina: [4, 5, 6], trapianto: [4, 5], raccolta: [6, 7, 8, 9], giorni: [40, 110], rame: false,
+    semina: [4, 5, 6], trapianto: [4, 5], raccolta: [6, 7, 8, 9, 10], giorni: [40, 110], rame: false,
     regole: [ATTECCHIMENTO, SARCHIATURA,
       { tipo: 'concimazione', da: 25, a: 100, ogni: 20, testo: 'Concimazione in copertura con compost o concime organico.' },
       { tipo: 'potatura', da: 45, a: 120, ogni: 14, testo: 'Togliere le foglie basse vecchie o con oidio (mal bianco): più aria alla pianta.' }],
@@ -119,14 +119,14 @@ export const COLTURE = {
   },
   cetriolo: {
     nome: 'Cetriolo', icona: '🥒', famiglia: 'cucurbitacee',
-    semina: [5], trapianto: [5], raccolta: [6, 7, 8], giorni: [45, 90], rame: true,
+    semina: [4, 5, 6], trapianto: [4, 5, 6, 7, 8], raccolta: [6, 7, 8, 9], giorni: [45, 90], rame: true,
     regole: [ATTECCHIMENTO, SARCHIATURA,
       { tipo: 'legatura', da: 15, a: 70, ogni: 10, testo: 'Guidare i tralci sulla rete o sul tutore.' }],
     consigli: ['Su rete verticale prende meno malattie e occupa meno spazio.'],
   },
   melone: {
     nome: 'Melone', icona: '🍈', famiglia: 'cucurbitacee',
-    semina: [], trapianto: [5], raccolta: [7, 8], giorni: [80, 110], rame: true,
+    semina: [], trapianto: [5], raccolta: [7, 8, 9], giorni: [80, 110], rame: true,
     regole: [ATTECCHIMENTO,
       { tipo: 'potatura', da: 20, a: 50, ogni: 10, testo: 'Cimatura: spuntare il fusto sopra la 4ª–5ª foglia e poi i tralci laterali.' },
       { tipo: 'concimazione', da: 25, a: 60, ogni: 20, testo: 'Concimazione con potassio in fioritura e allegagione.' }],
@@ -138,7 +138,7 @@ export const COLTURE = {
   },
   anguria: {
     nome: 'Anguria', icona: '🍉', famiglia: 'cucurbitacee',
-    semina: [], trapianto: [5], raccolta: [7, 8], giorni: [70, 115], rame: true,
+    semina: [], trapianto: [5], raccolta: [7, 8, 9], giorni: [70, 115], rame: true,
     regole: [ATTECCHIMENTO, { tipo: 'concimazione', da: 25, a: 60, ogni: 20, testo: 'Concimazione con potassio in fioritura.' }],
     consigli: ['Trapianto a maggio su telo pacciamante; serve molto spazio (1,5–2 m² per pianta).', 'Ridurre l\'acqua a maturazione.'],
   },
@@ -157,13 +157,13 @@ export const COLTURE = {
   },
   fagiolo: {
     nome: 'Fagiolo da sgranare', icona: '🫘', famiglia: 'legumi',
-    semina: [4, 5, 6], trapianto: [], raccolta: [7, 8, 9], giorni: [80, 110], rame: false,
+    semina: [4, 5, 6, 7], trapianto: [], raccolta: [7, 8, 9, 10], giorni: [80, 110], rame: false,
     regole: [SARCHIATURA],
     consigli: ['Semina diretta da metà aprile.'],
   },
   fava: {
     nome: 'Fava', icona: '🫛', famiglia: 'legumi',
-    semina: [10, 11, 12, 1], trapianto: [], raccolta: [3, 4, 5], giorni: [125, 200], rame: false,
+    semina: [10, 11, 12, 1, 2], trapianto: [], raccolta: [3, 4, 5, 6], giorni: [125, 200], rame: false,
     regole: [{ tipo: 'sarchiatura', da: 30, a: 120, ogni: 30, salvoPacciamatura: true, testo: 'Sarchiare e rincalzare leggermente.' },
       { tipo: 'potatura', da: 110, a: 160, ogni: 40, mesi: [2, 3, 4], testo: 'Cimare le punte a fioritura avanzata: limita gli afidi neri.' }],
     consigli: ['Semina da novembre a gennaio, direttamente in campo: un seme ogni 20 cm, a 4–5 cm di profondità.'],
@@ -183,7 +183,7 @@ export const COLTURE = {
   },
   cipolla: {
     nome: 'Cipolla', icona: '🧅', famiglia: 'alliacee',
-    semina: [10, 11, 12], trapianto: [2, 3, 4], raccolta: [5, 6, 7], giorni: [110, 220], rame: false,
+    semina: [10, 11, 12], trapianto: [10, 11, 12, 2, 3, 4, 5], raccolta: [5, 6, 7], giorni: [110, 220], rame: false,
     regole: [{ tipo: 'sarchiatura', da: 30, a: 150, ogni: 25, salvoPacciamatura: true, testo: 'Sarchiare leggermente, senza ferire i bulbi.' }],
     consigli: ['Bulbilli in autunno, piantine a fine inverno.', 'Non torna nello stesso punto per almeno 3 anni.'],
   },
@@ -213,19 +213,19 @@ export const COLTURE = {
   },
   radicchio: {
     nome: 'Radicchio', icona: '🥬', famiglia: 'foglie_radici',
-    semina: [7, 8], trapianto: [9, 10], raccolta: [11, 12, 1, 2], giorni: [80, 130], rame: false,
+    semina: [7, 8, 9], trapianto: [8, 9, 10], raccolta: [11, 12, 1, 2], giorni: [80, 130], rame: false,
     regole: [ATTECCHIMENTO, SARCHIATURA],
     consigli: [],
   },
   bietola: {
     nome: 'Bietola', icona: '🥬', famiglia: 'foglie_radici',
-    semina: [3, 4, 9, 10], trapianto: [3, 4, 9, 10], raccolta: [1, 2, 3, 4, 5, 6, 10, 11, 12], giorni: [50, 200], rame: false,
+    semina: [3, 4, 5, 6, 7, 8, 9], trapianto: [3, 4, 9, 10], raccolta: [1, 2, 3, 4, 5, 6, 10, 11, 12], giorni: [50, 200], rame: false,
     regole: [SARCHIATURA, CONCIME_FOGLIA],
     consigli: ['Sopporta un po\' di salsedine. Raccogliere le foglie esterne: la pianta continua a produrre.'],
   },
   spinacio: {
     nome: 'Spinacio', icona: '🥬', famiglia: 'foglie_radici',
-    semina: [2, 9, 10, 11], trapianto: [], raccolta: [11, 12, 1, 2, 3, 4], giorni: [45, 90], rame: false,
+    semina: [2, 3, 9, 10, 11], trapianto: [], raccolta: [11, 12, 1, 2, 3, 4], giorni: [45, 90], rame: false,
     regole: [{ ...SARCHIATURA, a: 45 }],
     consigli: ['Ama i terreni calcarei. Con il caldo va a seme.'],
   },
@@ -236,12 +236,12 @@ export const COLTURE = {
   },
   ravanello: {
     nome: 'Ravanello', icona: '🔴', famiglia: 'foglie_radici',
-    semina: [3, 4, 5, 9, 10], trapianto: [], raccolta: [4, 5, 6, 10, 11], giorni: [25, 40], rame: false,
+    semina: [2, 3, 4, 5, 9, 10], trapianto: [], raccolta: [4, 5, 6, 10, 11], giorni: [25, 40], rame: false,
     regole: [], consigli: ['Meglio nelle aiuole più sabbiose: nei punti argillosi vengono storti.'],
   },
   carota: {
     nome: 'Carota', icona: '🥕', famiglia: 'foglie_radici',
-    semina: [3, 4, 8, 9], trapianto: [], raccolta: [6, 7, 11, 12, 1], giorni: [80, 120], rame: false,
+    semina: [2, 3, 4, 5, 8, 9], trapianto: [], raccolta: [6, 7, 8, 11, 12, 1], giorni: [80, 120], rame: false,
     regole: [{ tipo: 'sarchiatura', da: 20, a: 60, ogni: 20, testo: 'Diradare e sarchiare: le carote soffrono le erbe.' }],
     consigli: ['Nelle aiuole sabbiose: nei punti argillosi vengono biforcute.', 'Niente letame fresco.'],
   },
@@ -294,7 +294,7 @@ export const COLTURE = {
   },
   prezzemolo: {
     nome: 'Prezzemolo', icona: '🌿', famiglia: 'aromatiche',
-    semina: [3, 4, 9], trapianto: [], raccolta: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], giorni: [60, 300], rame: false,
+    semina: [3, 4, 5, 6, 9], trapianto: [], raccolta: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], giorni: [60, 300], rame: false,
     regole: [], consigli: ['Germina lentamente: tenere umido il terreno.'],
   },
   carciofo: {
@@ -311,7 +311,7 @@ export const COLTURE = {
   },
   asparago: {
     nome: 'Asparago', icona: '🌱', famiglia: 'perenni',
-    semina: [], trapianto: [2, 3], raccolta: [3, 4, 5], giorni: [700, 4000], rame: false,
+    semina: [], trapianto: [2, 3, 4, 5], raccolta: [3, 4, 5], giorni: [700, 4000], rame: false,
     regole: [], consigli: ['Si raccoglie dal terzo anno. Sopporta un po\' di salsedine.'],
   },
   olivo: {
