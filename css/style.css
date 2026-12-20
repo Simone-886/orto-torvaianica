@@ -942,3 +942,6 @@ textarea { width: 100%; font: inherit; }
 .menu .menu-tit { margin: 16px 4px 2px; font-size: 1rem; color: var(--verde); }
 .menu .menu-tit:first-child { margin-top: 4px; }
 .prom-azioni .link { font-size: .92rem; padding: 6px 2px; }
+
+.come-si-fa { margin-top: 6px; }
+.sez-aperta { outline: 3px solid var(--verde); outline-offset: 2px; border-radius: 12px; scroll-margin-top: 80px; }

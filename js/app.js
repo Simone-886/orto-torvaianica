@@ -507,6 +507,7 @@ async function viewOggi() {
             : p.tipo === 'raccolta' ? `<button class="btn piccolo-btn" data-go="#/raccolto?coltura=${p.colturaId}">🧺 Segna kg</button>`
             : p.lottoId && R.TIPI_ATTIVITA[p.tipo] && p.tipo !== 'nota' ? `<button class="btn piccolo-btn" data-fatto="${esc(p.chiave)}">✓ Fatto oggi</button>`
             : p.colturaId ? `<button class="btn piccolo-btn" data-go="#/coltura/${p.colturaId}">Apri</button>` : ''}
+          ${(() => { const cc = p.colturaId && d.colture.find((x) => x.id === p.colturaId); return cc && G.GUIDA[cc.specie] ? `<button class="link" data-go="#/guida/${cc.specie}${SEZIONE_GUIDA[p.tipo] ? '?apri=' + SEZIONE_GUIDA[p.tipo] : ''}">📖 Come si fa</button>` : ''; })()}
           <button class="link" data-ricorda="${esc(p.chiave)}">🔔 Ricordamelo</button>
           <button class="link" data-ignora="${esc(p.chiave)}">Nascondi</button>
         </div>
@@ -3031,7 +3032,7 @@ function viewCalendario(q) {
               <div class="piccolo">${v.colture.map(esc).join(' · ')}</div>${speciale ? `<div class="muted piccolo">dal ${giornoMese(v.prima)}</div>` : `
               <details class="sett-det"><summary>📅 ${esc(quando)}${v.volte > v.giorni.length ? ` · ${v.volte} filari` : ''} · cosa fare</summary>
                 <ul class="elenco">${v.giorni.map(([d, n]) => `<li><strong>${esc(giornoLungo(d))}</strong>${n > 1 ? `: su ${n} filari, lo stesso giorno` : ''}</li>`).join('')}</ul>
-                ${v.testi.map((t) => `<p class="piccolo">${esc(t)}</p>`).join('')}</details>`}</div></div>`; }).join('')}</div>`).join('')}</div>`).join('')
+                ${v.testi.map((t) => `<p class="piccolo">${esc(t)}</p>`).join('')}</details>`}${tastiComeSiFa(v.tipo, v.specie)}</div></div>`; }).join('')}</div>`).join('')}</div>`).join('')
         : `<div class="card vuoto">Il calendario si riempie da solo quando metti le colture nel piano.<br><br><button class="btn" data-go="#/lotto">Vai al lotto</button></div>`}
       <p class="muted piccolo">I lavori delle colture in programma sono calcolati dalla data prevista: se pianti in un altro giorno si spostano. Gli avvisi che dipendono dal meteo (acqua ramata, gelo, vento) non sono qui: compaiono in "Oggi".</p>`;
   } else if (vista === 'prossimi') {
@@ -3482,6 +3483,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [119, '📖', 'Come si fa: dal lavoro alla guida', 'Nel calendario e nelle cose da fare, accanto a ogni lavoro c\'è il tasto Come si fa: apre la guida di quell\'ortaggio proprio nel punto giusto (tagli, legature, come si pianta, acqua, problemi).', '#/calendario'],
   [118, '🌱', 'Solo i tuoi lotti, proposte più giuste, guida più corta', 'Nel menu in alto scegli solo tra i lotti che coltivi tu (chi amministra accende la vista di tutto il terreno dalla pagina Amministrazione). Nel bilancio ci sono le voci Bolletta della corrente (per il pozzo) e IMU. Nella configurazione guidata prima ti chiedo come bagni: se bagni a mano, le domande sul tubo a goccia non compaiono. Quello che hai già piantato o messo in programma, in uno qualsiasi dei tuoi lotti, non ti viene più riproposto. La proposta segue il lotto che scegli in alto. E l\'invito a configurare compare solo per un lotto ancora vuoto.', '#/'],
   [116, '🏠', 'Oggi e Altro più ordinati', 'In Oggi trovi subito il meteo e le cose da fare, poi cosa piantare questa settimana; il Registro rapido è in fondo, in una riga che si apre. La pagina Altro è divisa in gruppi con un titolo, così le voci si trovano prima.', '#/'],
   [115, '⏰', 'Scegli a che ora ricevere l\'avviso', 'In Altro → Notifiche scegli l\'ora dell\'avviso con le cose da fare. Vale la tua ora locale: chi vive all\'estero lo riceve al suo mattino.', '#/notifiche'],
@@ -3906,6 +3908,13 @@ function schedaProblema(p) {
 }
 const NOTA_PRODOTTI = '<p class="muted piccolo">I disegni servono a orientarsi: confronta sempre con le foto vere. Per i trattamenti usa solo prodotti ammessi per l\'orto di casa e segui dosi e tempi dell\'etichetta. Se hai un dubbio, porta una foglia a un vivaio o a un consorzio agrario.</p>';
 
+// Da un lavoro (potatura, legatura…) alla parte giusta della guida di quell'ortaggio
+const SEZIONE_GUIDA = { potatura: 'taglio', legatura: 'legatura', impianto: 'impianto', irrigazione: 'acqua', rame: 'problemi', trattamento: 'problemi', raccolta: 'attenzione' };
+function tastiComeSiFa(tipo, specie) {
+  const ss = [...new Set(specie || [])].filter((k) => G.GUIDA[k] && R.COLTURE[k]); if (!ss.length) return '';
+  const sez = SEZIONE_GUIDA[tipo];
+  return `<div class="riga-btn come-si-fa">${ss.slice(0, 4).map((k) => `<button type="button" class="btn secondario piccolo-btn" data-go="#/guida/${k}${sez ? '?apri=' + sez : ''}">📖 Come si fa${': ' + esc(R.COLTURE[k].nome.split(/ \(| \//)[0].toLowerCase())}</button>`).join('')}</div>`;
+}
 function viewGuida(cosa, q) {
   const schede = (att) => `<div class="schede">
     <button class="${att === 'ortaggi' ? 'on' : ''}" data-go="#/guida">Ortaggi</button>
@@ -3947,26 +3956,30 @@ function viewGuida(cosa, q) {
 
   const g = cosa && G.GUIDA[cosa]; const c = cosa && R.COLTURE[cosa];
   if (g && c) {
-    const lista = (tit, righe) => (righe && righe.length ? `<div class="card"><h2>${tit}</h2><ul class="elenco">${righe.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '');
+    const lista = (tit, righe, id = '') => (righe && righe.length ? `<div class="card" ${id ? `id="sez-${id}"` : ''}><h2>${tit}</h2><ul class="elenco">${righe.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '');
     const sost = (g.sostegno || []).map(([id, nota]) => { const v = G.tecnica(id); return v ? schedaTecnica(v, nota) : ''; }).join('');
     const prob = P.problemiDi(cosa);
-    return layout(c.nome, `
+    layout(c.nome, `
       <div class="testa-coltura">${immagine(cosa, 'img-coltura grande')}<div><h2>${esc(c.nome)}</h2><p class="muted piccolo">${esc(R.FAMIGLIE[c.famiglia]?.nome || '')}</p></div></div>
       ${bottoneAiuto(cosa, '🙋 Mai piantata? Ti spiego passo per passo')}
       ${V.tipiDi(cosa).length ? `<h2 class="sez">🏷️ Tipi e varietà: cosa cambia</h2><p class="muted piccolo">Non tutte le varietà si coltivano allo stesso modo. Tocca il tuo tipo.</p>${V.tipiDi(cosa).map((t) => schedaTipo(t, false, cosa)).join('')}` : ''}
-      ${lista('🌱 Come si pianta', g.impianto)}
+      ${lista('🌱 Come si pianta', g.impianto, 'impianto')}
       ${sost ? `<h2 class="sez">🎋 Sostegno: i metodi possibili</h2><p class="muted piccolo">Dal più consigliato in giù. Tocca per vedere come si costruisce.</p>${sost}`
         : '<div class="card"><h2>🎋 Sostegno</h2><p class="muted">Non serve sostegno.</p></div>'}
-      ${lista('🪢 Come si lega', g.legatura)}
+      ${lista('🪢 Come si lega', g.legatura, 'legatura')}
       ${g.legatura && g.legatura.length ? schedaTecnica(G.tecnica('otto')) : ''}
-      ${lista('✂️ Tagli e potature', g.taglio)}
+      ${lista('✂️ Tagli e potature', g.taglio, 'taglio')}
       ${[...(g.tecniche || []), 'igiene'].map((id) => { const v = G.tecnica(id); return v ? schedaTecnica(v) : ''; }).join('')}
-      <div class="card"><h2>💧 Quanta acqua</h2><p>${V.ETICHETTA_ACQUA[V.bisognoAcqua(cosa, '').livello]}. ${esc(V.bisognoAcqua(cosa, '').nota)}</p>${V.tipiDi(cosa).some((t) => t.acqua) ? `<ul class="elenco">${V.tipiDi(cosa).filter((t) => t.acqua).map((t) => `<li><strong>${esc(t.nome)}:</strong> ${V.ETICHETTA_ACQUA[t.acqua]}. ${esc(t.acquaNota)}</li>`).join('')}</ul>` : ''}</div>
-      ${lista('⚠️ Da ricordare', g.attenzione)}
-      ${prob.length ? `<h2 class="sez">🩺 Problemi frequenti</h2><p class="muted piccolo">Tocca per vedere come riconoscerlo e cosa fare.</p>${prob.map(schedaProblema).join('')}${NOTA_PRODOTTI}` : ''}
+      <div class="card" id="sez-acqua"><h2>💧 Quanta acqua</h2><p>${V.ETICHETTA_ACQUA[V.bisognoAcqua(cosa, '').livello]}. ${esc(V.bisognoAcqua(cosa, '').nota)}</p>${V.tipiDi(cosa).some((t) => t.acqua) ? `<ul class="elenco">${V.tipiDi(cosa).filter((t) => t.acqua).map((t) => `<li><strong>${esc(t.nome)}:</strong> ${V.ETICHETTA_ACQUA[t.acqua]}. ${esc(t.acquaNota)}</li>`).join('')}</ul>` : ''}</div>
+      ${lista('⚠️ Da ricordare', g.attenzione, 'attenzione')}
+      ${prob.length ? `<h2 class="sez" id="sez-problemi">🩺 Problemi frequenti</h2><p class="muted piccolo">Tocca per vedere come riconoscerlo e cosa fare.</p>${prob.map(schedaProblema).join('')}${NOTA_PRODOTTI}` : ''}
       <p>${bottoneInfo(cosa, { testo: 'Quando, dove nel lotto e meteo' })}</p>
       <button class="btn secondario grande" data-go="#/guida/tecniche">Tutte le tecniche</button>`,
     { indietro: '#/guida', attivo: 'altro' });
+    // arrivando da un lavoro del calendario o di Oggi: porto subito alla parte giusta
+    const sezA = q && q.get('apri') && document.getElementById('sez-' + q.get('apri'));
+    if (sezA) { sezA.classList.add('sez-aperta'); setTimeout(() => sezA.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150); }
+    return;
   }
 
   layout('Guida', `${schede('ortaggi')}

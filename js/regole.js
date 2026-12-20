@@ -1141,12 +1141,12 @@ export function perSettimana(eventi) {
   const sett = new Map();
   for (const e of eventi) {
     const l = lunedi(e.data); if (!sett.has(l)) sett.set(l, new Map());
-    const m = sett.get(l); if (!m.has(e.tipo)) m.set(e.tipo, { tipo: e.tipo, prima: e.data, colture: new Set(), testi: new Set(), volte: 0, giorni: new Map() });
-    const v = m.get(e.tipo); v.colture.add(e.etichetta); v.testi.add(e.testo); v.volte++; v.giorni.set(e.data, (v.giorni.get(e.data) || 0) + 1); if (e.data < v.prima) v.prima = e.data;
+    const m = sett.get(l); if (!m.has(e.tipo)) m.set(e.tipo, { tipo: e.tipo, prima: e.data, colture: new Set(), specie: new Set(), testi: new Set(), volte: 0, giorni: new Map() });
+    const v = m.get(e.tipo); v.colture.add(e.etichetta); if (e.coltura && e.coltura.specie) v.specie.add(e.coltura.specie); v.testi.add(e.testo); v.volte++; v.giorni.set(e.data, (v.giorni.get(e.data) || 0) + 1); if (e.data < v.prima) v.prima = e.data;
   }
   const ordine = ['impianto', 'raccolta', 'potatura', 'legatura', 'concimazione', 'sarchiatura', 'irrigazione'];
   return [...sett.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([settimana, m]) => ({ settimana,
-    voci: [...m.values()].map((v) => ({ ...v, colture: [...v.colture], testi: [...v.testi], giorni: [...v.giorni.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)) }))
+    voci: [...m.values()].map((v) => ({ ...v, colture: [...v.colture], specie: [...v.specie], testi: [...v.testi], giorni: [...v.giorni.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)) }))
       .sort((a, b) => (ordine.indexOf(a.tipo) + 99) % 99 - (ordine.indexOf(b.tipo) + 99) % 99) }));
 }
 
