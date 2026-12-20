@@ -63,16 +63,23 @@ function parametri() {
 }
 
 // Proposta della settimana: vale per il mio lotto già configurato (il primo, se ne ho più di uno)
-const lottoProposte = () => S.lotti.find((l) => l.assegnato_a === S.sessione?.user?.id && l.configurato && !eFuori(l) && !/area di prova/i.test(l.descrizione || '')) || null;
+// Per quale lotto propongo: quello scelto in alto se è tuo; altrimenti il tuo lotto vero (non l'area di prova)
+const lottoProposte = () => { const mio = (l) => l.assegnato_a === S.sessione?.user?.id && !eFuori(l) && (l.configurato || (S.dati?.filari || []).some((f) => f.lotto_id === l.id));
+  const scelto = S.lottoSel !== 'tutti' ? S.lotti.find((l) => String(l.id) === String(S.lottoSel) && mio(l)) : null;
+  return scelto || S.lotti.find((l) => mio(l) && !/area di prova/i.test(l.descrizione || '')) || null; };
 function proposteNo() { let loc = {}; try { loc = JSON.parse(localStorage.getItem('orto-proposte-no') || '{}'); } catch { loc = {}; }
   return { ...((S.sessione && S.sessione.user && S.sessione.user.user_metadata && S.sessione.user.user_metadata.proposte_no) || {}), ...loc }; }
 function salvaProposteNo(m) { try { localStorage.setItem('orto-proposte-no', JSON.stringify(m)); } catch { /* pazienza */ }
   if (S.sessione && S.sessione.user) { S.sessione.user.user_metadata = { ...(S.sessione.user.user_metadata || {}), proposte_no: m }; if (!db.demo && !S.offline) db.segnaProposteNo(m); } }
-const proposteOggi = (lp) => R.proposteSettimana({ lottoId: lp.id, colture: S.dati.colture, filari: S.dati.filari, meteo: S.meteo, oggi: oggi(), rifiutate: proposteNo() });
+const proposteOggi = (lp) => R.proposteSettimana({ lottoId: lp.id, colture: S.dati.colture, filari: S.dati.filari, meteo: S.meteo, oggi: oggi(), rifiutate: proposteNo(),
+  mieiLotti: S.lotti.filter((l) => l.assegnato_a === S.sessione?.user?.id).map((l) => l.id) });
 // Chi coltiva il lotto: la persona con l'account, oppure il nome scritto a mano dall'amministratore per chi l'account non ce l'ha
 const chiDi = (l) => l.assegnatario?.nome || l.assegnatario?.email || (l.intestatario ? `${l.intestatario} (senza account)` : '');
+// I lotti che coltivo io. L'amministratore vede anche gli altri, ma solo se sceglie "Tutto il terreno".
+const lottiMiei = () => { const uid = S.sessione?.user?.id; const m = S.lotti.filter((l) => l.assegnato_a === uid); return m.length || !isAdmin() ? (isAdmin() ? m : S.lotti) : S.lotti; };
 function lottiVisibili() {
-  if (S.lottoSel === 'tutti') return S.lotti;
+  if (S.lottoSel === 'terreno' && isAdmin()) return S.lotti;
+  if (S.lottoSel === 'tutti') return lottiMiei();
   const l = S.lotti.find((x) => String(x.id) === String(S.lottoSel));
   return l ? [l] : S.lotti;
 }
@@ -108,7 +115,7 @@ async function scaricaDati() {
   // tutti i lotti per la piantina (di quelli altrui si sa solo se sono liberi)
   S.mappa = isAdmin() ? S.lotti.map((l) => ({ ...l, libero: !l.assegnato_a && !l.intestatario }))
     : await db.mappaLotti().catch(() => S.lotti.map((l) => ({ ...l, libero: false })));
-  if (S.lottoSel !== 'tutti' && !S.lotti.some((l) => String(l.id) === String(S.lottoSel))) S.lottoSel = 'tutti';
+  if (S.lottoSel !== 'tutti' && !(S.lottoSel === 'terreno' && isAdmin()) && !S.lotti.some((l) => String(l.id) === String(S.lottoSel))) S.lottoSel = 'tutti';
   const ids = S.lotti.map((l) => l.id);
   const da = R.aggiungiGiorni(oggi(), -800);
   const [filari, colture, attivita, raccolti, ricorrenze, cassette, conFoto, storico, vendita, ordini, impNeg, eventi, partecipanti] = await Promise.all([
@@ -132,11 +139,14 @@ const invalida = () => { if (S.dati) S.dati.t = 0; };
 // ---------------------------------------------------------------------
 function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = false } = {}) {
   if (titolo === 'Oggi') setTimeout(popupIngresso, 400);
-  const sel = senzaLotto ? '' : S.lotti.length > 1 ? `
-    <select id="selLotto" aria-label="Lotto">
-      <option value="tutti" ${S.lottoSel === 'tutti' ? 'selected' : ''}>${isAdmin() ? 'Tutti i lotti' : 'Tutti i miei lotti'}</option>
-      ${S.lotti.map((l) => `<option value="${l.id}" ${String(S.lottoSel) === String(l.id) ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
-    </select>` : (S.lotti[0] ? `<span class="pill">${esc(S.lotti[0].nome)}</span>` : '');
+  const mieiSel = lottiMiei(); const altroScelto = S.lotti.find((l) => String(l.id) === String(S.lottoSel) && !mieiSel.includes(l));
+  const sel = senzaLotto ? '' : mieiSel.length > 1 || (isAdmin() && S.lotti.length > 1) ? `
+    <select id="selLotto" aria-label="Quale lotto vuoi vedere">
+      ${mieiSel.length > 1 ? `<option value="tutti" ${S.lottoSel === 'tutti' ? 'selected' : ''}>Tutti i miei lotti</option>` : ''}
+      ${mieiSel.map((l) => `<option value="${l.id}" ${String(S.lottoSel) === String(l.id) || (mieiSel.length === 1 && S.lottoSel === 'tutti') ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
+      ${altroScelto ? `<option value="${altroScelto.id}" selected>${esc(altroScelto.nome)} (di un altro)</option>` : ''}
+      ${isAdmin() && mieiSel.length < S.lotti.length ? `<option value="terreno" ${S.lottoSel === 'terreno' ? 'selected' : ''}>🛠️ Tutto il terreno</option>` : ''}
+    </select>` : (mieiSel[0] ? `<span class="pill">${esc(mieiSel[0].nome)}</span>` : '');
   const nCoda = db.coda().length;
   $app.innerHTML = `
     <header class="barra">
@@ -457,7 +467,8 @@ async function viewOggi() {
   }
   const nome = S.profilo?.nome || '';
   if (!S.lotti.length) return viewScegliLotto();
-  const daConfigurare = lotti.filter((l) => !l.configurato && l.assegnato_a === S.sessione.user.id);
+  // l'invito a configurare compare solo se il lotto è davvero vuoto: chi ha già filari o colture non deve rifare niente
+  const daConfigurare = lotti.filter((l) => !l.configurato && l.assegnato_a === S.sessione.user.id && !d.filari.some((f) => f.lotto_id === l.id) && !d.colture.some((c) => c.lotto_id === l.id));
   const argProm = { lotti, colture: d.colture.filter((c) => ids.has(c.lotto_id)),
     attivita: d.attivita.filter((a) => ids.has(a.lotto_id)), meteo: S.meteo, oggi: oggi(),
     ricorrenze: (d.ricorrenze || []).filter((x) => ids.has(x.lotto_id)), filari: d.filari };
@@ -507,7 +518,7 @@ async function viewOggi() {
             : S.meteo ? '<p class="piccolo">Per questa settimana non ho niente di nuovo da proporti per ' + esc(lp.nome) + ': quello che è di stagione ce l\'hai già, oppure hai già detto di no.</p>'
               : '<p class="piccolo">Sto caricando il meteo: tra un momento ti dico cosa si può piantare.</p>'}</div>`; }
       return `<div class="card proposte" id="proposte"><h2>🌱 Questa settimana puoi piantare <span class="pill">${esc(lp.nome)}</span></h2>
-        <p class="muted piccolo">Guardo periodo, meteo, temperature e luna. Se dici <strong>sì</strong> lo metto nel piano, in un filare libero. Se dici <strong>no</strong> non te lo propongo più per quest'anno.</p>
+        <p class="muted piccolo">Sono idee in più, oltre a quello che hai già messo: guardo periodo, meteo, temperature e luna. Se dici <strong>sì</strong> lo metto nel piano, in un filare libero. Se dici <strong>no</strong> non te lo propongo più per quest'anno.</p>
         ${pr.slice(0, 6).map((x) => { const c = R.infoColtura(x.specie);
           return `<div class="prop-riga"><div class="imp-testa"><strong>${c.icona} ${esc(c.nome)}</strong><span class="pill">${x.data <= oggi() ? 'da oggi' : 'dal ' + fData(x.data).replace(/ \d{4}$/, '')}</span></div>
             <div class="piccolo">${R.TIPI_IMPIANTO[x.tipo].icona} ${esc(R.etichettaTipo(x.specie, x.tipo))} · ${x.filare ? 'andrebbe in ' + esc(x.filare) + ' (metà ' + x.meta + ')' : 'nella metà ' + x.meta + ' non c\'è un filare libero'}</div>
@@ -800,14 +811,14 @@ function viewConfigura(id) {
   const nuovo = !esistenti.length;
   const passiW = [
     nuovo && { t: 'Quanti filari', h: `
-      <p class="muted piccolo">Schema del piano: una linea a goccia ogni metro, parallela al muro, in ognuna delle due metà.</p>
+      <p class="muted piccolo">Schema del piano: un filare ogni metro, parallelo al muro, in ognuna delle due metà.</p>
       <label>Filari per metà (invernale ed estiva)<input id="nFilari" type="number" inputmode="numeric" min="1" max="30" value="10" required></label>
       <label>Lunghezza di ogni filare (m)<input id="lung" type="number" inputmode="decimal" step="0.5" min="1" max="100" value="${lungDef}" required></label>` },
-    { t: 'Distanza tra i fori del gocciolatore', h: `
+    { t: 'Irrigazione', h: `<p class="muted piccolo">Come bagni il lotto. Se bagni a mano salto le domande sul tubo a goccia.</p>${gruppo('irrigazione', R.OPZIONI.irrigazione, l.irrigazione || 'goccia_centralina')}` },
+    { t: 'Distanza tra i fori del gocciolatore', soloGoccia: true, h: `
       <p class="muted piccolo">Di solito 50 cm. Se non lo sai lascia così: si può cambiare dopo.</p>
       <div class="scelte" data-gruppo="passo">${passi.map((p) => `<button type="button" data-val="${p}" class="${p === passoDef ? 'on' : ''}">${p} cm</button>`).join('')}</div>` },
-    { t: 'Irrigazione', h: `<p class="muted piccolo">Come bagni il lotto.</p>${gruppo('irrigazione', R.OPZIONI.irrigazione, l.irrigazione || 'goccia_centralina')}` },
-    { t: 'Dove passa la vena dell\'acqua', h: `<p class="muted piccolo">La vena è il tubo grosso sul bordo del lotto, da cui parte uno stacco per ogni filare. Dimmi dov'è: lo schema e le distanze degli stacchi si sistemano da soli.</p>
+    { t: 'Dove passa la vena dell\'acqua', soloGoccia: true, h: `<p class="muted piccolo">La vena è il tubo grosso sul bordo del lotto, da cui parte uno stacco per ogni filare. Dimmi dov'è: lo schema e le distanze degli stacchi si sistemano da soli.</p>
       <div id="disVena"></div>
       <div class="etichetta">Su quale bordo corre</div>
       <div class="scelte" data-gruppo="venaLato">${[['cancello', 'Verso il cancello'], ['fondo', 'Verso il fondo'], ['nessuna', 'Non c\'è']].map(([k, t]) => `<button type="button" data-val="${k}" class="${(venaDi(l) === 'nessuna' ? 'nessuna' : venaDi(l).split('-')[0]) === k ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -848,26 +859,33 @@ function viewConfigura(id) {
     n: Number(document.getElementById('nFilari')?.value) || 0, lung: Number(document.getElementById('lung')?.value) || 0,
     passo_cm: Number(valoreScelta('passo')), irrigazione: valoreScelta('irrigazione'), telo: valoreScelta('telo'),
     pacciamatura: valoreScelta('pacciamatura'), dove: valoreScelta('dove'),
-    vena: valoreScelta('venaLato') === 'nessuna' ? 'nessuna' : `${valoreScelta('venaLato') || 'cancello'}-${valoreScelta('venaInizio') || 'muro'}`,
+    vena: valoreScelta('irrigazione') === 'tubo' || valoreScelta('venaLato') === 'nessuna' ? 'nessuna' : `${valoreScelta('venaLato') || 'cancello'}-${valoreScelta('venaInizio') || 'muro'}`,
   });
+  // chi bagna a mano non vede i passi sul tubo a goccia
+  const saltato = (k) => Boolean(passiW[k].soloGoccia) && valoreScelta('irrigazione') === 'tubo';
+  const visibili = () => passiW.map((_, k) => k).filter((k) => !saltato(k));
   const aggVena = () => { const v = leggi(); document.getElementById('disVena').innerHTML = disegnoVena(v.vena, Math.min(10, v.n || Math.max(2, esistenti.filter((f) => f.meta === 'invernale').length) || 6));
     document.getElementById('venaInizioBox').classList.toggle('nascosto', v.vena === 'nessuna'); };
   const anteprima = () => {
     const v = leggi(); const box = document.getElementById('anteprima');
     if (esistenti.length) { box.classList.add('nascosto'); return; }
     box.textContent = v.n > 0 && v.lung > 0
-      ? `Creo ${v.n * 2} filari da ${kg(v.lung)} m (${v.n} invernali verso il muro, ${v.n} estivi verso la rete), ognuno con ${numFori(v.lung, v.passo_cm)} fori ogni ${v.passo_cm} cm.`
+      ? `Creo ${v.n * 2} filari da ${kg(v.lung)} m (${v.n} invernali verso il muro, ${v.n} estivi verso la rete)${v.irrigazione === 'tubo' ? ', da bagnare a mano.' : `, ognuno con ${numFori(v.lung, v.passo_cm)} fori ogni ${v.passo_cm} cm.`}`
       : 'Indica quanti filari e quanto sono lunghi.';
   };
-  attivaScelte(() => { anteprima(); aggVena(); });
+  let aggNum = () => {};
+  attivaScelte(() => { anteprima(); aggVena(); aggNum(); });
   aggVena();
   ['nFilari', 'lung'].forEach((i) => { const el = document.getElementById(i); if (el) el.oninput = anteprima; });
   anteprima();
 
   let passoW = 0;
+  aggNum = () => { const vis = visibili(); const qui = vis.indexOf(passoW); const tot = vis.length + primo - 1;
+    document.querySelectorAll('#wBarra span').forEach((x, k) => { x.classList.toggle('on', k <= qui + primo - 1); x.classList.toggle('nascosto', k >= tot); });
+    const num = document.querySelector(`.wizard-passo[data-passo="${passoW}"] .wizard-num`); if (num) num.textContent = `Passo ${qui + primo} di ${tot}`; };
   const mostraPasso = () => {
     document.querySelectorAll('.wizard-passo').forEach((x) => x.classList.toggle('nascosto', Number(x.dataset.passo) !== passoW));
-    document.querySelectorAll('#wBarra span').forEach((x, k) => x.classList.toggle('on', k <= passoW + primo - 1));
+    aggNum();
     const ultimo = passoW === passiW.length - 1;
     document.getElementById('wIndietro').textContent = passoW === 0 ? '← Esci' : '← Indietro';
     document.getElementById('wAvanti').classList.toggle('nascosto', ultimo);
@@ -876,8 +894,8 @@ function viewConfigura(id) {
       const v = leggi(); const dove = { tutto: 'tutto il lotto', estiva: 'solo metà estiva', invernale: 'solo metà invernale' }[v.dove];
       document.getElementById('riepilogo').innerHTML = [
         nuovo ? ['Filari', `${v.n} per metà, lunghi ${kg(v.lung)} m`, 'Quanti filari'] : null,
-        ['Fori', `ogni ${v.passo_cm} cm`, 'Distanza tra i fori del gocciolatore'], ['Irrigazione', R.OPZIONI.irrigazione[v.irrigazione], 'Irrigazione'],
-        ['Vena', v.vena === 'nessuna' ? 'non c\'è' : `${v.vena.startsWith('cancello') ? 'verso il cancello' : 'verso il fondo'}, acqua dal lato ${v.vena.split('-')[1]}`, 'Dove passa la vena dell\'acqua'],
+        ['Irrigazione', R.OPZIONI.irrigazione[v.irrigazione], 'Irrigazione'], v.irrigazione === 'tubo' ? null : ['Fori', `ogni ${v.passo_cm} cm`, 'Distanza tra i fori del gocciolatore'],
+        v.irrigazione === 'tubo' ? null : ['Vena', v.vena === 'nessuna' ? 'non c\'è' : `${v.vena.startsWith('cancello') ? 'verso il cancello' : 'verso il fondo'}, acqua dal lato ${v.vena.split('-')[1]}`, 'Dove passa la vena dell\'acqua'],
         ['Telo', R.OPZIONI.telo[v.telo], 'Telo pacciamante'], ['Pacciamatura', R.OPZIONI.pacciamatura[v.pacciamatura], 'Pacciamatura naturale'], ['Dove', dove, 'Pacciamatura naturale'],
       ].filter(Boolean).map(([a2, b2, t2]) => `<li><span class="muted">${a2}</span><strong>${esc(b2)}</strong><button type="button" class="link" data-vai="${passiW.findIndex((x) => x.t === t2)}">Modifica</button></li>`).join('');
       anteprima();
@@ -886,10 +904,10 @@ function viewConfigura(id) {
   };
   const avanti = () => {
     if (nuovo && passoW === 0) { const v = leggi(); if (!(v.n > 0 && v.lung > 0)) return toast('Indica quanti filari e quanto sono lunghi', 'errore'); }
-    if (passoW < passiW.length - 1) { passoW++; mostraPasso(); }
+    if (passoW < passiW.length - 1) { do { passoW++; } while (saltato(passoW)); mostraPasso(); }
   };
   document.getElementById('wAvanti').onclick = avanti;
-  document.getElementById('wIndietro').onclick = () => { if (passoW > 0) { passoW--; mostraPasso(); } else vai(nuovo ? '#/' : `#/lotto/${l.id}`); };
+  document.getElementById('wIndietro').onclick = () => { if (passoW > 0) { do { passoW--; } while (passoW > 0 && saltato(passoW)); mostraPasso(); } else vai(nuovo ? '#/' : `#/lotto/${l.id}`); };
   document.getElementById('riepilogo').onclick = (e) => { const b = e.target.closest('[data-vai]'); if (b) { passoW = Number(b.dataset.vai); mostraPasso(); } };
   document.getElementById('form').onkeydown = (e) => {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT' && passoW < passiW.length - 1) { e.preventDefault(); avanti(); }
@@ -3464,6 +3482,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [117, '🌱', 'Solo i tuoi lotti, proposte più giuste, guida più corta', 'Nel menu in alto scegli solo tra i lotti che coltivi tu (chi amministra trova in fondo la voce Tutto il terreno). Nella configurazione guidata prima ti chiedo come bagni: se bagni a mano, le domande sul tubo a goccia non compaiono. Quello che hai già piantato o messo in programma, in uno qualsiasi dei tuoi lotti, non ti viene più riproposto. La proposta segue il lotto che scegli in alto. E l\'invito a configurare compare solo per un lotto ancora vuoto.', '#/'],
   [116, '🏠', 'Oggi e Altro più ordinati', 'In Oggi trovi subito il meteo e le cose da fare, poi cosa piantare questa settimana; il Registro rapido è in fondo, in una riga che si apre. La pagina Altro è divisa in gruppi con un titolo, così le voci si trovano prima.', '#/'],
   [115, '⏰', 'Scegli a che ora ricevere l\'avviso', 'In Altro → Notifiche scegli l\'ora dell\'avviso con le cose da fare. Vale la tua ora locale: chi vive all\'estero lo riceve al suo mattino.', '#/notifiche'],
   [114, '📅', 'Periodi di semina e luna ricontrollati', 'Luna: aggiunte fava, mais, patata, rucola e asparago; lattuga e bietola ora in calante, basilico e cime di rapa in crescente; per carota e ravanello nessuna fase obbligata perché i calendari non sono d\'accordo. Mesi di semina e di raccolta: più larghi per bietola, carota, cetriolo, prezzemolo, ravanello, spinacio, radicchio, fagiolo e fava (anche a febbraio); raccolta più lunga per patata, zucchina, anguria e melone.', '#/adesso'],

@@ -1449,9 +1449,11 @@ export function finestraImpianto(specie, tipo, meteo, dataPrevista, oggi = isoOg
  * Lascia fuori quello che nel lotto c'è già (in campo o in programma) e quello a cui si è già detto di no quest'anno.
  * @returns {Array<{specie, tipo, data, meta, filareId, filare, meteo, luna}>}
  */
-export function proposteSettimana({ lottoId, colture = [], filari = [], meteo = null, oggi = isoOggi(), rifiutate = {} }) {
+export function proposteSettimana({ lottoId, colture = [], filari = [], meteo = null, oggi = isoOggi(), rifiutate = {}, mieiLotti = null }) {
   const anno = oggi.slice(0, 4); const out = [];
-  const presenti = new Set(colture.filter((c) => c.lotto_id === lottoId && c.stato !== 'finita').map((c) => c.specie));
+  // quello che hai già messo (o in programma) in uno qualsiasi dei tuoi lotti non te lo ripropongo
+  const miei = new Set(mieiLotti && mieiLotti.length ? mieiLotti : [lottoId]);
+  const presenti = new Set(colture.filter((c) => miei.has(c.lotto_id) && c.stato !== 'finita').map((c) => c.specie));
   const occupati = new Set(colture.filter((c) => c.stato !== 'finita').map((c) => c.filare_id));
   const liberi = (meta) => filari.filter((f) => f.lotto_id === lottoId && f.meta === meta && !occupati.has(f.id));
   const attesa = [];   // ortaggi di stagione che il meteo fa rimandare oltre la settimana
