@@ -205,6 +205,68 @@ async function mostraVersione() {
       : '<p>✅ <strong>Sei aggiornato</strong>: è l\'ultima versione pubblicata.</p>');
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-versione]')) { e.preventDefault(); mostraVersione(); } });
+// Il sito controlla da solo se è uscita una versione nuova (all'apertura e quando ci torni sopra, al massimo ogni 20 minuti)
+// e mostra una riga in alto: chi non conosce il tasto con le frecce non resta indietro.
+let ultimoControlloVersione = 0;
+async function controllaVersione() {
+  if (Date.now() - ultimoControlloVersione < 20 * 60000 || !navigator.onLine) return; ultimoControlloVersione = Date.now();
+  let ultima = null;
+  try { const t = await (await fetch(`sw.js?x=${Date.now()}`, { cache: 'no-store' })).text(); const m = t.match(/orto-v(\d+)/); if (m) ultima = Number(m[1]); } catch { return; }
+  if (!ultima || ultima <= NOVITA_ULTIMA || document.getElementById('nuovaVersione')) return;
+  try { if (sessionStorage.getItem('orto-agg-tentato') === String(ultima)) return; } catch { /* pazienza */ }   // già provato in questa visita: niente tormentone
+  const d = document.createElement('button'); d.type = 'button'; d.id = 'nuovaVersione'; d.className = 'nuova-versione';
+  d.innerHTML = `🆕 È uscita una versione nuova del sito. <strong>Tocca qui per aggiornare</strong>`;
+  d.onclick = () => { try { sessionStorage.setItem('orto-agg-tentato', String(ultima)); } catch { /* pazienza */ } aggiornaSito(); };
+  document.body.appendChild(d);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) controllaVersione(); });
+setTimeout(controllaVersione, 4000);
+
+// ---------- "Come si usa il sito": tutto quello che c'è, in poche righe, con il tasto per andarci ----------
+const USO = [
+  ['🏠 Ogni giorno', [
+    ['Oggi', 'Il meteo, le cose da fare e cosa puoi piantare questa settimana. Su ogni lavoro: "Fatto oggi", "Come si fa", "Ricordamelo".', '#/', 'Apri Oggi'],
+    ['Registra (il tasto verde)', 'Segni in due tocchi un lavoro fatto o un raccolto. Il sito ricalcola da solo le scadenze.', '#/registra', 'Registra un lavoro'],
+    ['Cosa piantare adesso', 'Semi e piantine adatti al periodo, al meteo e alla luna, senza dover programmare niente.', '#/adesso', 'Guarda cosa piantare'],
+    ['Notifiche', 'Un avviso sul telefono con i lavori del giorno, all\'ora che scegli tu, anche a sito chiuso.', '#/notifiche', 'Imposta le notifiche']]],
+  ['🌿 Il tuo lotto', [
+    ['Lotto', 'I filari e cosa c\'è in ognuno. La prima volta ti guida passo passo: ti chiede come bagni e prepara i filari.', '#/lotto', 'Apri il lotto'],
+    ['Calendario', 'I lavori dei prossimi mesi, settimana per settimana. Puoi portarlo nel calendario del telefono.', '#/calendario', 'Apri il calendario'],
+    ['Guida agli ortaggi', 'Per ogni ortaggio: come si pianta, sostegni, legature, tagli, acqua e problemi. Ci arrivi anche dal tasto "Come si fa".', '#/guida', 'Apri la guida']]],
+  ['📒 Tenere traccia', [
+    ['I miei raccolti', 'Quanto hai raccolto, per mese e per ortaggio, con i grafici.', '#/raccolti', 'Vedi i raccolti'],
+    ['Diario con le foto', 'Foto datate del lotto e delle piante, e i tuoi tempi veri dalla semina alla raccolta.', '#/diario', 'Apri il diario'],
+    ['Attività ricorrenti', 'Lavori che vuoi ricordarti a cadenza fissa: concime, trattamenti, controlli.', '#/ricorrenze', 'Le mie attività']]],
+  ['🍂 Terra e risparmio', [
+    ['Compost, concimi e semi', 'Come fare il cumulo a strati, quanta paglia e concime servono per i tuoi metri, le piantine dal seme e i semi da tenere.', '#/terra', 'Apri'],
+    ['Risparmiare', 'Dove si spende di più in un orto e come spendere meno, guardando anche quello che hai piantato.', '#/risparmiare', 'Come spendere meno'],
+    ['Meteo e sole', 'Gli ultimi sette giorni e i prossimi sette, e come girano luce e ombre sul terreno.', '#/meteo', 'Apri il meteo']]],
+  ['🧺 Insieme agli altri', [
+    ['Prenotazioni e cassetta', 'Metti a disposizione quello che avanza e chi vuole lo prenota.', '#/vendita', 'Apri le prenotazioni'],
+    ['Eventi', 'Giornate di lavoro, cene, appuntamenti all\'orto: chi viene lo segna.', '#/eventi', 'Vedi gli eventi']]],
+  ['🫒 Olive e altri posti', [
+    ['Oliveto in un altro posto', 'Segui un oliveto lontano: meteo, gelate e lavori calcolati sul clima di quel posto. I mesi li puoi cambiare tu.', '#/posto/nuovo', 'Aggiungi un oliveto'],
+    ['Popola i dati', 'Scrivi quello che sai del terreno (tipo di terra, acqua, varietà, analisi): i consigli si adattano.', '#/popola', 'Popola i dati'],
+    ['Ho sbagliato qualcosa? Correggimi', 'Se un consiglio o una data non tornano, scrivilo: arriva a chi gestisce il sito.', '#/correggi', 'Scrivi una correzione']]],
+  ['🔝 I tasti in alto', [
+    ['Il menu dei lotti', 'Se hai più di un lotto, scegli quale guardare. Vedi solo i tuoi.', '', ''],
+    ['🔄 Le due frecce', 'Scarica l\'ultima versione del sito. Di solito non serve: quando esce una versione nuova compare una riga in alto da toccare.', '', ''],
+    ['? Il punto interrogativo', 'Ti dice che versione hai su quel telefono o computer, e se è l\'ultima.', '', '']]],
+];
+const USO_ADMIN = ['🛠️ Solo per chi amministra', [
+  ['Amministrazione', 'Lotti, utenti da autorizzare, persone senza account, quote, la piantina da disegnare a mano, il registro degli accessi.', '#/admin', 'Apri l\'amministrazione'],
+  ['Vedere tutto il terreno', 'Di solito vedi solo i tuoi lotti. Per guardare i lavori di tutti c\'è il tasto in cima alla pagina Amministrazione.', '#/admin', 'Vai al tasto'],
+  ['Bilancio', 'Entrate, uscite, quote dei lotti e quanto pesa ogni voce di spesa. Lo vedi solo tu.', '#/bilancio', 'Apri il bilancio']]];
+function viewComeSiUsa() {
+  const gruppi = isAdmin() ? [...USO, USO_ADMIN] : USO;
+  layout('Come si usa il sito', `
+    <div class="card evidenza"><strong>🧭 Tutto quello che c'è, in breve</strong><p class="piccolo">Tocca un gruppo per aprirlo. Per cominciare bastano due cose: guardare <strong>Oggi</strong> e usare il tasto verde <strong>Registra</strong>. Il resto viene dopo.</p></div>
+    ${gruppi.map(([tit, voci], i) => `<details class="card tendina uso" ${i === 0 ? 'open' : ''}><summary>${tit}</summary>
+      ${voci.map(([n, t, link, etich]) => `<div class="uso-voce"><strong>${n}</strong><p class="piccolo">${t}</p>${link ? `<button class="btn secondario piccolo-btn" data-go="${link}">${etich}</button>` : ''}</div>`).join('')}</details>`).join('')}
+    <button class="btn secondario grande" data-giro>▶️ Guarda la presentazione in otto passi</button>
+    <button class="btn secondario grande" id="usoNovita">🆕 Cosa è cambiato di recente</button>`, { indietro: '#/altro', attivo: 'altro', senzaLotto: true });
+  document.getElementById('usoNovita').onclick = () => mostraNovita(true);
+}
 
 // ---------- "Come funziona": la presentazione per chi arriva da visitatore ----------
 // Ogni pagina: icona, titolo, due righe e un esempio disegnato come nel sito. Gli esempi sono inventati.
@@ -321,6 +383,7 @@ async function render() {
     if (a === 'diario') return viewDiario(q);
     if (a === 'bilancio' && isAdmin()) return viewBilancio(q);
     if (a === 'consigli') return viewConsigli();
+    if (a === 'uso') return viewComeSiUsa();
     if (a === 'altro') return viewAltro();
     if (a === 'profilo') return viewProfilo();
     if (a === 'admin' && isAdmin()) {
@@ -3512,6 +3575,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [125, '🧭', 'Come si usa il sito, e aggiornamenti da soli', 'In Altro c\'è la pagina Come si usa il sito: tutto quello che c\'è, in poche righe, con il tasto per andarci. E quando esce una versione nuova compare una riga in alto: la tocchi e il sito si aggiorna, senza cercare tasti.', '#/uso'],
   [124, '💶', 'Risparmiare nell\'orto', 'In Altro c\'è la pagina Risparmiare: dove si spende di più e come spendere meno, guardando anche quello che hai piantato. Nel bilancio vedi quanto pesa ogni voce di spesa, in percentuale, con un consiglio per ciascuna.', '#/risparmiare'],
   [123, '❓', 'Il tasto ? ti dice che versione hai', 'In alto a destra, accanto al tasto per aggiornare, c\'è un punto interrogativo: toccalo per sapere che versione hai su quell\'apparecchio e se è l\'ultima pubblicata.', '#/altro'],
   [122, '💻', 'Si vede meglio dal computer', 'Sul computer la pagina è più larga, le schede dell\'Amministrazione stanno tutte in vista senza barra da scorrere, la piantina è più grande e la pagina Altro è su due colonne.', '#/admin'],
@@ -4727,6 +4791,7 @@ function viewAltro() {
       <a class="card voce" href="#/posto/nuovo"><span>🫒</span>Aggiungi un oliveto<small>In un altro posto: il sito segue meteo, sole, vento e i lavori dell'anno, senza filari</small></a>
       ${S.lotti.some((x) => eOliveto(x) && (isAdmin() || x.assegnato_a === S.sessione.user.id)) ? `<a class="card voce" href="#/popola"><span>📥</span>Popola i dati<small>Scrivi quello che sai del tuo oliveto (terreno, analisi, varietà): il sito ne tiene conto</small></a>` : ''}
       <h2 class="sez menu-tit">📖 Imparare</h2>
+      <a class="card voce" href="#/uso"><span>🧭</span>Come si usa il sito<small>Tutto quello che c'è, in poche righe, con il tasto per andarci</small></a>
       <a class="card voce" href="#/guida"><span>📖</span>Guida agli ortaggi<small>Come si pianta, sostegni, tagli, problemi e le parole spiegate semplici</small></a>
       <a class="card voce" href="#/consigli"><span>💡</span>Consigli<small>Terreno, colture, rame, irrigazione</small></a>
       <a class="card voce" href="#" id="vediNovita"><span>✨</span>Novità<small>Cosa è cambiato nel sito con gli ultimi aggiornamenti</small></a>
