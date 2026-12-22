@@ -317,6 +317,7 @@ async function render() {
     if (a === 'tempi') return viewTempiOliveto(q);
     if (a === 'popola') return viewPopola(q);
     if (a === 'terra') return viewTerra(q);
+    if (a === 'risparmiare') return viewRisparmiare();
     if (a === 'diario') return viewDiario(q);
     if (a === 'bilancio' && isAdmin()) return viewBilancio(q);
     if (a === 'consigli') return viewConsigli();
@@ -3511,6 +3512,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [124, '💶', 'Risparmiare nell\'orto', 'In Altro c\'è la pagina Risparmiare: dove si spende di più e come spendere meno, guardando anche quello che hai piantato. Nel bilancio vedi quanto pesa ogni voce di spesa, in percentuale, con un consiglio per ciascuna.', '#/risparmiare'],
   [123, '❓', 'Il tasto ? ti dice che versione hai', 'In alto a destra, accanto al tasto per aggiornare, c\'è un punto interrogativo: toccalo per sapere che versione hai su quell\'apparecchio e se è l\'ultima pubblicata.', '#/altro'],
   [122, '💻', 'Si vede meglio dal computer', 'Sul computer la pagina è più larga, le schede dell\'Amministrazione stanno tutte in vista senza barra da scorrere, la piantina è più grande e la pagina Altro è su due colonne.', '#/admin'],
   [121, '👣', 'Registro degli accessi', 'In Amministrazione c\'è la scheda Accessi: quante persone hanno aperto il sito o la prova da visitatore, e quando è entrato l\'ultima volta chi ha un account. Telefono e computer sono contati tutti e due, separati.', '#/admin?vista=accessi'],
@@ -4586,6 +4588,41 @@ async function viewDiario(q) {
 // ---------------------------------------------------------------------
 const QUOTA_LOTTO = 400;   // euro l'anno che paga ogni lotto (l'area di prova no)
 const CATEGORIE = { entrata: ['Quota lotto', 'Anticipo', 'Vendita prodotti', 'Altro'], uscita: ['Affitto del terreno', 'Bolletta della corrente (pozzo)', 'IMU', 'Acqua e irrigazione', 'Piantine e semi', 'Concimi e terriccio', 'Attrezzi', 'Carburante', 'Altro'] };
+// Per ogni voce di spesa, il modo più semplice di spendere meno (consigli pratici generali)
+const RISPARMIO = {
+  'Piantine e semi': 'Fave, piselli, fagioli, zucchine, insalate e ravanelli riescono bene dal seme, che costa una frazione della piantina. E da qualche pianta puoi tenerti i semi per l\'anno dopo.',
+  'Concimi e terriccio': 'Il compost fatto bene sostituisce buona parte del concime comprato: con gli scarti di più lotti il cumulo viene grande.',
+  'Bolletta della corrente (pozzo)': 'Ogni ora di pompa è bolletta: goccia con la centralina all\'alba invece del tubo, e paglia sul terreno d\'estate per bagnare meno.',
+  'Acqua e irrigazione': 'Tubo a goccia e raccordi comprati una volta sola per tutti i lotti costano meno. Controlla perdite e gocciolatori intasati prima di ricomprare.',
+  'Attrezzi': 'Gli attrezzi che si usano poche volte l\'anno (motozappa, decespugliatore) conviene tenerli in comune o noleggiarli a giornata.',
+  'Carburante': 'Raggruppa i lavori a motore nella stessa giornata, e dove puoi pacciama: meno erba da tagliare.',
+  'Affitto del terreno': 'È una spesa fissa: pesa meno su ognuno quando tutti i lotti sono assegnati.',
+  IMU: 'È una spesa fissa: pesa meno su ognuno quando tutti i lotti sono assegnati.',
+};
+// Ortaggi che vengono bene dal seme messo direttamente in terra o in un vasetto, senza comprare la piantina
+const FACILI_DA_SEME = ['fava', 'pisello', 'fagiolo', 'fagiolino', 'zucchina', 'zucca', 'cetriolo', 'lattuga', 'ravanello', 'bietola', 'spinacio', 'rucola', 'carota', 'cime_di_rapa', 'prezzemolo', 'basilico', 'mais', 'anguria', 'melone'];
+function viewRisparmiare() {
+  const uid = S.sessione.user.id; const mieiId = new Set(S.lotti.filter((l) => l.assegnato_a === uid).map((l) => l.id));
+  const mie = S.dati.colture.filter((c) => mieiId.has(c.lotto_id));
+  const nome = (k) => (R.COLTURE[k] ? R.COLTURE[k].nome.split(/ \(| \//)[0].toLowerCase() : k);
+  const daPiantina = [...new Set(mie.filter((c) => (c.tipo_impianto || 'piantina') === 'piantina' && FACILI_DA_SEME.includes(c.specie)).map((c) => c.specie))];
+  const perSemi = [...new Set(mie.filter((c) => c.stato !== 'finita' && ['fava', 'pisello', 'fagiolo', 'fagiolino', 'pomodoro', 'peperone', 'peperoncino', 'lattuga', 'basilico', 'prezzemolo'].includes(c.specie)).map((c) => c.specie))];
+  const passo = (ic, tit, testo, link, etich) => `<div class="card"><h2>${ic} ${tit}</h2><p>${testo}</p>${link ? `<button class="btn secondario piccolo-btn" data-go="${link}">${etich}</button>` : ''}</div>`;
+  layout('Risparmiare', `
+    <div class="card evidenza"><strong>💶 Dove si risparmia davvero</strong><p class="piccolo">Affitto, corrente del pozzo e tasse sono fissi. Il resto si può ridurre parecchio: qui sotto, dal più pesante al meno pesante.</p></div>
+    ${daPiantina.length ? `<div class="card"><h2>🌱 Nel tuo orto</h2><p>Hai messo da piantina: <strong>${esc(daPiantina.map(nome).join(', '))}</strong>. Sono ortaggi che riescono bene anche dal seme: la prossima volta puoi provare così e spendere molto meno.</p>
+      <button class="btn secondario piccolo-btn" data-go="#/terra?apri=semi">Come si fa dal seme</button></div>` : ''}
+    ${perSemi.length ? `<div class="card"><h2>🫘 Semi da tenere</h2><p>Di quello che hai adesso, puoi lasciare qualche pianta per i semi dell'anno prossimo: <strong>${esc(perSemi.map(nome).join(', '))}</strong>.</p>
+      <button class="btn secondario piccolo-btn" data-go="#/terra?apri=propri">Come si tengono i semi</button></div>` : ''}
+    ${passo('1️⃣', 'Piantine: compra solo quelle difficili', 'Pomodori, peperoni e melanzane dal seme sono lunghi: lì la piantina conviene. Fave, piselli, fagioli, zucchine, insalate e ravanelli invece vengono bene dal seme, e una bustina costa quanto due o tre piantine.', '#/adesso', 'Cosa posso seminare adesso')}
+    ${passo('2️⃣', 'Tieni i tuoi semi', 'Fave, piselli, fagioli, pomodori e insalate: lasci maturare qualche pianta e hai i semi gratis. Non funziona con le varietà con scritto F1 sulla bustina, e con zucchine e zucche se ne coltivi di tipi diversi vicini.', '#/terra?apri=propri', 'Quali semi si tengono')}
+    ${passo('3️⃣', 'Compost al posto del concime', 'Un cumulo fatto bene, a strati di verde e marrone, sostituisce buona parte del concime comprato. In più lotti gli scarti bastano per un cumulo che scalda.', '#/terra?apri=compost', 'Come si fa il compost')}
+    ${passo('4️⃣', 'Meno acqua, meno corrente', 'Con il pozzo ogni ora di pompa è bolletta. La goccia con la centralina all\'alba spreca molto meno del tubo, e uno strato di paglia d\'estate riduce le bagnature.', '#/terra?apri=paglia', 'Quanta paglia serve')}
+    ${passo('5️⃣', 'Meno trattamenti', 'Rotazione e ortaggi vicini che si aiutano tengono lontane malattie e insetti: meno prodotti da comprare. Il piano del sito ne tiene già conto.', '#/guida', 'Apri la guida')}
+    ${passo('6️⃣', 'Comprate insieme', 'Paglia, letame, tubo a goccia e piantine presi in gruppo, una volta sola, costano meno che comprati da ognuno per conto suo. E gli attrezzi che servono poche volte si possono tenere in comune.', '', '')}
+    ${isAdmin() ? '<button class="btn grande" data-go="#/bilancio">💶 Guarda dove spendi nel bilancio</button>' : ''}
+    <p class="muted piccolo">Sono consigli pratici generali, non conti fatti sui tuoi acquisti: quanto risparmi davvero dipende dai prezzi della tua zona.</p>`, { indietro: '#/altro', attivo: 'altro' });
+}
 async function viewBilancio(q) {
   const opz = { indietro: '#/altro', attivo: 'altro' };
   layout('Bilancio', '<div class="card vuoto">Carico il bilancio…</div>', opz);
@@ -4611,6 +4648,11 @@ async function viewBilancio(q) {
       <div class="bil-tre"><div><span class="muted piccolo">Entrate</span><strong class="bil-su">${euro(som(ent))}</strong></div><div><span class="muted piccolo">Uscite</span><strong class="bil-giu">${euro(som(usc))}</strong></div>
         <div><span class="muted piccolo">Saldo</span><strong class="${saldo >= 0 ? 'bil-su' : 'bil-giu'}">${saldo >= 0 ? '' : '− '}${euro(Math.abs(saldo))}</strong></div></div>
       <p class="muted piccolo">Lo vedi solo tu, come amministratore. Sono i conti che scrivi qui: il sito non incassa e non paga niente.</p></div>
+    ${usc.length ? (() => { const tot = som(usc); const nLotti = quote.length || 1; const pc = perCat(usc);
+      return `<div class="card"><h2>💡 Dove vanno i soldi nel ${anno}</h2>
+        ${pc.map(([c, v]) => { const p = Math.round((v / tot) * 100); return `<div class="spesa"><div class="riga-tit"><span>${esc(c)}</span><strong>${euro(v)} <span class="muted piccolo">${p}%</span></strong></div><div class="spesa-barra"><span style="width:${Math.max(2, p)}%"></span></div>${RISPARMIO[c] ? `<p class="muted piccolo">${esc(RISPARMIO[c])}</p>` : ''}</div>`; }).join('')}
+        <p class="piccolo"><strong>Per ogni lotto:</strong> le spese di quest'anno fanno ${euro(tot / nLotti)} a lotto (${nLotti} lotti), e la quota è ${euro(QUOTA_LOTTO)}. ${tot / nLotti > QUOTA_LOTTO ? 'Le spese superano le quote: o si spende meno, o la quota non basta.' : 'Le quote coprono le spese.'}</p>
+        <button class="btn secondario piccolo-btn" data-go="#/risparmiare">Come spendere meno</button></div>`; })() : ''}
     <details class="card tendina" id="bNuovo" ${mod || !lista.length ? 'open' : ''}><summary>${mod ? '✏️ Modifica movimento' : '＋ Nuovo movimento'}</summary>
       <form id="fMov">
         <div class="etichetta">Entrata o uscita</div>
@@ -4673,6 +4715,7 @@ function viewAltro() {
       <h2 class="sez menu-tit">🌿 Il mio orto</h2>
       <a class="card voce" href="#/raccolti"><span>📊</span>I miei raccolti<small>Grafici per mese e per prodotto, elenco e foto della bilancia</small></a>
       <a class="card voce" href="#/diario"><span>📷</span>Diario con le foto<small>Foto datate di lotto, filari e colture, e i tuoi tempi veri di raccolta</small></a>
+      <a class="card voce" href="#/risparmiare"><span>💶</span>Risparmiare<small>Dove si spende di più in un orto e come spendere meno, guardando anche quello che hai piantato</small></a>
       <a class="card voce" href="#/terra"><span>🍂</span>Compost, concimi e semi<small>Crea il cumulo, calcola paglia e concime per i tuoi metri, segui le piantine dal seme</small></a>
       <a class="card voce" href="#/ricorrenze"><span>🔁</span>Le mie attività ricorrenti<small>Concime, trattamenti e altro, con la cadenza che scegli tu</small></a>
       ${soloFuori() ? '' : '<a class="card voce" href="#/sole"><span>☀️</span>Sole sul terreno<small>Come si muovono luce e ombre, ora per ora</small></a>'}

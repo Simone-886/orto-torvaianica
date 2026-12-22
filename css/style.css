@@ -973,3 +973,8 @@ table.tab .num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .barra .versione-btn { font-size: 1rem; font-weight: 700; min-width: 34px; min-height: 34px; flex: none; border: 2px solid rgba(255,255,255,.75); border-radius: 50%; margin-left: 4px; line-height: 1; padding: 0; }
 .versione-num { font-size: 1.15rem; }
 .evidenza-testo { background: color-mix(in srgb, var(--verde) 18%, transparent); border-radius: 10px; padding: 8px 10px; }
+
+/* Bilancio: dove vanno i soldi */
+.spesa { margin: 10px 0 14px; }
+.spesa-barra { height: 8px; border-radius: 6px; background: color-mix(in srgb, var(--muted) 22%, transparent); overflow: hidden; margin: 4px 0; }
+.spesa-barra span { display: block; height: 100%; border-radius: 6px; background: var(--verde); }
