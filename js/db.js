@@ -314,3 +314,16 @@ export async function registroAccessi() {
   if (v.error) throw traduciErrore(v.error); if (a.error) throw traduciErrore(a.error);
   return { visite: v.data || [], accessi: a.data || [] };
 }
+
+// ---- Dove siamo: l'indirizzo sta nel database (non nei file del sito, che sono pubblici) ----
+/** @returns {object|null|undefined} la riga, {} se non ancora compilata, null se manca l'aggiornamento del database */
+export async function doveSiamo() {
+  const { data, error } = await sb.from('dove_siamo').select('*').eq('id', 1).maybeSingle();
+  if (error) { if (!/permission denied/i.test(error.message || '') && /schema cache|does not exist|Could not find the table/i.test(error.message || '')) return null; throw traduciErrore(error); }
+  return data || {};
+}
+export async function salvaDoveSiamo(riga) {
+  const { data, error } = await sb.from('dove_siamo').upsert({ id: 1, ...riga, aggiornato: new Date().toISOString() }).select().maybeSingle();
+  if (error) throw traduciErrore(error);
+  return data;
+}

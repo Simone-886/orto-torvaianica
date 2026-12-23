@@ -222,6 +222,51 @@ async function controllaVersione() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) controllaVersione(); });
 setTimeout(controllaVersione, 4000);
 
+// ---------- "Dove siamo": indirizzo e strada per arrivare, solo per chi ha un account autorizzato ----------
+async function viewDove(q) {
+  const opz = { indietro: '#/altro', attivo: 'altro', senzaLotto: true };
+  // nella prova da visitatore l'indirizzo vero non esiste proprio: non viene nemmeno chiesto al database
+  if (db.demo) return layout('Dove siamo', `<div class="card"><h2>📍 Dove siamo</h2><p>L'orto è a <strong>Torvaianica</strong>, nel comune di Pomezia, a sud di Roma.</p>
+    <p class="piccolo muted">L'indirizzo preciso e la strada per arrivare li vede solo chi ha un account. Vuoi venire a trovarci? Scrivici e ci mettiamo d'accordo.</p>
+    <a class="btn grande" href="mailto:${esc(CONFIG.emailContatto)}?subject=${encodeURIComponent('Vorrei visitare l\'orto di Torvaianica')}">✉️ Scrivici per venire a trovarci</a></div>`, opz);
+  layout('Dove siamo', '<div class="card vuoto">Carico…</div>', opz);
+  const d = await db.doveSiamo().catch(() => undefined);
+  if (location.hash.split('?')[0] !== '#/dove') return;
+  if (d === undefined) return layout('Dove siamo', '<div class="card vuoto">Per vedere dove siamo serve la connessione.</div>', opz);
+  if (d === null) return layout('Dove siamo', '<div class="card evidenza">Per questa pagina va eseguito una volta l\'aggiornamento del database (file <code>aggiornamento-dove-siamo.sql</code>).</div>', opz);
+  const haPunto = d.lat != null && d.lon != null; const punto = haPunto ? `${Number(d.lat)},${Number(d.lon)}` : '';
+  const meta = haPunto ? punto : encodeURIComponent(d.indirizzo || '');
+  const modifica = isAdmin() && (q.get('modifica') === '1' || (!d.indirizzo && !haPunto));
+  const scheda = d.indirizzo || haPunto ? `<div class="card"><h2>📍 Dove siamo</h2>
+      ${d.indirizzo ? `<p class="dove-ind">${esc(d.indirizzo)}</p>` : ''}
+      ${d.indicazioni ? `<p>${esc(d.indicazioni).replace(/\n/g, '<br>')}</p>` : ''}
+      <a class="btn grande" href="https://www.google.com/maps/dir/?api=1&destination=${meta}" target="_blank" rel="noopener">🧭 Portami lì con Google Maps</a>
+      <div class="riga-btn"><a class="btn secondario" href="https://www.google.com/maps/search/?api=1&query=${meta}" target="_blank" rel="noopener">Vedi sulla mappa</a>
+        ${haPunto ? `<a class="btn secondario" href="https://maps.apple.com/?daddr=${punto}" target="_blank" rel="noopener">Apri in Mappe (iPhone)</a>` : ''}</div>
+      <button class="btn secondario" id="doveCopia">📋 Copia l'indirizzo</button>
+      <p class="muted piccolo">Questa pagina la vede solo chi ha un account autorizzato. Per favore non girare l'indirizzo a chi non conosci: se qualcuno vuole venire, fallo scrivere a chi gestisce l'orto.</p>
+      ${isAdmin() && !modifica ? '<button class="link" data-go="#/dove?modifica=1">✏️ Cambia indirizzo e indicazioni</button>' : ''}</div>`
+    : (isAdmin() ? '' : '<div class="card vuoto">L\'indirizzo non è ancora stato inserito. Chiedilo a chi gestisce l\'orto.</div>');
+  const form = modifica ? `<div class="card"><h2>✏️ ${d.indirizzo || haPunto ? 'Cambia' : 'Scrivi'} dove siamo</h2>
+      <p class="muted piccolo">Lo scrivi tu qui e resta nel database: lo vede solo chi ha un account autorizzato. Non compare nella pagina di accesso né nella prova da visitatore.</p>
+      <form id="fDove">
+        <label>Indirizzo<input id="dvInd" maxlength="200" value="${esc(d.indirizzo || '')}" placeholder="Via, numero, Torvaianica (Pomezia)"></label>
+        <label>Il punto del cancello su Google Maps<input id="dvPunto" value="${haPunto ? esc(punto) : ''}" placeholder="Incolla le coordinate, es. 41.6123, 12.4567">
+          <small class="muted">In Google Maps tieni premuto sul cancello: in alto compaiono due numeri, copiali qui. Così il navigatore porta all'ingresso giusto. I link corti di Maps non si leggono.</small></label>
+        <label>Come si arriva, dove si parcheggia (se vuoi)<textarea id="dvNote" rows="4" maxlength="1000" placeholder="es. Dopo la rotonda la seconda a destra. Il cancello è verde, si parcheggia dentro a sinistra.">${esc(d.indicazioni || '')}</textarea></label>
+        <button class="btn grande" type="submit">Salva</button>
+      </form></div>` : '';
+  layout('Dove siamo', scheda + form, opz);
+  const cp = document.getElementById('doveCopia'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(d.indirizzo || punto); toast('Copiato ✓'); } catch { toast('Non riesco a copiare: tieni premuto sull\'indirizzo', 'errore'); } };
+  const f = document.getElementById('fDove'); if (f) f.onsubmit = async (e) => { e.preventDefault();
+    const ind = document.getElementById('dvInd').value.trim(); const pt = document.getElementById('dvPunto').value.trim(); const pos = pt ? leggiPosizione(pt) : null;
+    if (pt && !pos) return toast('Non riesco a leggere il punto: incolla i due numeri delle coordinate', 'errore');
+    if (!ind && !pos) return toast('Scrivi almeno l\'indirizzo o il punto', 'errore');
+    e.submitter.disabled = true;
+    const r = await conErrore(() => db.salvaDoveSiamo({ indirizzo: ind || null, lat: pos ? Math.round(pos.lat * 1e6) / 1e6 : null, lon: pos ? Math.round(pos.lon * 1e6) / 1e6 : null, indicazioni: document.getElementById('dvNote').value.trim() || null }));
+    if (r !== undefined) { toast('Salvato ✓'); vai('#/dove'); if (location.hash === '#/dove') render(); } else e.submitter.disabled = false; };
+}
+
 // ---------- "Come si usa il sito": tutto quello che c'è, in poche righe, con il tasto per andarci ----------
 const USO = [
   ['🏠 Ogni giorno', [
@@ -243,7 +288,8 @@ const USO = [
     ['Meteo e sole', 'Gli ultimi sette giorni e i prossimi sette, e come girano luce e ombre sul terreno.', '#/meteo', 'Apri il meteo']]],
   ['🧺 Insieme agli altri', [
     ['Prenotazioni e cassetta', 'Metti a disposizione quello che avanza e chi vuole lo prenota.', '#/vendita', 'Apri le prenotazioni'],
-    ['Eventi', 'Giornate di lavoro, cene, appuntamenti all\'orto: chi viene lo segna.', '#/eventi', 'Vedi gli eventi']]],
+    ['Eventi', 'Giornate di lavoro, cene, appuntamenti all\'orto: chi viene lo segna.', '#/eventi', 'Vedi gli eventi'],
+    ['Dove siamo', 'L\'indirizzo e la strada per arrivare, con il tasto che apre Google Maps. Lo vede solo chi ha un account.', '#/dove', 'Come arrivare']]],
   ['🫒 Olive e altri posti', [
     ['Oliveto in un altro posto', 'Segui un oliveto lontano: meteo, gelate e lavori calcolati sul clima di quel posto. I mesi li puoi cambiare tu.', '#/posto/nuovo', 'Aggiungi un oliveto'],
     ['Popola i dati', 'Scrivi quello che sai del terreno (tipo di terra, acqua, varietà, analisi): i consigli si adattano.', '#/popola', 'Popola i dati'],
@@ -384,6 +430,7 @@ async function render() {
     if (a === 'bilancio' && isAdmin()) return viewBilancio(q);
     if (a === 'consigli') return viewConsigli();
     if (a === 'uso') return viewComeSiUsa();
+    if (a === 'dove') return viewDove(q);
     if (a === 'altro') return viewAltro();
     if (a === 'profilo') return viewProfilo();
     if (a === 'admin' && isAdmin()) {
@@ -3575,6 +3622,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [126, '📍', 'Dove siamo', 'In Altro c\'è la pagina Dove siamo: indirizzo, indicazioni e il tasto che apre Google Maps per arrivare. La vede solo chi ha un account autorizzato; chi visita senza account trova solo come scriverci.', '#/dove'],
   [125, '🧭', 'Come si usa il sito, e aggiornamenti da soli', 'In Altro c\'è la pagina Come si usa il sito: tutto quello che c\'è, in poche righe, con il tasto per andarci. E quando esce una versione nuova compare una riga in alto: la tocchi e il sito si aggiorna, senza cercare tasti.', '#/uso'],
   [124, '💶', 'Risparmiare nell\'orto', 'In Altro c\'è la pagina Risparmiare: dove si spende di più e come spendere meno, guardando anche quello che hai piantato. Nel bilancio vedi quanto pesa ogni voce di spesa, in percentuale, con un consiglio per ciascuna.', '#/risparmiare'],
   [123, '❓', 'Il tasto ? ti dice che versione hai', 'In alto a destra, accanto al tasto per aggiornare, c\'è un punto interrogativo: toccalo per sapere che versione hai su quell\'apparecchio e se è l\'ultima pubblicata.', '#/altro'],
@@ -4786,6 +4834,7 @@ function viewAltro() {
       <h2 class="sez menu-tit">🧺 Vendere e incontrarsi</h2>
       <a class="card voce" href="#/vendita"><span>🧺</span>Prenotazioni<small>Cosa metti a disposizione, il peso massimo della cassetta e le richieste ricevute</small></a>
       <a class="card voce" href="#/cassette"><span>📦</span>Cassette<small>Prepara una cassetta con più prodotti e i pesi da mettere</small></a>
+      <a class="card voce" href="#/dove"><span>📍</span>Dove siamo<small>L'indirizzo e la strada per arrivare, con Google Maps</small></a>
       <a class="card voce" href="#/eventi"><span>🎪</span>Eventi<small>Fiere, mercatini e incontri nei dintorni: guarda la locandina e segnala se partecipi</small></a>
       <h2 class="sez menu-tit">🫒 Olive e altri posti</h2>
       <a class="card voce" href="#/posto/nuovo"><span>🫒</span>Aggiungi un oliveto<small>In un altro posto: il sito segue meteo, sole, vento e i lavori dell'anno, senza filari</small></a>
