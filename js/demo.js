@@ -9,8 +9,8 @@ const prossimo = (mese, g) => { const o = new Date(); let a = o.getFullYear(); c
 const serie = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 function datiIniziali() {
-  const lotti = [1, 2, 3, 4, 5, 6].map((i) => ({ id: i, nome: 'Lotto ' + i, superficie_m2: i < 3 ? 200 : 100, ordine: i,
-    descrizione: ['80–90', '70–80', '65–70', '60–65', '55–60', '50–55'][i - 1] + ' m dal cancello lungo il muro · attacco A' + [4, 4, 3, 3, 2, 2][i - 1],
+  const lotti = [1, 2, 3, 4, 5, 6].map((i) => ({ id: i, nome: 'Lotto ' + i, superficie_m2: i < 3 ? 250 : 125, ordine: i,
+    descrizione: ['81–91', '71–81', '66–71', '61–66', '56–61', '51–56'][i - 1] + ' m dal cancello lungo il muro · attacco A' + [4, 4, 3, 3, 2, 2][i - 1],
     assegnato_a: i === 2 ? UID : i === 1 || i === 4 ? 'altro' : null,
     configurato: i === 2, irrigazione: i === 2 ? 'goccia_centralina' : null, telo: i === 2 ? 'film_nero' : null, pacciamatura: i === 2 ? 'paglia' : null, passo_cm: i === 2 ? 50 : null }));
   const filari = [];
@@ -76,7 +76,7 @@ function datiIniziali() {
   const profili = [{ id: UID, email: 'visitatore@esempio.it', nome: 'Visitatore', ruolo: 'coltivatore', stato: 'attivo', creato_il: giorno(-60) + 'T08:00:00Z', privacy_accettata_il: giorno(-60) + 'T08:00:00Z' }];
   // La prova parte VUOTA: un solo lotto, non ancora configurato, senza altre persone e senza dati di esempio.
   // Chi prova fa tutto da zero (configurazione, piano, raccolti…) e niente viene salvato.
-  const prova = [{ id: 2, nome: 'Lotto di prova', superficie_m2: 200, ordine: 1, descrizione: '80–90 m dal cancello lungo il muro', assegnato_a: UID,
+  const prova = [{ id: 2, nome: 'Lotto di prova', superficie_m2: 250, ordine: 1, descrizione: '81–91 m dal cancello lungo il muro', assegnato_a: UID,
     configurato: false, irrigazione: null, telo: null, pacciamatura: null, passo_cm: null, vena: null }];
   if (ADMIN) {
     const anno = giorno(0).slice(0, 4);
