@@ -3627,6 +3627,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [130, '🌡️', 'Olivi giovani: i mesi seguono il clima del posto', 'Anche acqua, erba e rovi, e controllo dei legacci degli olivi giovani ora cadono nei mesi giusti per il clima di dove sta l\'oliveto, calcolati sugli ultimi 5 anni.', '#/calendario'],
   [129, '🫒', 'Calendario per gli olivi giovani', 'Per gli olivi appena piantati il calendario ora propone i lavori dei primi anni: protezione del tronco, acqua d\'estate, erba e rovi da ripassare, controllo dei legacci. Raccolta e mosca arrivano quando la pianta è cresciuta.', '#/calendario'],
   [128, '🫒', 'Olivi giovani', 'Nei dati dell\'oliveto puoi dire quanti anni hanno le piante: per quelle appena messe il sito dà i consigli giusti (acqua, tutori, gelo) invece di parlare di raccolta.', '#/popola'],
   [127, '📐', 'Lotti larghi 25 metri', 'I lotti ora sono larghi 25 metri invece di 20: metà invernale e metà estiva da 12 metri e mezzo. Il primo paletto è nell\'angolo delle due reti, a 2 metri dalla rete di fondo e a 3 da quella laterale. Piantina, quote e metri quadri sono aggiornati.', '#/'],

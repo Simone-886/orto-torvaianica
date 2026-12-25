@@ -777,7 +777,12 @@ export function tempiDaClima(cl) {
   let racc = '10-15';
   if (cl.primaGelata) { const lim = aggiungiGiorni(`2001-${cl.primaGelata}`, -30).slice(5); racc = lim < '10-01' ? '10-01' : lim < '10-15' ? lim : '10-15'; }
   else if ((cl.medie[9] ?? 0) >= 17) racc = '10-25';                                     // autunno caldo: maturano più tardi
-  return { potatura, concimazione, rame: [concimazione[0], 11], trattamento: mosca.length ? mosca : [7, 8, 9], raccolta: racc };
+  // lavori delle piante giovani, spostati col clima del posto
+  const caldi = [5, 6, 7, 8, 9, 10].filter((m) => cl.medie[m - 1] != null && cl.medie[m - 1] >= 19);            // mesi in cui serve bagnare
+  const riparte = [3, 4, 5, 6].find((m) => cl.medie[m - 1] != null && cl.medie[m - 1] >= 13) || 4;               // quando erba e rovi ripartono
+  const mP = cl.primaGelata ? Number(cl.primaGelata.slice(0, 2)) : 12;
+  return { potatura, concimazione, rame: [concimazione[0], 11], trattamento: mosca.length ? mosca : [7, 8, 9], raccolta: racc,
+    irrigazione: caldi.length ? caldi : [6, 7, 8, 9], sarchiatura: [riparte + 1, riparte + 2, 9], legatura: [Math.min(5, concimazione[0] + 1), Math.max(9, Math.min(10, mP - 1))] };
 }
 
 // Prossima scadenza di una regola per una coltura (null se non ce ne sono più)
