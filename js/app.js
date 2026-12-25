@@ -169,7 +169,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
       : '👀 <strong>Prova da visitatore:</strong> l\'orto è vuoto e lo costruisci tu da zero. Puoi provare tutto: niente viene salvato, e chiudendo la pagina si azzera.'}
       <span><a class="link" href="mailto:${esc(CONFIG.emailContatto)}?subject=${encodeURIComponent('Parere sul sito Orto Torvaianica')}">✉️ Dimmi cosa ne pensi</a> · <button class="link" data-giro>🧭 Come funziona</button> · <button class="link" id="esciDemo">Esci dalla prova</button></span></div>` : ''}
     ${S.offline ? '<div class="avviso-coda">📴 Senza rete: vedi i dati dell\'ultima apertura. Puoi registrare attività e raccolti, partono quando torna la connessione.</div>' : ''}
-    ${!indietro && dueSezioni() ? `<div class="sezioni" role="tablist" aria-label="Cosa vuoi guardare">
+    ${!indietro && dueSezioni() ? `<div class="due-sez" role="tablist" aria-label="Cosa vuoi guardare">
       <button type="button" role="tab" data-sez="orto" class="${sezione() === 'orto' ? 'on' : ''}" aria-selected="${sezione() === 'orto'}">🥬 Orto</button>
       <button type="button" role="tab" data-sez="oliveto" class="${sezione() === 'oliveto' ? 'on' : ''}" aria-selected="${sezione() === 'oliveto'}">🫒 Oliveto</button></div>` : ''}
     <main>${corpo}</main>
@@ -182,7 +182,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
     </nav>`;
   const s = document.getElementById('selLotto');
   if (s) s.onchange = () => { S.lottoSel = s.value; localStorage.setItem('orto-lotto', s.value); render(); };
-  document.querySelectorAll('.sezioni [data-sez]').forEach((b) => { b.onclick = () => { if (b.dataset.sez === sezione()) return; cambiaSezione(b.dataset.sez); if (location.hash.startsWith('#/lotto/')) vai('#/lotto'); else render(); }; });
+  document.querySelectorAll('.due-sez [data-sez]').forEach((b) => { b.onclick = () => { if (b.dataset.sez === sezione()) return; cambiaSezione(b.dataset.sez); if (location.hash.startsWith('#/lotto/')) vai('#/lotto'); else render(); }; });
   const bc = document.getElementById('btnCoda');
   if (bc) bc.onclick = async () => { const n = await db.svuotaCoda(); toast(n ? `Inviate ${n} registrazioni` : 'Ancora nessuna rete'); invalida(); render(); };
   window.scrollTo(0, 0);
@@ -2454,7 +2454,7 @@ function viewColtura(id) {
       <p class="muted">${esc(f?.nome || '')} · ${R.TIPI_IMPIANTO[c.tipo_impianto]?.icona || ''} ${esc(R.etichettaTipo(c.specie, c.tipo_impianto).toLowerCase())} · ${inProgramma(c) ? `📅 in programma per il ${fData(c.data_impianto)} (${c.tipo_impianto === 'seme' ? 'semina' : 'trapianto'})` : `${c.tipo_impianto === 'seme' ? 'seminata' : 'trapiantata'} il ${fData(c.data_impianto)} (${eta} giorni)`}
         ${c.fori?.length ? ' · ' + c.fori.length + ' fori' : c.quantita ? ' · ' + c.quantita + ' piante' : ''}${c.pacciamatura ? ' · con telo o pacciamatura' : ''}</p>
       ${inProgramma(c) ? bottoneAiuto(c.specie, undefined, c.varieta || '') : ''}
-      <p class="piccolo"><strong>Acqua:</strong> ${V.ETICHETTA_ACQUA[V.bisognoAcqua(c.specie, c.varieta).livello]}. ${esc(V.bisognoAcqua(c.specie, c.varieta).nota)}</p>
+      ${eOliveto(S.lotti.find((x) => x.id === c.lotto_id)) ? '' : `<p class="piccolo"><strong>Acqua:</strong> ${V.ETICHETTA_ACQUA[V.bisognoAcqua(c.specie, c.varieta).livello]}. ${esc(V.bisognoAcqua(c.specie, c.varieta).nota)}</p>`}
       ${V.riconosci(c.specie, c.varieta) ? schedaTipo(V.riconosci(c.specie, c.varieta), false, c.specie) : ''}
       ${c.stato === 'finita' ? `<p class="pill">Finita il ${fData(c.data_fine)}</p>` : ''}
       ${c.note ? `<p>${esc(c.note)}</p>` : ''}
@@ -2473,7 +2473,7 @@ function viewColtura(id) {
       <button class="icona-btn piccolo" data-del-racc="${r.id}" aria-label="Elimina">✕</button></div>`).join('')}</div>` : '<div class="card vuoto">Nessun raccolto registrato.</div>'}
     <h2 class="sez">Attività</h2>
     ${listaAttivita(att.slice(0, 30))}
-    ${info.consigli.length ? `<h2 class="sez">Consigli</h2><div class="card">${info.consigli.map((x) => `<p>💡 ${esc(x)}</p>`).join('')}</div>` : ''}
+    ${info.consigli.length && !eOliveto(S.lotti.find((x) => x.id === c.lotto_id)) ? `<h2 class="sez">Consigli</h2><div class="card">${info.consigli.map((x) => `<p>💡 ${esc(x)}</p>`).join('')}</div>` : ''}
     <div class="card riga-btn">
       <button class="btn secondario" data-go="#/coltura/${c.id}/modifica">Modifica</button>
       ${f && foriDi(f) && c.stato !== 'finita' ? `<button class="btn secondario" data-go="#/filare/${f.id}/disegno?coltura=${c.id}">✏️ Fori</button>` : ''}
@@ -2968,8 +2968,8 @@ function viewRegistra(q) {
   };
 
   layout('Registra attività', `
-    <button class="btn grande raccolto" data-go="#/piantato">🌱 Ho seminato o piantato</button>
-    <p class="muted piccolo centro-testo">Segna la data: da lì partono i promemoria di tagli, legature, acqua ramata e raccolta.</p>
+    ${sezione() === 'oliveto' ? '' : `<button class="btn grande raccolto" data-go="#/piantato">🌱 Ho seminato o piantato</button>
+    <p class="muted piccolo centro-testo">Segna la data: da lì partono i promemoria di tagli, legature, acqua ramata e raccolta.</p>`}
     <form class="card" id="form">
       <div class="etichetta">Cosa hai fatto</div>
       <div class="scelte tipi" data-gruppo="tipo">
@@ -3158,7 +3158,8 @@ function scaricaIcs(settimane, titolo) {
 }
 
 function viewCalendario(q) {
-  const vista = q.get('vista') || 'stagione';
+  const oliv = sezione() === 'oliveto';
+  const vista = oliv && q.get('vista') !== 'prossimi' ? 'stagione' : q.get('vista') || 'stagione';
   const mese = Number(q.get('mese') || oggi().slice(5, 7));
   let corpo = ''; let settimaneStagione = null; let titoloIcs = 'Orto Torvaianica';
   if (vista === 'stagione') {
@@ -3174,7 +3175,7 @@ function viewCalendario(q) {
     sett.forEach((s) => { const k = (s.settimana < oggi() ? oggi() : s.settimana).slice(0, 7); if (!perMese.has(k)) perMese.set(k, []); perMese.get(k).push(s); });
     const giornoMese = (iso) => `${Number(iso.slice(8, 10))} ${R.MESI[Number(iso.slice(5, 7)) - 1].slice(0, 3)}`;
     corpo = `
-      <div class="parti tre">
+      <div class="parti tre" ${oliv ? 'hidden' : ''}>
         <button class="parte tutto ${parte === 'tutto' ? 'on' : ''}" data-go="#/calendario?vista=stagione">Tutto</button>
         <button class="parte inv ${parte === 'invernale' ? 'on' : ''}" data-go="#/calendario?vista=stagione&parte=invernale">❄️ Invernale</button>
         <button class="parte est ${parte === 'estiva' ? 'on' : ''}" data-go="#/calendario?vista=stagione&parte=estiva">☀️ Estiva</button>
@@ -3192,8 +3193,8 @@ function viewCalendario(q) {
               <details class="sett-det"><summary>📅 ${esc(quando)}${v.volte > v.giorni.length ? ` · ${v.volte} filari` : ''} · cosa fare</summary>
                 <ul class="elenco">${v.giorni.map(([d, n]) => `<li><strong>${esc(giornoLungo(d))}</strong>${n > 1 ? `: su ${n} filari, lo stesso giorno` : ''}</li>`).join('')}</ul>
                 ${v.testi.map((t) => `<p class="piccolo">${esc(t)}</p>`).join('')}</details>`}${tastiComeSiFa(v.tipo, v.specie)}</div></div>`; }).join('')}</div>`).join('')}</div>`).join('')
-        : `<div class="card vuoto">Il calendario si riempie da solo quando metti le colture nel piano.<br><br><button class="btn" data-go="#/lotto">Vai al lotto</button></div>`}
-      <p class="muted piccolo">I lavori delle colture in programma sono calcolati dalla data prevista: se pianti in un altro giorno si spostano. Gli avvisi che dipendono dal meteo (acqua ramata, gelo, vento) non sono qui: compaiono in "Oggi".</p>`;
+        : oliv ? '<div class="card vuoto">Nessun lavoro in calendario per l\'oliveto.</div>' : `<div class="card vuoto">Il calendario si riempie da solo quando metti le colture nel piano.<br><br><button class="btn" data-go="#/lotto">Vai al lotto</button></div>`}
+      <p class="muted piccolo">${oliv ? 'I mesi dei lavori seguono il clima del posto. Gli avvisi che dipendono dal meteo (gelo, vento, caldo) non sono qui: compaiono in "Oggi".' : 'I lavori delle colture in programma sono calcolati dalla data prevista: se pianti in un altro giorno si spostano. Gli avvisi che dipendono dal meteo (acqua ramata, gelo, vento) non sono qui: compaiono in "Oggi".'}</p>`;
   } else if (vista === 'prossimi') {
     const ids = new Set(lottiVisibili().map((l) => l.id));
     const sc = R.prossimeScadenze({ colture: S.dati.colture.filter((c) => ids.has(c.lotto_id)),
@@ -3216,11 +3217,11 @@ function viewCalendario(q) {
       <div class="card"><h2>🧺 Raccolta</h2>${voce(lav.raccolta, 'Poco da raccogliere.')}</div>
       <p class="muted piccolo">Calendario indicativo per la costa a sud di Roma, tutto all'aperto, senza serra.</p>`;
   }
-  layout('Calendario', `${schedeAdesso('fare')}
+  layout('Calendario', `${oliv ? '' : schedeAdesso('fare')}
     <div class="schede">
       <button class="${vista === 'stagione' ? 'on' : ''}" data-go="#/calendario">La mia stagione</button>
       <button class="${vista === 'prossimi' ? 'on' : ''}" data-go="#/calendario?vista=prossimi">Prossimi 30 giorni</button>
-      <button class="${vista === 'mesi' ? 'on' : ''}" data-go="#/calendario?vista=mesi">Cosa si semina</button>
+      ${oliv ? '' : `<button class="${vista === 'mesi' ? 'on' : ''}" data-go="#/calendario?vista=mesi">Cosa si semina</button>`}
     </div>${corpo}`, { attivo: 'calendario' });
   const bi = document.getElementById('btnIcs');
   if (bi) bi.onclick = () => { scaricaIcs(settimaneStagione, titoloIcs); toast('File scaricato: aprilo per aggiungerlo al calendario'); };
@@ -3642,6 +3643,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [132, '🫒', 'Sezione Oliveto più pulita', 'Nella sezione Oliveto ora c\'è solo quello che riguarda gli olivi: via dal calendario le voci di semine, aromi e metà invernale o estiva, e via dal menu Altro le voci dell\'orto.', '#/calendario'],
   [131, '🫒', 'Orto e Oliveto, due sezioni', 'Chi ha sia un orto sia un oliveto trova in alto due tasti, Orto e Oliveto: tocchi quello che vuoi guardare e Oggi, Lotto e Calendario mostrano solo quello.', '#/'],
   [130, '🌡️', 'Olivi giovani: i mesi seguono il clima del posto', 'Anche acqua, erba e rovi, e controllo dei legacci degli olivi giovani ora cadono nei mesi giusti per il clima di dove sta l\'oliveto, calcolati sugli ultimi 5 anni.', '#/calendario'],
   [129, '🫒', 'Calendario per gli olivi giovani', 'Per gli olivi appena piantati il calendario ora propone i lavori dei primi anni: protezione del tronco, acqua d\'estate, erba e rovi da ripassare, controllo dei legacci. Raccolta e mosca arrivano quando la pianta è cresciuta.', '#/calendario'],
@@ -4856,34 +4858,35 @@ async function viewBilancio(q) {
 // ---------------------------------------------------------------------
 function viewAltro() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone;
+  const ol = sezione() === 'oliveto'; const no = (h) => (ol ? '' : h);
   layout('Altro', `
     <div class="menu">
-      ${isAdmin() ? '<h2 class="sez menu-tit">🛠️ Gestione del terreno</h2>' : ''}
-      ${isAdmin() ? '<a class="card voce" href="#/admin"><span>🛠️</span>Amministrazione<small>Tutti i lotti, assegnazioni, raccolti, CSV</small></a>' : ''}
-      ${isAdmin() ? '<a class="card voce" href="#/bilancio"><span>💶</span>Bilancio<small>Quote, anticipi e spese del terreno: lo vedi solo tu</small></a>' : ''}
+      ${isAdmin() && !ol ? '<h2 class="sez menu-tit">🛠️ Gestione del terreno</h2>' : ''}
+      ${isAdmin() && !ol ? '<a class="card voce" href="#/admin"><span>🛠️</span>Amministrazione<small>Tutti i lotti, assegnazioni, raccolti, CSV</small></a>' : ''}
+      ${isAdmin() && !ol ? '<a class="card voce" href="#/bilancio"><span>💶</span>Bilancio<small>Quote, anticipi e spese del terreno: lo vedi solo tu</small></a>' : ''}
       <h2 class="sez menu-tit">📅 Cosa fare e quando</h2>
-      <a class="card voce" href="#/adesso"><span>🌱</span>Cosa piantare adesso<small>Semi, piantine e innesti adatti al periodo e al meteo, senza programmare l'orto</small></a>
+      ${no(`<a class="card voce" href="#/adesso"><span>🌱</span>Cosa piantare adesso<small>Semi, piantine e innesti adatti al periodo e al meteo, senza programmare l'orto</small></a>`)}
       <a class="card voce" href="#/meteo"><span>🌦️</span>Meteo<small>Ultimi 7 giorni e prossimi 7</small></a>
       <a class="card voce" href="#/notifiche"><span>🔔</span>Notifiche<small>Ricevi sul telefono le cose da fare e il "Ricordamelo", anche a sito chiuso</small></a>
-      <h2 class="sez menu-tit">🌿 Il mio orto</h2>
-      <a class="card voce" href="#/raccolti"><span>📊</span>I miei raccolti<small>Grafici per mese e per prodotto, elenco e foto della bilancia</small></a>
-      <a class="card voce" href="#/diario"><span>📷</span>Diario con le foto<small>Foto datate di lotto, filari e colture, e i tuoi tempi veri di raccolta</small></a>
-      <a class="card voce" href="#/risparmiare"><span>💶</span>Risparmiare<small>Dove si spende di più in un orto e come spendere meno, guardando anche quello che hai piantato</small></a>
-      <a class="card voce" href="#/terra"><span>🍂</span>Compost, concimi e semi<small>Crea il cumulo, calcola paglia e concime per i tuoi metri, segui le piantine dal seme</small></a>
+      <h2 class="sez menu-tit">${ol ? '🫒 Il mio oliveto' : '🌿 Il mio orto'}</h2>
+      <a class="card voce" href="#/raccolti"><span>📊</span>${ol ? 'Le olive raccolte' : 'I miei raccolti'}<small>Grafici per mese e per prodotto, elenco e foto della bilancia</small></a>
+      <a class="card voce" href="#/diario"><span>📷</span>Diario con le foto<small>${ol ? 'Le foto dell\'oliveto, con la data' : 'Foto datate di lotto, filari e colture, e i tuoi tempi veri di raccolta'}</small></a>
+      ${no(`<a class="card voce" href="#/risparmiare"><span>💶</span>Risparmiare<small>Dove si spende di più in un orto e come spendere meno, guardando anche quello che hai piantato</small></a>`)}
+      ${no(`<a class="card voce" href="#/terra"><span>🍂</span>Compost, concimi e semi<small>Crea il cumulo, calcola paglia e concime per i tuoi metri, segui le piantine dal seme</small></a>`)}
       <a class="card voce" href="#/ricorrenze"><span>🔁</span>Le mie attività ricorrenti<small>Concime, trattamenti e altro, con la cadenza che scegli tu</small></a>
       ${soloFuori() || sezione() === 'oliveto' ? '' : '<a class="card voce" href="#/sole"><span>☀️</span>Sole sul terreno<small>Come si muovono luce e ombre, ora per ora</small></a>'}
-      <h2 class="sez menu-tit">🧺 Vendere e incontrarsi</h2>
-      <a class="card voce" href="#/vendita"><span>🧺</span>Prenotazioni<small>Cosa metti a disposizione, il peso massimo della cassetta e le richieste ricevute</small></a>
-      <a class="card voce" href="#/cassette"><span>📦</span>Cassette<small>Prepara una cassetta con più prodotti e i pesi da mettere</small></a>
-      <a class="card voce" href="#/dove"><span>📍</span>Dove siamo<small>L'indirizzo e la strada per arrivare, con Google Maps</small></a>
-      <a class="card voce" href="#/eventi"><span>🎪</span>Eventi<small>Fiere, mercatini e incontri nei dintorni: guarda la locandina e segnala se partecipi</small></a>
+      ${no(`<h2 class="sez menu-tit">🧺 Vendere e incontrarsi</h2>`)}
+      ${no(`<a class="card voce" href="#/vendita"><span>🧺</span>Prenotazioni<small>Cosa metti a disposizione, il peso massimo della cassetta e le richieste ricevute</small></a>`)}
+      ${no(`<a class="card voce" href="#/cassette"><span>📦</span>Cassette<small>Prepara una cassetta con più prodotti e i pesi da mettere</small></a>`)}
+      ${no(`<a class="card voce" href="#/dove"><span>📍</span>Dove siamo<small>L'indirizzo e la strada per arrivare, con Google Maps</small></a>`)}
+      ${no(`<a class="card voce" href="#/eventi"><span>🎪</span>Eventi<small>Fiere, mercatini e incontri nei dintorni: guarda la locandina e segnala se partecipi</small></a>`)}
       <h2 class="sez menu-tit">🫒 Olive e altri posti</h2>
       <a class="card voce" href="#/posto/nuovo"><span>🫒</span>Aggiungi un oliveto<small>In un altro posto: il sito segue meteo, sole, vento e i lavori dell'anno, senza filari</small></a>
       ${S.lotti.some((x) => eOliveto(x) && (isAdmin() || x.assegnato_a === S.sessione.user.id)) ? `<a class="card voce" href="#/popola"><span>📥</span>Popola i dati<small>Scrivi quello che sai del tuo oliveto (terreno, analisi, varietà): il sito ne tiene conto</small></a>` : ''}
       <h2 class="sez menu-tit">📖 Imparare</h2>
       <a class="card voce" href="#/uso"><span>🧭</span>Come si usa il sito<small>Tutto quello che c'è, in poche righe, con il tasto per andarci</small></a>
       <a class="card voce" href="#/guida"><span>📖</span>Guida agli ortaggi<small>Come si pianta, sostegni, tagli, problemi e le parole spiegate semplici</small></a>
-      <a class="card voce" href="#/consigli"><span>💡</span>Consigli<small>Terreno, colture, rame, irrigazione</small></a>
+      ${no(`<a class="card voce" href="#/consigli"><span>💡</span>Consigli<small>Terreno, colture, rame, irrigazione</small></a>`)}
       <a class="card voce" href="#" id="vediNovita"><span>✨</span>Novità<small>Cosa è cambiato nel sito con gli ultimi aggiornamenti</small></a>
       <h2 class="sez menu-tit">👤 Io e il sito</h2>
       <a class="card voce" href="#/profilo"><span>👤</span>Il mio profilo<small>${esc(S.profilo?.email || '')}</small></a>
