@@ -3627,6 +3627,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [129, '🫒', 'Calendario per gli olivi giovani', 'Per gli olivi appena piantati il calendario ora propone i lavori dei primi anni: protezione del tronco, acqua d\'estate, erba e rovi da ripassare, controllo dei legacci. Raccolta e mosca arrivano quando la pianta è cresciuta.', '#/calendario'],
   [128, '🫒', 'Olivi giovani', 'Nei dati dell\'oliveto puoi dire quanti anni hanno le piante: per quelle appena messe il sito dà i consigli giusti (acqua, tutori, gelo) invece di parlare di raccolta.', '#/popola'],
   [127, '📐', 'Lotti larghi 25 metri', 'I lotti ora sono larghi 25 metri invece di 20: metà invernale e metà estiva da 12 metri e mezzo. Il primo paletto è nell\'angolo delle due reti, a 2 metri dalla rete di fondo e a 3 da quella laterale. Piantina, quote e metri quadri sono aggiornati.', '#/'],
   [126, '📍', 'Dove siamo', 'In Altro c\'è la pagina Dove siamo: indirizzo, indicazioni e il tasto che apre Google Maps per arrivare. La vede solo chi ha un account autorizzato; chi visita senza account trova solo come scriverci.', '#/dove'],
@@ -4362,7 +4363,7 @@ function schedaOliveto(l, meteo) {
   const c = S.dati.colture.find((x) => x.lotto_id === l.id && x.specie === 'olivo' && x.stato !== 'finita');
   const at = Sole.albaTramonto(og, lat, lon); const luce = at ? Math.round((at.tramonto - at.alba) / 6) / 10 : null;
   const gg = meteo ? meteo.giorni.filter((g) => g.data >= og).slice(0, 4) : []; const g0 = gg[0];
-  const T = tempiOliveto(l); const consigli = meteo ? R.consigliOliveto(meteo, og, T.tempi) : [];
+  const T = tempiOliveto(l); const consigli = meteo ? R.consigliOliveto(meteo, og, T.tempi, datiPosto(l).eta === 'giovane') : [];
   return `<div class="card oliveto"><div class="riga-tit"><h2>🫒 ${esc(l.nome)}</h2><a class="link" href="${linkMappa(lat, lon)}" target="_blank" rel="noopener">📍 ${esc(l.luogo || 'mappa')}</a></div>
     <div class="piccolo">${c ? `${c.quantita ? c.quantita + ' piante' : 'Olivi'}${c.varieta ? ' · ' + esc(c.varieta) : ''} · piantati nel ${c.data_impianto.slice(0, 4)}` : 'Nessun olivo segnato'}</div>
     ${at ? `<div class="piccolo">☀️ Alba ${Sole.ora(at.alba)} · tramonto ${Sole.ora(at.tramonto)} · ${String(luce).replace('.', ',')} ore di luce</div>` : ''}
