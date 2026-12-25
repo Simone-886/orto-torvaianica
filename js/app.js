@@ -3627,6 +3627,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [128, '🫒', 'Olivi giovani', 'Nei dati dell\'oliveto puoi dire quanti anni hanno le piante: per quelle appena messe il sito dà i consigli giusti (acqua, tutori, gelo) invece di parlare di raccolta.', '#/popola'],
   [127, '📐', 'Lotti larghi 25 metri', 'I lotti ora sono larghi 25 metri invece di 20: metà invernale e metà estiva da 12 metri e mezzo. Il primo paletto è nell\'angolo delle due reti, a 2 metri dalla rete di fondo e a 3 da quella laterale. Piantina, quote e metri quadri sono aggiornati.', '#/'],
   [126, '📍', 'Dove siamo', 'In Altro c\'è la pagina Dove siamo: indirizzo, indicazioni e il tasto che apre Google Maps per arrivare. La vede solo chi ha un account autorizzato; chi visita senza account trova solo come scriverci.', '#/dove'],
   [125, '🧭', 'Come si usa il sito, e aggiornamenti da soli', 'In Altro c\'è la pagina Come si usa il sito: tutto quello che c\'è, in poche righe, con il tasto per andarci. E quando esce una versione nuova compare una riga in alto: la tocchi e il sito si aggiorna, senza cercare tasti.', '#/uso'],
@@ -4411,9 +4412,10 @@ function tempiOliveto(l) {
 }
 // ---- "Popola i dati": cosa si può scrivere del posto, e cosa ne ricava il sito ----
 const CAMPI_POSTO = [
+  ['eta', '🌱 Quanti anni hanno gli olivi', [['', 'Non lo so'], ['giovane', 'Appena piantati (meno di 4 anni)'], ['crescita', 'Giovani, iniziano a produrre (4–8 anni)'], ['adulto', 'Adulti, in piena produzione'], ['vecchio', 'Vecchi, secolari']]],
   ['terreno', '🟤 Com\'è il terreno', [['', 'Non lo so'], ['argilloso', 'Argilloso (pesante, fa le crepe)'], ['medio', 'Medio impasto'], ['sciolto', 'Sciolto o sabbioso'], ['sassoso', 'Sassoso, con molto scheletro'], ['calcareo', 'Calcareo (bianco, gessoso)']]],
   ['pendenza', '⛰️ Pendenza', [['', 'Non lo so'], ['piano', 'In piano'], ['lieve', 'Leggera'], ['forte', 'Forte o a terrazze']]],
-  ['esposizione', '🧭 Verso dove guarda', [['', 'Non lo so'], ['sud', 'Sud'], ['est', 'Est'], ['ovest', 'Ovest'], ['nord', 'Nord'], ['piano', 'È in piano']]],
+  ['esposizione', '🧭 Verso dove guarda', [['', 'Non lo so'], ['sud', 'Sud'], ['sudest', 'Sud-est'], ['sudovest', 'Sud-ovest'], ['est', 'Est'], ['ovest', 'Ovest'], ['nord', 'Nord'], ['piano', 'È in piano']]],
   ['acqua', '💧 Acqua', [['', 'Non lo so'], ['no', 'Solo la pioggia'], ['soccorso', 'Posso bagnare se serve'], ['impianto', 'C\'è l\'impianto di irrigazione']]],
   ['uso', '🫒 Le olive servono per', [['', 'Non lo so'], ['olio', 'Olio'], ['tavola', 'Tavola'], ['tutti', 'Tutte e due']]],
   ['maturazione', '⏱️ La varietà matura', [['', 'Non lo so'], ['precoce', 'Presto (precoce)'], ['media', 'Nella media'], ['tardiva', 'Tardi (tardiva)']]],
@@ -4430,6 +4432,11 @@ function consigliDaDati(d) {
   if (n('ph') != null && n('ph') < 6) out.push(`pH ${String(d.ph).replace('.', ',')}: terreno acido per l'olivo, che preferisce da 6,5 a 8. Vale la pena chiedere a un tecnico se correggere con calce.`);
   if (n('ph') != null && n('ph') > 8.3) out.push(`pH ${String(d.ph).replace('.', ',')}: molto alcalino. Alcuni elementi (ferro, boro) diventano difficili da assorbire.`);
   if (n('organica') != null && n('organica') < 1.5) out.push('Poca sostanza organica: letame maturo o compost d\'autunno, e l\'erba tagliata lasciata sul posto, aiutano più del concime chimico.');
+  if (d.eta === 'giovane') out.push('Olivi appena piantati: per i primi 3 o 4 anni non si pensa alla raccolta ma a farli crescere. Acqua d\'estate (anche col secchio, ogni 10–15 giorni se non piove), erba pulita per un metro intorno al piede, tutore e legacci larghi che non stringano il fusto.');
+  if (d.eta === 'giovane') out.push('Potatura dei giovani: quasi niente. Si tolgono solo i polloni alla base e i rametti sotto l\'impalcatura; tagliare tanto ritarda la produzione.');
+  if (d.eta === 'giovane') out.push('Gelo: sotto i −5 °C una pianta giovane soffre molto più di una adulta. Nelle notti più fredde aiuta fasciare il tronco con tessuto non tessuto, soprattutto alle piante più in basso, dove l\'aria fredda ristagna.');
+  if (d.eta === 'crescita') out.push('Olivi giovani che iniziano a produrre: potatura leggera, per dare la forma senza togliere troppa chioma.');
+  if (d.eta === 'vecchio') out.push('Olivi vecchi: la potatura di riforma si fa un po\' per anno, mai tutta insieme.');
   if (d.pendenza === 'forte') out.push('In pendenza: meglio l\'erba della terra lavorata, perché la pioggia forte si porta via il terreno.');
   if (d.esposizione === 'nord') out.push('Esposto a nord: più freddo e più umido. Pota un po\' più tardi e tieni la chioma ariosa contro l\'occhio di pavone.');
   if (d.acqua === 'no') out.push('Senza acqua: nei mesi secchi non c\'è rimedio, quindi conta la potatura equilibrata (meno chioma, meno sete).');
