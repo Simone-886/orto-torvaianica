@@ -890,6 +890,7 @@ export function calcolaPromemoria({ lotti = [], colture = [], attivita = [], met
   const mese = meseDi(oggi);
   const intervallo = mese >= 4 && mese <= 9 ? 30 : 60;
   for (const l of lotti) {
+    if (l.tipo === 'oliveto') continue;   // un oliveto non ha centralina né ali gocciolanti
     if (ricorrenze.some((x) => x.tipo === 'manutenzione' && x.lotto_id === l.id && x.sostituisce !== false && inVigore(x, oggi))) continue;
     const ult = attivita.filter((a) => a.lotto_id === l.id && a.tipo === 'manutenzione')
       .reduce((m, a) => (!m || a.data > m ? a.data : m), null);

@@ -19,7 +19,7 @@ import { PAROLE, paroleIn, linkVideoParola } from './parole.js';
 
 const $app = document.getElementById('app');
 const S = {
-  sessione: null, profilo: null, offline: false, lotti: [], mappa: [], lottoSel: localStorage.getItem('orto-lotto') || 'tutti',
+  sessione: null, profilo: null, offline: false, lotti: [], mappa: [], lottoSel: localStorage.getItem('orto-lotto') || 'tutti', sezione: localStorage.getItem('orto-sezione') || '',
   dati: null, meteo: null, recupero: false, installa: null,
 };
 const isAdmin = () => S.profilo?.ruolo === 'admin';
@@ -64,7 +64,7 @@ function parametri() {
 
 // Proposta della settimana: vale per il mio lotto già configurato (il primo, se ne ho più di uno)
 // Per quale lotto propongo: quello scelto in alto se è tuo; altrimenti il tuo lotto vero (non l'area di prova)
-const lottoProposte = () => { const mio = (l) => l.assegnato_a === S.sessione?.user?.id && !eFuori(l) && (l.configurato || (S.dati?.filari || []).some((f) => f.lotto_id === l.id));
+const lottoProposte = () => { if (sezione() === 'oliveto') return null; const mio = (l) => l.assegnato_a === S.sessione?.user?.id && !eFuori(l) && (l.configurato || (S.dati?.filari || []).some((f) => f.lotto_id === l.id));
   const scelto = S.lottoSel !== 'tutti' ? S.lotti.find((l) => String(l.id) === String(S.lottoSel) && mio(l)) : null;
   return scelto || S.lotti.find((l) => mio(l) && !/area di prova/i.test(l.descrizione || '')) || null; };
 function proposteNo() { let loc = {}; try { loc = JSON.parse(localStorage.getItem('orto-proposte-no') || '{}'); } catch { loc = {}; }
@@ -76,12 +76,20 @@ const proposteOggi = (lp) => R.proposteSettimana({ lottoId: lp.id, colture: S.da
 // Chi coltiva il lotto: la persona con l'account, oppure il nome scritto a mano dall'amministratore per chi l'account non ce l'ha
 const chiDi = (l) => l.assegnatario?.nome || l.assegnatario?.email || (l.intestatario ? `${l.intestatario} (senza account)` : '');
 // I lotti che coltivo io. L'amministratore vede anche gli altri, ma solo se sceglie "Tutto il terreno".
-const lottiMiei = () => { const uid = S.sessione?.user?.id; const m = S.lotti.filter((l) => l.assegnato_a === uid); return m.length || !isAdmin() ? (isAdmin() ? m : S.lotti) : S.lotti; };
+// Due sezioni: 🥬 Orto e 🫒 Oliveto. Chi ha tutte e due le cose sceglie cosa guardare; chi ne ha una sola non vede niente di nuovo.
+const mieiDiTipo = (oliv) => S.lotti.filter((l) => (l.tipo === 'oliveto') === oliv);
+const dueSezioni = () => mieiDiTipo(true).length > 0;          // chi ha un oliveto vede tutte e due le sezioni; chi ha solo l'orto, solo l'orto
+const sezione = () => (!mieiDiTipo(true).length ? 'orto' : S.sezione === 'oliveto' || S.sezione === 'orto' ? S.sezione : (mieiDiTipo(false).length ? 'orto' : 'oliveto'));
+const inSezione = (l) => (l.tipo === 'oliveto') === (sezione() === 'oliveto');
+function cambiaSezione(sz) { S.sezione = sz; S.lottoSel = 'tutti'; try { localStorage.setItem('orto-sezione', sz); localStorage.setItem('orto-lotto', 'tutti'); } catch { /* pazienza */ } }
+const lottiMiei = () => { const uid = S.sessione?.user?.id; const tutti = S.lotti.filter(inSezione); const m = tutti.filter((l) => l.assegnato_a === uid);
+  if (sezione() === 'oliveto' && isAdmin()) return tutti;            // l'amministratore segue anche gli oliveti non ancora intestati
+  return m.length || !isAdmin() ? (isAdmin() ? m : tutti) : tutti; };
 function lottiVisibili() {
-  if (S.lottoSel === 'terreno' && isAdmin()) return S.lotti;
+  if (S.lottoSel === 'terreno' && isAdmin()) return S.lotti.filter(inSezione);
   if (S.lottoSel === 'tutti') return lottiMiei();
   const l = S.lotti.find((x) => String(x.id) === String(S.lottoSel));
-  return l ? [l] : S.lotti;
+  return l && inSezione(l) ? [l] : lottiMiei();
 }
 
 async function conErrore(fn) {
@@ -161,6 +169,9 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
       : '👀 <strong>Prova da visitatore:</strong> l\'orto è vuoto e lo costruisci tu da zero. Puoi provare tutto: niente viene salvato, e chiudendo la pagina si azzera.'}
       <span><a class="link" href="mailto:${esc(CONFIG.emailContatto)}?subject=${encodeURIComponent('Parere sul sito Orto Torvaianica')}">✉️ Dimmi cosa ne pensi</a> · <button class="link" data-giro>🧭 Come funziona</button> · <button class="link" id="esciDemo">Esci dalla prova</button></span></div>` : ''}
     ${S.offline ? '<div class="avviso-coda">📴 Senza rete: vedi i dati dell\'ultima apertura. Puoi registrare attività e raccolti, partono quando torna la connessione.</div>' : ''}
+    ${!indietro && dueSezioni() ? `<div class="sezioni" role="tablist" aria-label="Cosa vuoi guardare">
+      <button type="button" role="tab" data-sez="orto" class="${sezione() === 'orto' ? 'on' : ''}" aria-selected="${sezione() === 'orto'}">🥬 Orto</button>
+      <button type="button" role="tab" data-sez="oliveto" class="${sezione() === 'oliveto' ? 'on' : ''}" aria-selected="${sezione() === 'oliveto'}">🫒 Oliveto</button></div>` : ''}
     <main>${corpo}</main>
     <nav class="tab">
       <a href="#/" class="${attivo === 'oggi' ? 'on' : ''}"><span>🏠</span>Oggi</a>
@@ -171,6 +182,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
     </nav>`;
   const s = document.getElementById('selLotto');
   if (s) s.onchange = () => { S.lottoSel = s.value; localStorage.setItem('orto-lotto', s.value); render(); };
+  document.querySelectorAll('.sezioni [data-sez]').forEach((b) => { b.onclick = () => { if (b.dataset.sez === sezione()) return; cambiaSezione(b.dataset.sez); if (location.hash.startsWith('#/lotto/')) vai('#/lotto'); else render(); }; });
   const bc = document.getElementById('btnCoda');
   if (bc) bc.onclick = async () => { const n = await db.svuotaCoda(); toast(n ? `Inviate ${n} registrazioni` : 'Ancora nessuna rete'); invalida(); render(); };
   window.scrollTo(0, 0);
@@ -394,6 +406,8 @@ async function render() {
     if (!isAdmin() && ['in_attesa', 'bloccato'].includes(S.profilo?.stato)) return viewNonAutorizzato(S.profilo.stato);
     await caricaDati();
     const [a, b, c] = parti;
+    // chi ha solo l'oliveto e guarda la sezione Orto: una pagina che spiega, invece di pagine vuote
+    if (S.lotti.length && sezione() === 'orto' && !mieiDiTipo(false).length && (!a || (a === 'lotto' && !b) || a === 'registra' || a === 'calendario')) return viewOrtoVuoto(a);
     if (!a) return viewOggi();
     if (a === 'lotto') return viewLotto(b || (lottiVisibili()[0]?.id), q);
     if (a === 'configura') return viewConfigura(b);
@@ -625,15 +639,15 @@ async function viewOggi() {
     ${mappaTerreno(S.mappa, { stato: (l) => (mioLotto(l) ? 'mio' : l.libero ? 'libero' : 'preso'),
       attributi: (l) => `data-mappa="${l.id}" tabindex="0" role="button" aria-label="${esc(l.nome)}"` })}</details>` : '';
   layout('Oggi', `
-    ${isAdmin() ? '<div id="attesaAdmin"></div>' : ''}
+    ${isAdmin() && sezione() === 'orto' ? '<div id="attesaAdmin"></div>' : ''}
     ${(() => { const pr = eventiProssimi(); return pr.length ? `<a class="card evidenza ordini-nuovi" href="#/eventi">🎪 <strong>${pr.length === 1 ? esc(pr[0].titolo) : `${pr.length} eventi in arrivo`}</strong><br><span class="piccolo">${pr.length === 1 ? fData(pr[0].data) + (pr[0].luogo ? ' · ' + esc(pr[0].luogo) : '') : 'Tocca per vederli'}</span></a>` : ''; })()}
     ${(() => { const n = (d.ordini || []).filter((o) => ids.has(o.lotto_id) && o.stato === 'nuovo').length;
       return n ? `<a class="card evidenza ordini-nuovi" href="#/vendita">🧺 <strong>${n === 1 ? 'Hai 1 prenotazione nuova' : `Hai ${n} prenotazioni nuove`}</strong><br><span class="piccolo">Tocca per vederle e contattare chi ha prenotato</span></a>` : ''; })()}
-    ${piantina}
+    ${sezione() === 'orto' ? piantina : ''}
     ${daConfigurare.map((l) => `<div class="card evidenza"><h2>🧭 Prepara ${esc(l.nome)}</h2>
       <p>Ti guido passo passo: filari, fori, irrigazione, telo e pacciamatura. Alla fine il sito crea lo schema del lotto.</p>
       <button class="btn grande" data-go="#/configura/${l.id}">🌱 Nuovo orto? Inizia la configurazione guidata</button></div>`).join('')}
-    ${schedaMeteoBreve(S.meteo)}
+    ${sezione() === 'orto' ? schedaMeteoBreve(S.meteo) : ''}
     <div id="oliveti"></div>
     <h2 class="sez">Da fare ${visibili.length ? `<span class="badge">${visibili.length}</span>` : ''}</h2>
     ${visibili.length ? visibili.map((p) => `
@@ -677,7 +691,7 @@ async function viewOggi() {
             ${g.tra >= 4 && g.tra <= 8 ? `<div class="piccolo muted">Manca circa una settimana: ${g.tipo === 'seme' ? 'procurati i semi' : 'ordina o compra le piantine'} e prepara il terreno.</div>` : ''}
             ${g.tra <= 3 ? `<button type="button" class="btn piccolo-btn" data-go="#/piantato">🌱 L'ho messa</button>` : ''}
             ${m.stato === 'sposta' && m.consigliata ? `<button type="button" class="btn secondario piccolo-btn" data-sposta="${esc(g.chiave)}" data-a="${m.consigliata}">Sposta al ${fData(m.consigliata).replace(/ \d{4}$/, '')}</button>` : ''}</div>`; }).join('')}</div>`; })()}
-    ${soloFuori() ? '' : `<a class="card voce ad-link" href="#/adesso"><span>🌱</span><span class="ad-testo"><strong>Cosa posso piantare adesso?</strong><small>Semi, piantine e innesti adatti a questo periodo e al meteo dei prossimi giorni</small></span></a>`}
+    ${soloFuori() || sezione() === 'oliveto' ? '' : `<a class="card voce ad-link" href="#/adesso"><span>🌱</span><span class="ad-testo"><strong>Cosa posso piantare adesso?</strong><small>Semi, piantine e innesti adatti a questo periodo e al meteo dei prossimi giorni</small></span></a>`}
     <p class="detto">💬 <em>${esc(R.dettoDelMese(oggi()))}</em> <span class="muted piccolo">detto di ${R.MESI[Number(oggi().slice(5, 7)) - 1]}</span></p>
     <details class="card reg-rapido"><summary>✍️ Registro rapido <span class="muted piccolo">segna un lavoro fatto</span></summary>
     <div class="griglia-azioni">
@@ -2088,6 +2102,7 @@ function metaCorrente() {
 function viewLotto(id, q = new URLSearchParams()) {
   const l = S.lotti.find((x) => String(x.id) === String(id));
   if (!l) return layout('Lotto', `<div class="card vuoto">Nessun lotto disponibile.</div>`, { attivo: 'lotto' });
+  if (dueSezioni() && !inSezione(l)) cambiaSezione(eOliveto(l) ? 'oliveto' : 'orto');
   if (eOliveto(l)) return viewOliveto(l);
   if (S.lottoSel !== 'tutti' && String(S.lottoSel) !== String(l.id)) { S.lottoSel = String(l.id); localStorage.setItem('orto-lotto', S.lottoSel); }
   const d = S.dati;
@@ -3627,6 +3642,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [131, '🫒', 'Orto e Oliveto, due sezioni', 'Chi ha sia un orto sia un oliveto trova in alto due tasti, Orto e Oliveto: tocchi quello che vuoi guardare e Oggi, Lotto e Calendario mostrano solo quello.', '#/'],
   [130, '🌡️', 'Olivi giovani: i mesi seguono il clima del posto', 'Anche acqua, erba e rovi, e controllo dei legacci degli olivi giovani ora cadono nei mesi giusti per il clima di dove sta l\'oliveto, calcolati sugli ultimi 5 anni.', '#/calendario'],
   [129, '🫒', 'Calendario per gli olivi giovani', 'Per gli olivi appena piantati il calendario ora propone i lavori dei primi anni: protezione del tronco, acqua d\'estate, erba e rovi da ripassare, controllo dei legacci. Raccolta e mosca arrivano quando la pianta è cresciuta.', '#/calendario'],
   [128, '🫒', 'Olivi giovani', 'Nei dati dell\'oliveto puoi dire quanti anni hanno le piante: per quelle appena messe il sito dà i consigli giusti (acqua, tutori, gelo) invece di parlare di raccolta.', '#/popola'],
@@ -4523,11 +4539,21 @@ function viewTempiOliveto(q) {
 const nearG = (mmgg) => { const g = Number(mmgg.slice(3)); return ['01', '10', '15', '20', '25'].reduce((a, b) => (Math.abs(Number(b) - g) < Math.abs(Number(a) - g) ? b : a)); };
 async function riempiOliveti() {
   const box = document.getElementById('oliveti'); if (!box) return;
-  const miei = S.lotti.filter((l) => eOliveto(l) && l.lat != null && (l.assegnato_a === S.sessione.user.id || lottiVisibili().length === 1 && lottiVisibili()[0].id === l.id));
+  const miei = sezione() === 'oliveto' ? lottiVisibili().filter((l) => eOliveto(l) && l.lat != null) : [];
   if (!miei.length) return;
   S.meteoPosti = S.meteoPosti || {};
   box.innerHTML = miei.map((l) => schedaOliveto(l, S.meteoPosti[l.id] || null)).join('');
   for (const l of miei) { if (S.meteoPosti[l.id]) continue; const m = await caricaMeteoLuogo(Number(l.lat), Number(l.lon)); if (m) { S.meteoPosti[l.id] = m; const b2 = document.getElementById('oliveti'); if (b2) b2.innerHTML = miei.map((x) => schedaOliveto(x, S.meteoPosti[x.id] || null)).join(''); } }
+}
+// Sezione Orto per chi ha solo l'oliveto
+function viewOrtoVuoto(a) {
+  layout(a === 'calendario' ? 'Calendario' : a === 'registra' ? 'Registra' : a === 'lotto' ? 'Lotto' : 'Oggi', `
+    <div class="card"><h2>🥬 L'orto</h2>
+      <p>Qui trovi l'orto, quando ne avrai uno. Per ora con il sito segui solo l'oliveto: lo trovi toccando <strong>🫒 Oliveto</strong> qui sopra.</p>
+      <p class="muted piccolo">Se vuoi coltivare anche un orto, puoi chiedere un lotto a Torvaianica.</p>
+      <div class="riga-btn"><button type="button" class="btn" data-sez-vai="oliveto">🫒 Vai all'oliveto</button><a class="btn secondario" href="#/posto/nuovo">🌱 Voglio un orto</a></div></div>`,
+    { attivo: a === 'calendario' ? 'calendario' : a === 'registra' ? 'registra' : a === 'lotto' ? 'lotto' : 'oggi', senzaLotto: true });
+  const b = document.querySelector('[data-sez-vai]'); if (b) b.onclick = () => { cambiaSezione('oliveto'); vai('#/'); };
 }
 // Pagina del lotto quando è un oliveto: niente filari e niente schema, solo la scheda
 function viewOliveto(l) {
@@ -4845,7 +4871,7 @@ function viewAltro() {
       <a class="card voce" href="#/risparmiare"><span>💶</span>Risparmiare<small>Dove si spende di più in un orto e come spendere meno, guardando anche quello che hai piantato</small></a>
       <a class="card voce" href="#/terra"><span>🍂</span>Compost, concimi e semi<small>Crea il cumulo, calcola paglia e concime per i tuoi metri, segui le piantine dal seme</small></a>
       <a class="card voce" href="#/ricorrenze"><span>🔁</span>Le mie attività ricorrenti<small>Concime, trattamenti e altro, con la cadenza che scegli tu</small></a>
-      ${soloFuori() ? '' : '<a class="card voce" href="#/sole"><span>☀️</span>Sole sul terreno<small>Come si muovono luce e ombre, ora per ora</small></a>'}
+      ${soloFuori() || sezione() === 'oliveto' ? '' : '<a class="card voce" href="#/sole"><span>☀️</span>Sole sul terreno<small>Come si muovono luce e ombre, ora per ora</small></a>'}
       <h2 class="sez menu-tit">🧺 Vendere e incontrarsi</h2>
       <a class="card voce" href="#/vendita"><span>🧺</span>Prenotazioni<small>Cosa metti a disposizione, il peso massimo della cassetta e le richieste ricevute</small></a>
       <a class="card voce" href="#/cassette"><span>📦</span>Cassette<small>Prepara una cassetta con più prodotti e i pesi da mettere</small></a>

@@ -988,3 +988,8 @@ table.tab .num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .uso-voce p { margin: 2px 0 6px; }
 
 .dove-ind { font-size: 1.2rem; font-weight: 600; margin: 4px 0 8px; }
+
+/* Due sezioni: Orto e Oliveto */
+.sezioni { display: flex; gap: 6px; padding: 8px 12px 0; max-width: 980px; margin: 0 auto; }
+.sezioni button { flex: 1; padding: 10px 8px; border-radius: 12px; border: 1.5px solid var(--bordo, #cfd8cf); background: var(--carta, #fff); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.sezioni button.on { background: var(--verde, #2f6b3a); border-color: var(--verde, #2f6b3a); color: #fff; }
