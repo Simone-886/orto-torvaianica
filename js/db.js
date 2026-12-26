@@ -228,10 +228,12 @@ export async function configuraLotto(id, c) {
   const base = { p_lotto: id, p_irrigazione: c.irrigazione, p_telo: c.telo, p_pacciamatura: c.pacciamatura, p_passo_cm: c.passo_cm };
   if (c.vena) {   // se il database non conosce ancora la vena, salvo il resto come prima
     const r = await sb.rpc('configura_lotto', { ...base, p_vena: c.vena });
-    if (!r.error) return r.data;
-    if (!/Could not find the function|p_vena|schema cache/i.test(r.error.message || '')) throw traduciErrore(r.error);
+    if (!r.error) return { venaSalvata: true };
+    // se il database non conosce ancora la vena, o non conosce questa scelta, salvo il resto come prima
+    if (!/Could not find the function|p_vena|schema cache|vena_check|check constraint/i.test(r.error.message || '')) throw traduciErrore(r.error);
   }
-  return ok(await sb.rpc('configura_lotto', base));
+  ok(await sb.rpc('configura_lotto', base));
+  return { venaSalvata: false };
 }
 // ---- Amministratore: autorizzazioni e associazione dei lotti ----
 export async function impostaStato(utente, stato) { return ok(await sb.rpc('imposta_stato_utente', { p_utente: utente, p_stato: stato })); }

@@ -174,6 +174,7 @@ export const TECNICHE = [
       foto: [['irrigazione-vena.jpg', 'La vena corre sul bordo del lotto: da lì parte una linea per ogni filare.'], ['irrigazione-ala.jpg', 'L\'ala gocciolante stesa lungo il filare, accanto alle piantine.']],
       cosa: 'Un tubo più grosso (la vena) corre lungo un bordo del lotto. Da lì parte uno stacco per ogni filare, con la sua ala gocciolante: il tubo sottile con un gocciolatore ogni tanto.',
       come: ['Stendi la vena sul bordo del lotto, dal lato del rubinetto, e chiudila in fondo con un tappo.',
+        'Se il rubinetto è a metà lotto, le vene sono due: una per parte, ognuna con il suo tappo in fondo.',
         'Segna sulla vena dove passa ogni filare: nello schema del lotto trovi la distanza di ogni stacco dal principio della vena.',
         'A ogni segno fora la vena e innesta un raccordo: meglio con il suo rubinettino, così chiudi i filari vuoti.',
         'Stendi l\'ala gocciolante lungo il filare, con i gocciolatori verso l\'alto, e chiudila in fondo.',

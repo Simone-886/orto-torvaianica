@@ -940,11 +940,14 @@ function attivaCambiaLotto(l) {
 const numFori = (lunghezzaM, passoCm) => Math.max(1, Math.floor((lunghezzaM * 100) / passoCm));
 
 // ---------- La vena dell'irrigazione: su che bordo corre e da che lato parte ----------
-const venaDi = (l) => { let v = l && l.vena; if (!v) { try { v = localStorage.getItem('orto-vena-' + l.id); } catch { v = null; } }
-  return ['cancello-muro', 'cancello-rete', 'fondo-muro', 'fondo-rete', 'nessuna'].includes(v) ? v : 'cancello-muro'; };
+const VENE = ['cancello-muro', 'cancello-rete', 'cancello-meta', 'fondo-muro', 'fondo-rete', 'fondo-meta', 'nessuna'];
+const venaDi = (l) => { let v = l && l.vena; let qui = null; let soloQui = false;
+  try { qui = localStorage.getItem('orto-vena-' + l.id); soloQui = localStorage.getItem('orto-vena-locale-' + l.id) === '1'; } catch { qui = null; }
+  if (!v || (soloQui && qui)) v = qui;   // se il database non ha potuto salvarla, vale quella scelta su questo telefono
+  return VENE.includes(v) ? v : 'cancello-muro'; };
 function disegnoVena(v, n = 6) {
   const [lato, inizio] = v.split('-'); const no = v === 'nessuna'; const yV = lato === 'fondo' ? 34 : 150; const x0 = 50; const x1 = 250;
-  const xs = Array.from({ length: n }, (_, k) => x0 + (k + 0.5) * ((x1 - x0) / n)); const xR = inizio === 'rete' ? x1 + 8 : x0 - 8;
+  const xs = Array.from({ length: n }, (_, k) => x0 + (k + 0.5) * ((x1 - x0) / n)); const xR = inizio === 'rete' ? x1 + 8 : inizio === 'meta' ? (x0 + x1) / 2 : x0 - 8;
   return `<svg viewBox="0 0 300 184" class="disegno-vena" role="img" aria-label="Schema del lotto con la vena dell'irrigazione">
     <rect x="${x0}" y="34" width="${x1 - x0}" height="116" rx="6" fill="var(--verde-chiaro)" stroke="var(--bordo)"/>
     ${xs.map((x) => `<line x1="${x}" y1="44" x2="${x}" y2="140" stroke="var(--verde)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9"/>`).join('')}
@@ -982,7 +985,7 @@ function viewConfigura(id) {
       <div class="etichetta">Su quale bordo corre</div>
       <div class="scelte" data-gruppo="venaLato">${[['cancello', 'Verso il cancello'], ['fondo', 'Verso il fondo'], ['nessuna', 'Non c\'è']].map(([k, t]) => `<button type="button" data-val="${k}" class="${(venaDi(l) === 'nessuna' ? 'nessuna' : venaDi(l).split('-')[0]) === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div id="venaInizioBox"><div class="etichetta">Da che lato arriva l'acqua (rubinetto)</div>
-      <div class="scelte" data-gruppo="venaInizio">${[['muro', 'Lato muro'], ['rete', 'Lato rete']].map(([k, t]) => `<button type="button" data-val="${k}" class="${(venaDi(l).split('-')[1] || 'muro') === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>` },
+      <div class="scelte" data-gruppo="venaInizio">${[['muro', 'Lato muro'], ['rete', 'Lato rete'], ['meta', 'A metà, con due vene']].map(([k, t]) => `<button type="button" data-val="${k}" class="${(venaDi(l).split('-')[1] || 'muro') === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>` },
     { t: 'Telo pacciamante', h: `<p class="muted piccolo">Il telo steso sul filare, con i fori per le piante.</p>${gruppo('telo', R.OPZIONI.telo, l.telo || 'nessuno')}` },
     { t: 'Pacciamatura naturale', h: `<p class="muted piccolo">Paglia, erba secca o altro materiale sopra la terra.</p>${gruppo('pacciamatura', R.OPZIONI.pacciamatura, l.pacciamatura || 'nessuna')}
       <div class="etichetta">Dove usi telo e pacciamatura</div>
@@ -1054,7 +1057,7 @@ function viewConfigura(id) {
       document.getElementById('riepilogo').innerHTML = [
         nuovo ? ['Filari', `${v.n} per metà, lunghi ${kg(v.lung)} m`, 'Quanti filari'] : null,
         ['Irrigazione', R.OPZIONI.irrigazione[v.irrigazione], 'Irrigazione'], v.irrigazione === 'tubo' ? null : ['Fori', `ogni ${v.passo_cm} cm`, 'Distanza tra i fori del gocciolatore'],
-        v.irrigazione === 'tubo' ? null : ['Vena', v.vena === 'nessuna' ? 'non c\'è' : `${v.vena.startsWith('cancello') ? 'verso il cancello' : 'verso il fondo'}, acqua dal lato ${v.vena.split('-')[1]}`, 'Dove passa la vena dell\'acqua'],
+        v.irrigazione === 'tubo' ? null : ['Vena', v.vena === 'nessuna' ? 'non c\'è' : `${v.vena.startsWith('cancello') ? 'verso il cancello' : 'verso il fondo'}, ${v.vena.endsWith('meta') ? 'acqua da metà lotto, due vene' : 'acqua dal lato ' + v.vena.split('-')[1]}`, 'Dove passa la vena dell\'acqua'],
         ['Telo', R.OPZIONI.telo[v.telo], 'Telo pacciamante'], ['Pacciamatura', R.OPZIONI.pacciamatura[v.pacciamatura], 'Pacciamatura naturale'], ['Dove', dove, 'Pacciamatura naturale'],
       ].filter(Boolean).map(([a2, b2, t2]) => `<li><span class="muted">${a2}</span><strong>${esc(b2)}</strong><button type="button" class="link" data-vai="${passiW.findIndex((x) => x.t === t2)}">Modifica</button></li>`).join('');
       anteprima();
@@ -1079,7 +1082,9 @@ function viewConfigura(id) {
     const v = leggi(); const btn = e.submitter; btn.disabled = true;
     const copre = (meta) => v.dove === 'tutto' || v.dove === meta;
     const r = await conErrore(async () => {
-      await db.configuraLotto(l.id, v); try { localStorage.setItem('orto-vena-' + l.id, v.vena); } catch { /* pazienza */ }
+      const esitoVena = await db.configuraLotto(l.id, v);
+      try { localStorage.setItem('orto-vena-' + l.id, v.vena);
+        if (esitoVena && esitoVena.venaSalvata === false) localStorage.setItem('orto-vena-locale-' + l.id, '1'); else localStorage.removeItem('orto-vena-locale-' + l.id); } catch { /* pazienza */ }
       if (!esistenti.length) {
         const righe = [];
         for (const meta of ['invernale', 'estiva']) for (let i = 1; i <= v.n; i++) righe.push({
@@ -1817,8 +1822,9 @@ function viewPiano(id, q) {
     const pZona = pen ? pennelli.get(pen) : null;
     const larg = META_LARGA / righe.length; // la metà del lotto è larga 12,5 m: i filari se la dividono
     const fitto = Math.max(...righe.map((f) => griglia[f.id].length - 1)) > 22;
-    const vena = venaDi(l); const sotto = vena.startsWith('cancello'); /* si guarda dal parcheggio: cancello in basso, fondo in alto */ const daRete = vena.endsWith('rete');
-    const barra = vena === 'nessuna' ? '' : `<div class="p-vena"><span>${daRete ? '' : '🚰 '}💧 Vena principale${daRete ? ' 🚰' : ''}</span></div>`;
+    const vena = venaDi(l); const sotto = vena.startsWith('cancello'); /* si guarda dal parcheggio: cancello in basso, fondo in alto */ const daMeta = vena.endsWith('meta');
+    const daRete = daMeta ? meta === 'invernale' : vena.endsWith('rete');   // con l'acqua a metà lotto, la metà invernale la riceve dal lato della rete
+    const barra = vena === 'nessuna' ? '' : `<div class="p-vena"><span>${daRete ? '' : '🚰 '}💧 ${daMeta ? 'Vena di questa metà' : 'Vena principale'}${daRete ? ' 🚰' : ''}</span></div>`;
     const dist = (f) => kg(Math.round(((daRete ? righe.length - 1 - righe.indexOf(f) : righe.indexOf(f)) + 0.5) * larg * 100) / 100);
     document.getElementById('pGriglia').innerHTML = `<div class="p-lati"><span>🧱 muro</span><span>↑ fondo del terreno</span><span>rete 🕸️</span></div>
       ${sotto ? '' : barra}
@@ -1828,7 +1834,7 @@ function viewPiano(id, q) {
           aria-label="${esc(f.nome)} foro ${i}${p ? ': ' + esc(R.infoColtura(p.specie).nome) : ''}">${p && icone ? R.infoColtura(p.specie).icona : ''}</button>`; }
       const usate = [...new Set(g.filter(Boolean))].map((k) => R.infoColtura(pennelli.get(k).specie).icona).join('');
       const inz = pZona && R.inZona(pZona.specie, meta, righe.length > 1 ? righe.indexOf(f) / (righe.length - 1) : 0.5);
-      return `<div class="p-riga"><span class="p-stacco" title="Distanza dello stacco dal principio della vena">${dist(f)} m</span><button type="button" class="p-nome ${inz ? 'zona' : ''}" data-riga="${f.id}" ${inz ? 'title="Posizione consigliata"' : ''}>${esc(f.nome.replace(/^(Invernale|Estiva)\s*/, '')) || esc(f.nome)}<small>${usate}</small></button><div class="p-fori">${celle}</div></div>`; }).join('') + `</div>${sotto ? barra : ''}<div class="p-lati"><span></span><span>↓ cancello e parcheggio: tu guardi da qui</span><span></span></div>${vena === 'nessuna' ? '' : `<p class="muted piccolo p-nota">I numeri in azzurro sono la distanza di ogni stacco dal rubinetto (lato ${daRete ? 'rete' : 'muro'}): circa ${kg(Math.round(larg * 100) / 100)} m tra un filare e il successivo.</p>`}<p class="centro-testo"><button type="button" class="link" data-go="#/configura/${l.id}">La vena è da un'altra parte? Cambia la configurazione</button></p>`;
+      return `<div class="p-riga"><span class="p-stacco" title="Distanza dello stacco dal principio della vena">${dist(f)} m</span><button type="button" class="p-nome ${inz ? 'zona' : ''}" data-riga="${f.id}" ${inz ? 'title="Posizione consigliata"' : ''}>${esc(f.nome.replace(/^(Invernale|Estiva)\s*/, '')) || esc(f.nome)}<small>${usate}</small></button><div class="p-fori">${celle}</div></div>`; }).join('') + `</div>${sotto ? barra : ''}<div class="p-lati"><span></span><span>↓ cancello e parcheggio: tu guardi da qui</span><span></span></div>${vena === 'nessuna' ? '' : `<p class="muted piccolo p-nota">I numeri in azzurro sono la distanza di ogni stacco ${daMeta ? 'dal paletto a metà lotto' : `dal rubinetto (lato ${daRete ? 'rete' : 'muro'})`}: circa ${kg(Math.round(larg * 100) / 100)} m tra un filare e il successivo.</p>`}<p class="centro-testo"><button type="button" class="link" data-go="#/configura/${l.id}">La vena è da un'altra parte? Cambia la configurazione</button></p>`;
     const p = pen && pennelli.get(pen);
     const zz = p ? R.zonaConsigliata(p.specie, meta) : null;
     document.getElementById('pConsiglio').innerHTML = p ? `<div class="consiglio"><strong>${R.infoColtura(p.specie).icona} ${esc(R.infoColtura(p.specie).nome)}</strong> ${bottoneInfo(p.specie, { tipo: p.tipo_impianto, filare: righe[0] })}
@@ -3643,6 +3649,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [133, '💧', 'Acqua che arriva a metà lotto', 'Nella configurazione del lotto, alla domanda sulla vena dell\'acqua, ora c\'è una terza scelta: "A metà, con due vene". Serve a chi mette il rubinetto con la centralina in mezzo al lotto: lo schema e le distanze degli stacchi partono da lì.', '#/lotto'],
   [132, '🫒', 'Sezione Oliveto più pulita', 'Nella sezione Oliveto ora c\'è solo quello che riguarda gli olivi: via dal calendario le voci di semine, aromi e metà invernale o estiva, e via dal menu Altro le voci dell\'orto.', '#/calendario'],
   [131, '🫒', 'Orto e Oliveto, due sezioni', 'Chi ha sia un orto sia un oliveto trova in alto due tasti, Orto e Oliveto: tocchi quello che vuoi guardare e Oggi, Lotto e Calendario mostrano solo quello.', '#/'],
   [130, '🌡️', 'Olivi giovani: i mesi seguono il clima del posto', 'Anche acqua, erba e rovi, e controllo dei legacci degli olivi giovani ora cadono nei mesi giusti per il clima di dove sta l\'oliveto, calcolati sugli ultimi 5 anni.', '#/calendario'],
