@@ -1647,7 +1647,7 @@ export function inFori(specie, passo = 50, distanza = null) {
 
 // ---- Buoni e cattivi vicini (consociazioni). livello: 'studi' = c'è ricerca a sostegno · 'tradizione' = abbinamento classico degli ortolani, senza prove solide ----
 const CAVOLI = ['cavolo', 'cavolfiore', 'broccolo', 'cime_di_rapa']; const LEGUMI = ['fagiolino', 'fagiolo', 'pisello', 'fava']; const LARGHE_V = ['zucca', 'zucchina', 'melone', 'anguria'];
-const VICINATO = [
+export const VICINATO = [
   { a: ['pomodoro'], b: ['basilico'], tipo: 'buona', livello: 'studi', forte: true, testo: 'Il basilico tra i pomodori riduce i tripidi e sembra aiutare la crescita. Un piede ogni 2–3 piante di pomodoro, a circa 30 cm dal fusto.' },
   { a: ['carota'], b: ['cipolla'], tipo: 'buona', livello: 'studi', forte: true, testo: 'In file vicine si disturbano i parassiti a vicenda: meno mosca sulla carota e meno tripidi sulla cipolla. Funziona meglio finché le cipolle sono giovani.' },
   { a: ['carota'], b: ['porro'], tipo: 'buona', livello: 'tradizione', testo: 'Abbinamento classico: si dice che la carota disturbi la tignola del porro e il porro la mosca della carota. Prove solide non ce ne sono.' },

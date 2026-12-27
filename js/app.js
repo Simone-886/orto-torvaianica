@@ -331,7 +331,7 @@ function viewComeSiUsa() {
 const senzaAccenti = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const idVoce = (pre, s) => pre + '-' + senzaAccenti(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const taglia = (s, n) => { const t = String(s || ''); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
-const SOLO_ORTO = ['#/adesso', '#/risparmiare', '#/terra', '#/vendita', '#/cassette', '#/dove', '#/eventi', '#/consigli', '#/sole', '#/piantato'];
+const SOLO_ORTO = ['#/guida/vicini', '#/adesso', '#/risparmiare', '#/terra', '#/vendita', '#/cassette', '#/dove', '#/eventi', '#/consigli', '#/sole', '#/piantato'];
 // le pagine e le parole con cui uno le cerca: [icona, titolo, due parole, indirizzo, parole in più]
 const CERCA_PAGINE = [
   ['🏠', 'Oggi', 'Il meteo, le cose da fare e cosa puoi piantare questa settimana', '#/', 'home inizio lavori da fare'],
@@ -359,6 +359,7 @@ const CERCA_PAGINE = [
   ['📖', 'Guida agli ortaggi', 'Per ogni ortaggio: come si pianta, sostegni, tagli, acqua e problemi', '#/guida', 'schede coltivare'],
   ['🛠️', 'Guida: come si fa', 'Impianto a goccia, sostegni, legature, tagli, telo', '#/guida/tecniche', 'tecniche irrigazione acqua bagnare annaffiare goccia vena sostegni legature potatura telo pacciamatura'],
   ['🐛', 'Guida: problemi e malattie', 'Come riconoscerli, perché succedono e cosa fare', '#/guida/problemi', 'malattia malattie insetti parassiti foglie gialle macchie marciume'],
+  ['🤝', 'Buoni e cattivi vicini', 'Chi sta bene accanto a chi, e chi è meglio tenere lontano', '#/guida/vicini', 'consociazioni consociazione vicino accanto insieme abbinamenti abbinare compagni fiori utili tagete nasturzio'],
   ['🔤', 'Guida: le parole dell\'orto', 'Le parole spiegate semplici', '#/guida/parole', 'significato vuol dire glossario'],
   ['💡', 'Consigli', 'Terreno, colture, rame, irrigazione', '#/consigli', 'consiglio terreno rame'],
   ['✨', 'Novità', 'Cosa è cambiato nel sito con gli ultimi aggiornamenti', '#novita', 'aggiornamenti versione cambiato nuovo'],
@@ -379,7 +380,7 @@ const CERCA_ADMIN = [
 ];
 function indiceCerca() {
   const ol = sezione() === 'oliveto'; const voci = [];
-  const metti = (g, i, t, d, l, k = '', c = '', peso = 0) => voci.push({ g, i, t, d, l, peso, nt: senzaAccenti(t), nd: senzaAccenti(d), nk: senzaAccenti(k), nc: senzaAccenti(c) });
+  const metti = (g, i, t, d, l, k = '', c = '', peso = 0, serve = '') => voci.push({ g, i, t, d, l, peso, serve: senzaAccenti(serve), nt: senzaAccenti(t), nd: senzaAccenti(d), nk: senzaAccenti(k), nc: senzaAccenti(c) });
   // quello che è tuo: le colture, i lotti, le impostazioni
   const miei = lottiMiei(); const filari = (S.dati?.filari || []).filter((f) => miei.some((l) => l.id === f.lotto_id));
   for (const c of (S.dati?.colture || [])) { const f = filari.find((x) => x.id === c.filare_id); if (!f || c.stato === 'finita') continue;
@@ -394,8 +395,11 @@ function indiceCerca() {
   for (const [i, t, d, l, k] of [...(isAdmin() && !ol ? CERCA_ADMIN : []), ...CERCA_PAGINE]) { if (ol && SOLO_ORTO.some((x) => l.startsWith(x))) continue; metti('Pagine del sito', i, t, d, l, k, '', 4); }
   // gli ortaggi
   for (const [k, x] of Object.entries(R.COLTURE)) { if (ol && k !== 'olivo') continue;
-    metti('Ortaggi', x.icona, x.nome, G.GUIDA[k] ? 'Come si pianta, sostegni, tagli, acqua e problemi' : 'Quando e come si pianta', G.GUIDA[k] ? `#/guida/${k}` : `#/adesso/${k}`, `${V.esempiDi(k).join(' ')} ${x.famiglia || ''}`, '', 3); }
+    metti('Ortaggi', x.icona, x.nome, G.GUIDA[k] ? 'Come si pianta, sostegni, tagli, acqua e problemi' : 'Quando e come si pianta', G.GUIDA[k] ? `#/guida/${k}` : `#/adesso/${k}`, `${V.esempiDi(k).join(' ')} ${x.famiglia || ''}`, '', 5); }
   if (!ol) {
+    // "vicino ai pomodori": la pagina dei vicini già aperta su quell'ortaggio. Esce solo se tra le parole scritte c'è il nome dell'ortaggio.
+    for (const k of new Set([...R.VICINATO.flatMap((r) => [...r.a, ...r.b]), ...R.FIORI_UTILI.flatMap((f) => f.con)])) { const x = R.infoColtura(k);
+      metti('Ortaggi', '🤝', `${x.nome.split(/ \(| \//)[0]}: buoni e cattivi vicini`, 'Chi gli sta bene accanto e chi è meglio tenere lontano', `#/guida/vicini?coltura=${k}`, 'vicino accanto insieme consociazione abbinare compagni', '', 1, x.nome); }
     for (const sez of G.TECNICHE) for (const v of sez.voci) metti('Guida: come si fa', sez.titolo.split(' ')[0], v.nome, sez.titolo.replace(/^\S+\s/, ''), `#/guida/tecniche?apri=tec-${v.id}`, '', [v.cosa, ...(v.come || []), v.adatto || ''].join(' '));
     for (const p of P.PROBLEMI) metti('Problemi e malattie', '🐛', p.nome, taglia(p.segni, 90), `#/guida/problemi?apri=prob-${p.id}`, p.colture.map((s) => R.infoColtura(s).nome).join(' '), Object.values(p).flat().filter((x) => typeof x === 'string').join(' '));
     for (const p of PAROLE) metti('Parole dell\'orto', '🔤', p.parola, '= ' + p.semplice, `#/guida/parole?apri=${idVoce('par', p.parola)}`, '', p.spiega);
@@ -403,30 +407,43 @@ function indiceCerca() {
   for (const [, i, t, d, l] of NOVITA) metti('Novità del sito', i, t, taglia(d, 110), l && !(ol && SOLO_ORTO.some((x) => l.startsWith(x))) ? l : '#novita', '', d);
   return voci;
 }
+const PAROLE_VUOTE = new Set(['cosa', 'come', 'dove', 'quando', 'quale', 'quali', 'chi', 'che', 'il', 'lo', 'la', 'gli', 'le', 'un', 'una', 'uno', 'di', 'da', 'in', 'con', 'su', 'per', 'tra', 'fra', 'ai', 'al', 'alla', 'alle', 'agli', 'allo',
+  'del', 'della', 'dei', 'delle', 'degli', 'dello', 'nel', 'nella', 'nei', 'sul', 'sulla', 'sui', 'ed', 'mi', 'si', 'ci', 'devo', 'posso', 'puo', 'fare', 'faccio', 'mettere', 'metto', 'sono', 'ho', 'hai', 'ha', 'non', 'piu',
+  'mio', 'mia', 'miei', 'mie', 'serve', 'servono', 'voglio', 'vorrei', 'trovo', 'trovare', 'cerco', 'pianta', 'piantare', 'pianto', 'semina', 'seminare', 'semino', 'coltivare', 'coltiva']);
 function cercaIn(indice, testo) {
   // ogni parola va trovata così com'è (anche a metà: "pomo" trova "pomodoro"), oppure come parola intera con un'altra vocale in fondo ("fave" trova "fava")
-  const parole = senzaAccenti(testo).split(/[^a-z0-9]+/).filter((p) => p.length > 1).map((p) => ({ p, inizio: new RegExp('(^|[^a-z0-9])' + p),
+  let scritte = senzaAccenti(testo).split(/[^a-z0-9]+/).filter((p) => p.length > 1);
+  const piene = scritte.filter((p) => !PAROLE_VUOTE.has(p)); if (piene.length) scritte = piene;   // "cosa mettere vicino ai pomodori" → vicino, pomodori
+  const parole = scritte.map((p) => ({ p, inizio: new RegExp('(^|[^a-z0-9])' + p),
     simile: p.length > 3 && /[aeio]$/.test(p) ? new RegExp('(^|[^a-z0-9])' + p.slice(0, -1) + '[aeio]?([^a-z0-9]|$)') : null }));
-  if (!parole.length) return [];
+  if (!parole.length) return { tutte: [], parte: [] };
   const dentro = (x, t) => t.includes(x.p) || (x.simile && x.simile.test(t));
-  const trovati = [];
-  for (const v of indice) { let punti = v.peso; let tutte = true;
+  const tutte = []; const parte = [];
+  for (const v of indice) { if (v.serve && !parole.some((x) => dentro(x, v.serve))) continue;
+    let punti = v.peso; let quante = 0;
     for (const x of parole) {
       if (dentro(x, v.nt)) punti += x.inizio.test(v.nt) || (x.simile && x.simile.test(v.nt)) ? 12 : 8;
-      else if (dentro(x, v.nk)) punti += 7; else if (dentro(x, v.nd)) punti += 3; else if (dentro(x, v.nc)) punti += 1; else { tutte = false; break; } }
-    if (tutte) trovati.push({ v, punti }); }
+      else if (dentro(x, v.nk)) punti += 7; else if (dentro(x, v.nd)) punti += 3; else if (dentro(x, v.nc)) punti += 1; else continue;
+      quante++; }
+    if (quante === parole.length) tutte.push({ v, punti }); else if (quante && !v.serve) parte.push({ v, punti, quante }); }
   // le novità sempre in fondo: raccontano una cosa, ma la pagina vera viene prima
-  return trovati.sort((a, b) => (a.v.g === 'Novità del sito') - (b.v.g === 'Novità del sito') || b.punti - a.punti).map((x) => x.v);
+  const novita = (x) => (x.v.g === 'Novità del sito' ? 1 : 0);
+  return { tutte: tutte.sort((x, y) => novita(x) - novita(y) || y.punti - x.punti).map((x) => x.v),
+    parte: parte.filter((x) => !novita(x)).sort((x, y) => y.quante - x.quante || y.punti - x.punti).map((x) => x.v) };
 }
 function esitoCerca(indice, testo) {
-  const ris = cercaIn(indice, testo);
-  if (!ris.length) return `<div class="card"><p>Non ho trovato niente per <strong>${esc(testo)}</strong>.</p>
+  const { tutte, parte } = cercaIn(indice, testo);
+  const voce = (v) => `<a class="card voce" href="${esc(v.l)}" ${v.l === '#novita' ? 'data-cerca-novita' : ''}><span>${v.i}</span>${esc(v.t)}<small>${esc(v.d)}</small></a>`;
+  if (!tutte.length && !parte.length) return `<div class="card"><p>Non ho trovato niente per <strong>${esc(testo)}</strong>.</p>
     <p class="piccolo muted">Prova con una parola sola, per esempio "acqua" o "pomodoro". Se nel sito quella cosa non c'è, scrivilo: serve a migliorarlo.</p>
     <button type="button" class="btn secondario" data-go="#/correggi">✍️ Scrivi cosa cercavi</button></div>`;
-  const gruppi = []; for (const r of ris) { let g = gruppi.find((x) => x.nome === r.g); if (!g) gruppi.push(g = { nome: r.g, voci: [] }); g.voci.push(r); }
-  return gruppi.map((g) => { const max = g.nome === 'Novità del sito' ? 3 : 8;
-    return `<h2 class="sez menu-tit">${esc(g.nome)}</h2>${g.voci.slice(0, max).map((v) => `<a class="card voce" href="${esc(v.l)}" ${v.l === '#novita' ? 'data-cerca-novita' : ''}><span>${v.i}</span>${esc(v.t)}<small>${esc(v.d)}</small></a>`).join('')}
+  const gruppi = []; for (const r of tutte) { let g = gruppi.find((x) => x.nome === r.g); if (!g) gruppi.push(g = { nome: r.g, voci: [] }); g.voci.push(r); }
+  const pieni = gruppi.map((g) => { const max = g.nome === 'Novità del sito' ? 3 : 8;
+    return `<h2 class="sez menu-tit">${esc(g.nome)}</h2>${g.voci.slice(0, max).map(voce).join('')}
       ${g.voci.length > max ? `<p class="muted piccolo">…e altri ${g.voci.length - max}: aggiungi una parola per restringere.</p>` : ''}`; }).join('');
+  // se con tutte le parole insieme esce poco, aggiungo le cose che ne contengono solo una parte
+  const vicine = tutte.length < 5 && parte.length ? `${tutte.length ? '<h2 class="sez menu-tit">Con una parte delle parole</h2>' : '<p class="muted piccolo">Non ho trovato tutte le parole insieme. Le cose più vicine:</p>'}${parte.slice(0, 6).map(voce).join('')}` : '';
+  return pieni + vicine;
 }
 const barraCerca = (testo = '') => `<form class="cerca-barra" id="cercaForm" role="search"><span aria-hidden="true">🔍</span>
   <input type="search" id="cercaTesto" value="${esc(testo)}" placeholder="Cerca nel sito…" aria-label="Cerca nel sito" autocomplete="off" enterkeyhint="search"></form>`;
@@ -3784,6 +3801,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [136, '🤝', 'Buoni e cattivi vicini in una pagina', 'Tutti gli abbinamenti ora stanno in una pagina sola: in Altro c\'è la voce "Buoni e cattivi vicini", e nella Guida la scheda "Vicini". Puoi scegliere un ortaggio e vedere solo i suoi.', '#/guida/vicini'],
   [135, '🔍', 'Cerca nel sito', 'In cima a Oggi, Lotto, Registra, Calendario e Altro c\'è la barra "Cerca nel sito": scrivi una parola e trovi pagine, ortaggi, lavori della guida, problemi e le tue colture.', '#/cerca'],
   [134, '📏', 'Distanze degli stacchi dal rubinetto', 'Nel piano del lotto le distanze degli stacchi ora partono tutte da dove sta il rubinetto. Con il rubinetto al muro si contano anche i 3 metri prima del lotto, e nella metà più lontana anche i 12,5 metri dell\'altra metà.', '#/lotto'],
   [133, '💧', 'Acqua che arriva a metà lotto', 'Nella configurazione del lotto, alla domanda sulla vena dell\'acqua, ora c\'è una terza scelta: "A metà, con due vene". Serve a chi mette il rubinetto con la centralina in mezzo al lotto: lo schema e le distanze degli stacchi partono da lì.', '#/lotto'],
@@ -4236,9 +4254,33 @@ function viewGuida(cosa, q) {
     <button class="${att === 'ortaggi' ? 'on' : ''}" data-go="#/guida">Ortaggi</button>
     <button class="${att === 'tecniche' ? 'on' : ''}" data-go="#/guida/tecniche">Tecniche</button>
     <button class="${att === 'problemi' ? 'on' : ''}" data-go="#/guida/problemi">Problemi</button>
-    <button class="${att === 'parole' ? 'on' : ''}" data-go="#/guida/parole">Parole</button></div>`;
+    <button class="${att === 'parole' ? 'on' : ''}" data-go="#/guida/parole">Parole</button>
+    <button class="${att === 'vicini' ? 'on' : ''}" data-go="#/guida/vicini">Vicini</button></div>`;
   const chiedi2 = `<div class="card"><h2>🙋 Non ti è chiaro qualcosa?</h2><p>Certe cose si capiscono meglio viste dal vero: chiedi pure, anche con una foto.</p>
     <a class="btn secondario grande" href="mailto:${esc(CONFIG.emailContatto)}?subject=${encodeURIComponent('Una domanda sull\'orto')}">✉️ Chiedi un consiglio</a></div>`;
+
+  if (cosa === 'vicini') {
+    // tutti gli abbinamenti in una pagina sola: prima erano solo dentro la scheda di ogni ortaggio
+    const filtro = (q && q.get('coltura')) || '';
+    const nome = (k) => R.infoColtura(k).nome.split(/ \(| \//)[0]; const nomi = (l) => l.map((k) => nome(k).toLowerCase()).join(', ');
+    const regole = R.VICINATO.filter((r) => !filtro || r.a.includes(filtro) || r.b.includes(filtro));
+    const riga = (r) => `<div class="vic ${r.tipo === 'evita' ? 'attento' : 'bene'}">${r.tipo === 'evita' ? '⚠️' : '✅'} <strong>${esc(nomi(r.a))}</strong> ${r.tipo === 'evita' ? 'lontano da' : 'con'} <strong>${esc(nomi(r.b))}</strong> <span class="pill">${R.ETICHETTA_VICINATO[r.livello]}</span><div class="piccolo">${esc(r.testo)}</div></div>`;
+    const buone = regole.filter((r) => r.tipo === 'buona'); const evita = regole.filter((r) => r.tipo === 'evita'); const fiori = filtro ? R.fioriPer(filtro) : R.FIORI_UTILI;
+    const specie = [...new Set([...R.VICINATO.flatMap((r) => [...r.a, ...r.b]), ...R.FIORI_UTILI.flatMap((f) => f.con)])].sort((x, y) => nome(x).localeCompare(nome(y), 'it'));
+    layout('Guida', `${schede('vicini')}
+      <label>Che cosa vuoi piantare?
+        <select id="filtroVicini"><option value="">Tutti gli ortaggi</option>
+          ${specie.map((k) => `<option value="${k}" ${k === filtro ? 'selected' : ''}>${R.infoColtura(k).icona || ''} ${esc(nome(k))}</option>`).join('')}</select></label>
+      <p class="muted piccolo">Chi sta bene accanto a chi, e chi è meglio tenere lontano.</p>
+      ${buone.length ? `<h2 class="sez">✅ Stanno bene vicini</h2><div class="card">${buone.map(riga).join('')}</div>` : ''}
+      ${evita.length ? `<h2 class="sez">⚠️ Meglio lontani</h2><div class="card">${evita.map(riga).join('')}</div>` : ''}
+      ${fiori.length ? `<h2 class="sez">🌼 Fiori utili</h2><div class="card">${fiori.map((f) => rigaFiore(f)).join('')}</div>` : ''}
+      ${!buone.length && !evita.length && !fiori.length ? '<div class="card vuoto">Per questo ortaggio non ho abbinamenti da segnalare.</div>' : ''}
+      <p class="muted piccolo">Dove è scritto "tradizione" è un abbinamento tramandato dagli ortolani, senza prove solide: provalo, ma non aspettarti miracoli. Gli stessi abbinamenti li trovi nella scheda di ogni ortaggio e nel piano del lotto.</p>`,
+    { indietro: '#/altro', attivo: 'altro' });
+    document.getElementById('filtroVicini').onchange = (e) => vai(`#/guida/vicini${e.target.value ? '?coltura=' + e.target.value : ''}`);
+    return;
+  }
 
   if (cosa === 'parole') {
     layout('Guida', `${schede('parole')}
@@ -5033,6 +5075,7 @@ function viewAltro(q) {
       <h2 class="sez menu-tit">📖 Imparare</h2>
       <a class="card voce" href="#/uso"><span>🧭</span>Come si usa il sito<small>Tutto quello che c'è, in poche righe, con il tasto per andarci</small></a>
       <a class="card voce" href="#/guida"><span>📖</span>Guida agli ortaggi<small>Come si pianta, sostegni, tagli, problemi e le parole spiegate semplici</small></a>
+      ${no(`<a class="card voce" href="#/guida/vicini"><span>🤝</span>Buoni e cattivi vicini<small>Chi sta bene accanto a chi, e chi è meglio tenere lontano</small></a>`)}
       ${no(`<a class="card voce" href="#/consigli"><span>💡</span>Consigli<small>Terreno, colture, rame, irrigazione</small></a>`)}
       <a class="card voce" href="#" id="vediNovita"><span>✨</span>Novità<small>Cosa è cambiato nel sito con gli ultimi aggiornamenti</small></a>
       <h2 class="sez menu-tit">👤 Io e il sito</h2>
