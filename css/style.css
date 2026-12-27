@@ -994,3 +994,14 @@ table.tab .num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .due-sez button { flex: 1; padding: 10px 8px; border-radius: 12px; border: 1.5px solid var(--bordo, #cfd8cf); background: var(--carta, #fff); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .due-sez button.on { background: var(--verde, #2f6b3a); border-color: var(--verde, #2f6b3a); color: #fff; }
 @media (min-width: 900px) { .due-sez { max-width: 980px; padding-top: 16px; } }
+
+/* Cerca nel sito */
+.cerca-barra { display: flex; align-items: center; gap: 8px; background: var(--carta); border: 2px solid var(--bordo); border-radius: var(--raggio); padding: 2px 12px; margin: 0 0 12px; }
+.cerca-barra:focus-within { border-color: var(--verde); }
+.cerca-barra span { font-size: 1.2rem; }
+.cerca-barra input, .cerca-barra input:focus { flex: 1; min-width: 0; margin: 0; padding: 10px 0; border: 0; outline: 0; background: transparent; box-shadow: none; }
+.cerca-idee { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+.cerca-idee button { border: 1px solid var(--bordo); background: var(--carta); color: var(--testo); border-radius: 999px; padding: 8px 14px; font: inherit; cursor: pointer; min-height: 40px; }
+.cerca-finta { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 0 0 12px; padding: 8px 12px; text-align: left; font: inherit; color: var(--muted);
+  background: var(--carta); border: 2px solid var(--bordo); border-radius: var(--raggio); cursor: text; }
+.cerca-finta span { font-size: 1.2rem; }

@@ -172,7 +172,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
     ${!indietro && dueSezioni() ? `<div class="due-sez" role="tablist" aria-label="Cosa vuoi guardare">
       <button type="button" role="tab" data-sez="orto" class="${sezione() === 'orto' ? 'on' : ''}" aria-selected="${sezione() === 'orto'}">🥬 Orto</button>
       <button type="button" role="tab" data-sez="oliveto" class="${sezione() === 'oliveto' ? 'on' : ''}" aria-selected="${sezione() === 'oliveto'}">🫒 Oliveto</button></div>` : ''}
-    <main>${corpo}</main>
+    <main>${!indietro && attivo && attivo !== 'altro' ? '<button type="button" class="cerca-finta" data-cerca-vai aria-label="Cerca nel sito"><span aria-hidden="true">🔍</span> Cerca nel sito…</button>' : ''}${corpo}</main>
     <nav class="tab">
       <a href="#/" class="${attivo === 'oggi' ? 'on' : ''}"><span>🏠</span>Oggi</a>
       <a href="#/lotto" class="${attivo === 'lotto' ? 'on' : ''}"><span>🌿</span>Lotto</a>
@@ -307,6 +307,7 @@ const USO = [
     ['Popola i dati', 'Scrivi quello che sai del terreno (tipo di terra, acqua, varietà, analisi): i consigli si adattano.', '#/popola', 'Popola i dati'],
     ['Ho sbagliato qualcosa? Correggimi', 'Se un consiglio o una data non tornano, scrivilo: arriva a chi gestisce il sito.', '#/correggi', 'Scrivi una correzione']]],
   ['🔝 I tasti in alto', [
+    ['🔍 Cerca nel sito', 'La barra in cima a Oggi, Lotto, Registra, Calendario e Altro: scrivi una parola e trovi pagine, ortaggi, lavori della guida, problemi e le tue colture.', '#/cerca', 'Cerca nel sito'],
     ['Il menu dei lotti', 'Se hai più di un lotto, scegli quale guardare. Vedi solo i tuoi.', '', ''],
     ['🔄 Le due frecce', 'Scarica l\'ultima versione del sito. Di solito non serve: quando esce una versione nuova compare una riga in alto da toccare.', '', ''],
     ['? Il punto interrogativo', 'Ti dice che versione hai su quel telefono o computer, e se è l\'ultima.', '', '']]],
@@ -325,6 +326,135 @@ function viewComeSiUsa() {
     <button class="btn secondario grande" id="usoNovita">🆕 Cosa è cambiato di recente</button>`, { indietro: '#/altro', attivo: 'altro', senzaLotto: true });
   document.getElementById('usoNovita').onclick = () => mostraNovita(true);
 }
+
+// ---------- Cerca: una barra per trovare pagine, ortaggi, guide, problemi e le proprie colture ----------
+const senzaAccenti = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const idVoce = (pre, s) => pre + '-' + senzaAccenti(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const taglia = (s, n) => { const t = String(s || ''); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
+const SOLO_ORTO = ['#/adesso', '#/risparmiare', '#/terra', '#/vendita', '#/cassette', '#/dove', '#/eventi', '#/consigli', '#/sole', '#/piantato'];
+// le pagine e le parole con cui uno le cerca: [icona, titolo, due parole, indirizzo, parole in più]
+const CERCA_PAGINE = [
+  ['🏠', 'Oggi', 'Il meteo, le cose da fare e cosa puoi piantare questa settimana', '#/', 'home inizio lavori da fare'],
+  ['＋', 'Registra un lavoro', 'Segni in due tocchi un lavoro fatto: il sito ricalcola le scadenze', '#/registra', 'attivita fatto segnare annaffiato bagnato acqua concimato trattamento'],
+  ['⚖️', 'Registra un raccolto', 'Quanto hai raccolto, anche con la foto della bilancia', '#/raccolto', 'peso bilancia chili kg raccogliere'],
+  ['🌱', 'Ho seminato o piantato', 'Segna la data di semina o di trapianto: i promemoria partono da lì', '#/piantato', 'semina trapianto data piantare'],
+  ['🌱', 'Cosa piantare adesso', 'Semi, piantine e innesti adatti al periodo, al meteo e alla luna', '#/adesso', 'seminare periodo luna mese quando'],
+  ['🌿', 'Aromatiche e peperoncini', 'Basilico, rosmarino, salvia e gli altri', '#/adesso?vista=aromi', 'aromi erbe basilico rosmarino salvia prezzemolo peperoncino'],
+  ['📅', 'Calendario', 'I lavori dei prossimi mesi, settimana per settimana', '#/calendario', 'mesi date scadenze settimana'],
+  ['🌦️', 'Meteo', 'Gli ultimi sette giorni e i prossimi sette', '#/meteo', 'pioggia temperatura vento previsioni tempo gelo caldo'],
+  ['☀️', 'Sole sul terreno', 'Come si muovono luce e ombre, ora per ora', '#/sole', 'ombra ombre luce'],
+  ['🔔', 'Notifiche', 'Un avviso sul telefono con i lavori del giorno, all\'ora che scegli', '#/notifiche', 'avvisi promemoria ricordamelo ora telefono'],
+  ['📊', 'I miei raccolti', 'Quanto hai raccolto, per mese e per ortaggio, con i grafici', '#/raccolti', 'grafici chili storico'],
+  ['📷', 'Diario con le foto', 'Foto datate del lotto e delle piante', '#/diario', 'foto fotografie immagini'],
+  ['🔁', 'Attività ricorrenti', 'Lavori da ricordare a cadenza fissa: concime, trattamenti, controlli', '#/ricorrenze', 'ripetere cadenza concime trattamenti ricorrenze'],
+  ['🍂', 'Compost, concimi e semi', 'Il cumulo a strati, quanta paglia e concime servono, le piantine dal seme', '#/terra', 'cumulo letame stallatico paglia pacciamatura semenzaio fertilizzante'],
+  ['💶', 'Risparmiare', 'Dove si spende di più in un orto e come spendere meno', '#/risparmiare', 'spese soldi costi prezzi listino'],
+  ['🧺', 'Prenotazioni', 'Metti a disposizione quello che avanza e chi vuole lo prenota', '#/vendita', 'prenotare vendere richieste negozio'],
+  ['📦', 'Cassette', 'Prepara una cassetta con più prodotti e i pesi', '#/cassette', 'cassetta vendere peso'],
+  ['🎪', 'Eventi', 'Fiere, mercatini e incontri: guarda la locandina e segnala se partecipi', '#/eventi', 'fiera mercatino locandina partecipo'],
+  ['📍', 'Dove siamo', 'L\'indirizzo e la strada per arrivare, con Google Maps', '#/dove', 'indirizzo strada mappa maps arrivare posizione'],
+  ['🫒', 'Aggiungi un oliveto', 'Un oliveto in un altro posto: meteo, gelate e lavori calcolati sul clima di lì', '#/posto/nuovo', 'olivi olive altro posto'],
+  ['📥', 'Popola i dati', 'Scrivi quello che sai del terreno: i consigli si adattano', '#/popola', 'terreno analisi varieta dati'],
+  ['🧭', 'Come si usa il sito', 'Tutto quello che c\'è, in poche righe', '#/uso', 'aiuto istruzioni spiegazione funziona'],
+  ['📖', 'Guida agli ortaggi', 'Per ogni ortaggio: come si pianta, sostegni, tagli, acqua e problemi', '#/guida', 'schede coltivare'],
+  ['🛠️', 'Guida: come si fa', 'Impianto a goccia, sostegni, legature, tagli, telo', '#/guida/tecniche', 'tecniche irrigazione acqua bagnare annaffiare goccia vena sostegni legature potatura telo pacciamatura'],
+  ['🐛', 'Guida: problemi e malattie', 'Come riconoscerli, perché succedono e cosa fare', '#/guida/problemi', 'malattia malattie insetti parassiti foglie gialle macchie marciume'],
+  ['🔤', 'Guida: le parole dell\'orto', 'Le parole spiegate semplici', '#/guida/parole', 'significato vuol dire glossario'],
+  ['💡', 'Consigli', 'Terreno, colture, rame, irrigazione', '#/consigli', 'consiglio terreno rame'],
+  ['✨', 'Novità', 'Cosa è cambiato nel sito con gli ultimi aggiornamenti', '#novita', 'aggiornamenti versione cambiato nuovo'],
+  ['👤', 'Il mio profilo', 'Nome, password, uscire dal sito', '#/profilo', 'password nome email esci uscire account cambiare'],
+  ['✍️', 'Ho sbagliato qualcosa? Correggimi', 'Se un consiglio o una data non tornano, scrivilo', '#/correggi', 'errore sbagliato segnalare correzione'],
+  ['📲', 'Installare il sito sul telefono', 'Come metterlo sulla schermata Home', '#/altro', 'installa app icona schermata home'],
+  ['🔒', 'Privacy', 'Come vengono trattati i dati', 'privacy.html', 'dati personali'],
+];
+const CERCA_ADMIN = [
+  ['🛠️', 'Amministrazione', 'Lotti, utenti, quote, piantina, accessi', '#/admin', 'amministratore gestione terreno'],
+  ['💶', 'Bilancio', 'Entrate, uscite e quote dei lotti: lo vedi solo tu', '#/bilancio', 'soldi spese quote entrate uscite imu bolletta affitto anticipo'],
+  ['📐', 'Quote e misure dei lotti', 'Paletti, distanze e superfici: i lotti si spostano trascinandoli', '#/admin?vista=quote', 'misure paletti picchetti distanze metri superficie'],
+  ['👥', 'Utenti', 'Chi autorizzare, chi ha quale lotto, persone senza account', '#/admin?vista=persone', 'persone autorizzare coltivatori account richieste cancella utente'],
+  ['🗺️', 'Lotti', 'Crea, modifica e assegna i lotti', '#/admin?vista=lotti', 'assegnare nuovo lotto area di prova'],
+  ['✏️', 'Disegna la piantina', 'Pozzo, compost e altro, messi a mano sulla piantina', '#/admin?vista=disegna', 'mappa piantina pozzo compost disegno'],
+  ['👣', 'Registro degli accessi', 'Chi ha aperto il sito e quando', '#/admin?vista=accessi', 'accessi entrato visite'],
+  ['📤', 'Raccolti di tutti e CSV', 'I raccolti di tutto il terreno, da scaricare', '#/admin?vista=esporta', 'esporta scarica excel csv'],
+];
+function indiceCerca() {
+  const ol = sezione() === 'oliveto'; const voci = [];
+  const metti = (g, i, t, d, l, k = '', c = '', peso = 0) => voci.push({ g, i, t, d, l, peso, nt: senzaAccenti(t), nd: senzaAccenti(d), nk: senzaAccenti(k), nc: senzaAccenti(c) });
+  // quello che è tuo: le colture, i lotti, le impostazioni
+  const miei = lottiMiei(); const filari = (S.dati?.filari || []).filter((f) => miei.some((l) => l.id === f.lotto_id));
+  for (const c of (S.dati?.colture || [])) { const f = filari.find((x) => x.id === c.filare_id); if (!f || c.stato === 'finita') continue;
+    const info = R.infoColtura(c.specie); const lotto = miei.find((l) => l.id === f.lotto_id);
+    metti('Nel mio orto', info.icona, `${info.nome}${c.varieta ? ' ' + c.varieta : ''}`, `${lotto ? lotto.nome + ' · ' : ''}${f.nome} · ${c.stato === 'programmata' ? 'in programma' : 'in campo'}`, `#/coltura/${c.id}`, '', '', 6); }
+  for (const l of miei) {
+    if (eOliveto(l)) { metti('Nel mio orto', '🫒', l.nome, 'La pagina del tuo oliveto', `#/lotto/${l.id}`, 'oliveto olivi olive', '', 6); continue; }
+    metti('Nel mio orto', '🌿', l.nome, 'I filari e cosa c\'è in ognuno', `#/lotto/${l.id}`, 'filari lotto', '', 6);
+    metti('Nel mio orto', '💧', `Impostazioni di ${l.nome}`, 'Irrigazione, vena dell\'acqua, telo e pacciamatura', `#/configura/${l.id}`, 'configura configurazione irrigazione goccia centralina vena rubinetto acqua telo pacciamatura fori impianto', '', 6);
+    if (!eFuori(l)) metti('Nel mio orto', '📏', `Piano di ${l.nome}`, 'Cosa va in ogni foro e la distanza degli stacchi dal rubinetto', `#/piano/${l.id}`, 'schema stacchi distanze fori disegno piantare vena', '', 6); }
+  // le pagine del sito
+  for (const [i, t, d, l, k] of [...(isAdmin() && !ol ? CERCA_ADMIN : []), ...CERCA_PAGINE]) { if (ol && SOLO_ORTO.some((x) => l.startsWith(x))) continue; metti('Pagine del sito', i, t, d, l, k, '', 4); }
+  // gli ortaggi
+  for (const [k, x] of Object.entries(R.COLTURE)) { if (ol && k !== 'olivo') continue;
+    metti('Ortaggi', x.icona, x.nome, G.GUIDA[k] ? 'Come si pianta, sostegni, tagli, acqua e problemi' : 'Quando e come si pianta', G.GUIDA[k] ? `#/guida/${k}` : `#/adesso/${k}`, `${V.esempiDi(k).join(' ')} ${x.famiglia || ''}`, '', 3); }
+  if (!ol) {
+    for (const sez of G.TECNICHE) for (const v of sez.voci) metti('Guida: come si fa', sez.titolo.split(' ')[0], v.nome, sez.titolo.replace(/^\S+\s/, ''), `#/guida/tecniche?apri=tec-${v.id}`, '', [v.cosa, ...(v.come || []), v.adatto || ''].join(' '));
+    for (const p of P.PROBLEMI) metti('Problemi e malattie', '🐛', p.nome, taglia(p.segni, 90), `#/guida/problemi?apri=prob-${p.id}`, p.colture.map((s) => R.infoColtura(s).nome).join(' '), Object.values(p).flat().filter((x) => typeof x === 'string').join(' '));
+    for (const p of PAROLE) metti('Parole dell\'orto', '🔤', p.parola, '= ' + p.semplice, `#/guida/parole?apri=${idVoce('par', p.parola)}`, '', p.spiega);
+  }
+  for (const [, i, t, d, l] of NOVITA) metti('Novità del sito', i, t, taglia(d, 110), l && !(ol && SOLO_ORTO.some((x) => l.startsWith(x))) ? l : '#novita', '', d);
+  return voci;
+}
+function cercaIn(indice, testo) {
+  // ogni parola va trovata così com'è (anche a metà: "pomo" trova "pomodoro"), oppure come parola intera con un'altra vocale in fondo ("fave" trova "fava")
+  const parole = senzaAccenti(testo).split(/[^a-z0-9]+/).filter((p) => p.length > 1).map((p) => ({ p, inizio: new RegExp('(^|[^a-z0-9])' + p),
+    simile: p.length > 3 && /[aeio]$/.test(p) ? new RegExp('(^|[^a-z0-9])' + p.slice(0, -1) + '[aeio]?([^a-z0-9]|$)') : null }));
+  if (!parole.length) return [];
+  const dentro = (x, t) => t.includes(x.p) || (x.simile && x.simile.test(t));
+  const trovati = [];
+  for (const v of indice) { let punti = v.peso; let tutte = true;
+    for (const x of parole) {
+      if (dentro(x, v.nt)) punti += x.inizio.test(v.nt) || (x.simile && x.simile.test(v.nt)) ? 12 : 8;
+      else if (dentro(x, v.nk)) punti += 7; else if (dentro(x, v.nd)) punti += 3; else if (dentro(x, v.nc)) punti += 1; else { tutte = false; break; } }
+    if (tutte) trovati.push({ v, punti }); }
+  // le novità sempre in fondo: raccontano una cosa, ma la pagina vera viene prima
+  return trovati.sort((a, b) => (a.v.g === 'Novità del sito') - (b.v.g === 'Novità del sito') || b.punti - a.punti).map((x) => x.v);
+}
+function esitoCerca(indice, testo) {
+  const ris = cercaIn(indice, testo);
+  if (!ris.length) return `<div class="card"><p>Non ho trovato niente per <strong>${esc(testo)}</strong>.</p>
+    <p class="piccolo muted">Prova con una parola sola, per esempio "acqua" o "pomodoro". Se nel sito quella cosa non c'è, scrivilo: serve a migliorarlo.</p>
+    <button type="button" class="btn secondario" data-go="#/correggi">✍️ Scrivi cosa cercavi</button></div>`;
+  const gruppi = []; for (const r of ris) { let g = gruppi.find((x) => x.nome === r.g); if (!g) gruppi.push(g = { nome: r.g, voci: [] }); g.voci.push(r); }
+  return gruppi.map((g) => { const max = g.nome === 'Novità del sito' ? 3 : 8;
+    return `<h2 class="sez menu-tit">${esc(g.nome)}</h2>${g.voci.slice(0, max).map((v) => `<a class="card voce" href="${esc(v.l)}" ${v.l === '#novita' ? 'data-cerca-novita' : ''}><span>${v.i}</span>${esc(v.t)}<small>${esc(v.d)}</small></a>`).join('')}
+      ${g.voci.length > max ? `<p class="muted piccolo">…e altri ${g.voci.length - max}: aggiungi una parola per restringere.</p>` : ''}`; }).join('');
+}
+const barraCerca = (testo = '') => `<form class="cerca-barra" id="cercaForm" role="search"><span aria-hidden="true">🔍</span>
+  <input type="search" id="cercaTesto" value="${esc(testo)}" placeholder="Cerca nel sito…" aria-label="Cerca nel sito" autocomplete="off" enterkeyhint="search"></form>`;
+// base: l'indirizzo della pagina, così tornando indietro da un risultato ritrovi la ricerca. menu: il blocco da nascondere mentre si cerca.
+function attivaCerca({ base, menu = null }) {
+  const inp = document.getElementById('cercaTesto'); const box = document.getElementById('cercaEsito'); const indice = indiceCerca();
+  const idee = ['acqua', 'pomodoro', 'raccolto', 'notifiche', 'compost', 'malattie', ...(isAdmin() ? ['bilancio', 'misure'] : [])];
+  const mostra = () => { const t = inp.value.trim(); const pieno = t.length > 1;
+    box.innerHTML = pieno ? esitoCerca(indice, t) : (menu ? '' : `<p class="muted piccolo">Scrivi una parola. Per esempio:</p><div class="cerca-idee">${idee.map((x) => `<button type="button" data-idea="${x}">${x}</button>`).join('')}</div>`);
+    if (menu) document.getElementById(menu).classList.toggle('nascosto', pieno);
+    try { history.replaceState(null, '', pieno ? `${base}?q=${encodeURIComponent(t)}` : base); } catch { /* pazienza */ } };
+  inp.oninput = mostra;
+  document.getElementById('cercaForm').onsubmit = (e) => { e.preventDefault(); inp.blur(); };
+  box.onclick = (e) => { if (e.target.closest('[data-cerca-novita]')) { e.preventDefault(); mostraNovita(true); }
+    const idea = e.target.closest('[data-idea]'); if (idea) { inp.value = idea.dataset.idea; mostra(); } };
+  mostra();
+}
+function viewCerca(q) {
+  layout('Cerca', `${barraCerca(q.get('q') || '')}<div class="menu" id="cercaEsito"></div>`, { indietro: '#/', senzaLotto: true });
+  attivaCerca({ base: '#/cerca' });
+  const inp = document.getElementById('cercaTesto'); inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch { /* pazienza */ }
+}
+// il tasto con la lente: apre la tastiera subito, anche su iPhone, e poi passa alla pagina Cerca
+document.addEventListener('click', (e) => { if (!e.target.closest('[data-cerca-vai]')) return; e.preventDefault();
+  const finto = document.createElement('input'); finto.setAttribute('aria-hidden', 'true'); finto.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;margin:0;min-height:0';
+  document.body.appendChild(finto); finto.focus(); setTimeout(() => finto.remove(), 1500); vai('#/cerca'); });
+// apre la voce giusta della guida quando ci si arriva dalla ricerca
+function apriVoceGuida(q) { const el = q && q.get('apri') && document.getElementById(q.get('apri')); if (el) { el.open = true; setTimeout(() => el.scrollIntoView({ block: 'start' }), 60); } }
 
 // ---------- "Come funziona": la presentazione per chi arriva da visitatore ----------
 // Ogni pagina: icona, titolo, due righe e un esempio disegnato come nel sito. Gli esempi sono inventati.
@@ -445,7 +575,8 @@ async function render() {
     if (a === 'consigli') return viewConsigli();
     if (a === 'uso') return viewComeSiUsa();
     if (a === 'dove') return viewDove(q);
-    if (a === 'altro') return viewAltro();
+    if (a === 'altro') return viewAltro(q);
+    if (a === 'cerca') return viewCerca(q);
     if (a === 'profilo') return viewProfilo();
     if (a === 'admin' && isAdmin()) {
       if (b === 'lotto') return viewFormLotto(c === 'nuovo' || c === 'prova' ? null : c, c === 'prova');
@@ -3653,6 +3784,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [135, '🔍', 'Cerca nel sito', 'In cima a Oggi, Lotto, Registra, Calendario e Altro c\'è la barra "Cerca nel sito": scrivi una parola e trovi pagine, ortaggi, lavori della guida, problemi e le tue colture.', '#/cerca'],
   [134, '📏', 'Distanze degli stacchi dal rubinetto', 'Nel piano del lotto le distanze degli stacchi ora partono tutte da dove sta il rubinetto. Con il rubinetto al muro si contano anche i 3 metri prima del lotto, e nella metà più lontana anche i 12,5 metri dell\'altra metà.', '#/lotto'],
   [133, '💧', 'Acqua che arriva a metà lotto', 'Nella configurazione del lotto, alla domanda sulla vena dell\'acqua, ora c\'è una terza scelta: "A metà, con due vene". Serve a chi mette il rubinetto con la centralina in mezzo al lotto: lo schema e le distanze degli stacchi partono da lì.', '#/lotto'],
   [132, '🫒', 'Sezione Oliveto più pulita', 'Nella sezione Oliveto ora c\'è solo quello che riguarda gli olivi: via dal calendario le voci di semine, aromi e metà invernale o estiva, e via dal menu Altro le voci dell\'orto.', '#/calendario'],
@@ -4061,7 +4193,7 @@ function viewFormCassetta(id, q) {
 
 // ---------- Guida: piantare, sostenere, legare, tagliare ----------
 function schedaTecnica(v, nota) {
-  return `<details class="card tecnica"><summary>${esc(v.nome)}</summary>
+  return `<details class="card tecnica" id="tec-${esc(v.id)}"><summary>${esc(v.nome)}</summary>
     ${nota ? `<p class="consiglio">${esc(nota)}</p>` : ''}
     ${v.disegno ? G.DISEGNI[v.disegno] : ''}
     ${(v.foto || []).map(([f, t]) => `<figure class="foto-guida"><img src="img/${f}" alt="${esc(t)}" loading="lazy"><figcaption>${esc(t)}</figcaption></figure>`).join('')}
@@ -4080,7 +4212,7 @@ function schedaTipo(t, aperta = false, specie = '') {
     ${t.dist ? `<p class="piccolo"><strong>Distanza sulla fila:</strong> ${t.dist >= 100 ? String(t.dist / 100).replace('.', ',') + ' m' : t.dist + ' cm'}</p>` : ''}</details>`;
 }
 function schedaProblema(p) {
-  return `<details class="card tecnica problema"><summary>${esc(p.nome)}</summary>
+  return `<details class="card tecnica problema" id="prob-${esc(p.id)}"><summary>${esc(p.nome)}</summary>
     ${P.DISEGNI_P[p.disegno] || ''}
     <p><strong>Come si riconosce.</strong> ${esc(p.segni)}</p>
     <p class="piccolo"><a class="btn secondario piccolo-btn" href="${P.linkFoto(p)}" target="_blank" rel="noopener">🔎 Vedi foto vere</a>
@@ -4109,11 +4241,12 @@ function viewGuida(cosa, q) {
     <a class="btn secondario grande" href="mailto:${esc(CONFIG.emailContatto)}?subject=${encodeURIComponent('Una domanda sull\'orto')}">✉️ Chiedi un consiglio</a></div>`;
 
   if (cosa === 'parole') {
-    return layout('Guida', `${schede('parole')}
+    layout('Guida', `${schede('parole')}
       <p class="muted piccolo">Le parole dell'orto spiegate semplici. Tocca "video" per vedere come si fa.</p>
-      ${PAROLE.slice().sort((x, y) => x.parola.localeCompare(y.parola, 'it')).map((p) => `<details class="card tecnica"><summary>${esc(p.parola)} <span class="muted piccolo">= ${esc(p.semplice)}</span></summary>
+      ${PAROLE.slice().sort((x, y) => x.parola.localeCompare(y.parola, 'it')).map((p) => `<details class="card tecnica" id="${idVoce('par', p.parola)}"><summary>${esc(p.parola)} <span class="muted piccolo">= ${esc(p.semplice)}</span></summary>
         <p>${esc(p.spiega)}</p><p><a class="btn secondario piccolo-btn" href="${linkVideoParola(p)}" target="_blank" rel="noopener">▶️ Guarda un video su YouTube</a></p></details>`).join('')}
       ${chiedi2}`, { indietro: '#/altro', attivo: 'altro' });
+    return apriVoceGuida(q);
   }
 
   if (cosa === 'problemi') {
@@ -4128,14 +4261,15 @@ function viewGuida(cosa, q) {
       ${tipi.map(([k, t]) => { const ps = lista.filter((x) => x.tipo === k); return ps.length ? `<h2 class="sez">${t.nome}</h2>${ps.map(schedaProblema).join('')}` : ''; }).join('')}
       ${NOTA_PRODOTTI}`, { indietro: '#/altro', attivo: 'altro' });
     document.getElementById('filtroProblemi').onchange = (e) => vai(`#/guida/problemi${e.target.value ? '?coltura=' + e.target.value : ''}`);
-    return;
+    return apriVoceGuida(q);
   }
 
   if (cosa === 'tecniche') {
-    return layout('Guida', `${schede('tecniche')}
+    layout('Guida', `${schede('tecniche')}
       <p class="muted piccolo">Tocca una voce per aprirla.</p>
       ${G.TECNICHE.map((sez) => `<h2 class="sez">${sez.titolo}</h2>${sez.voci.map((v) => schedaTecnica(v)).join('')}`).join('')}`,
     { indietro: '#/altro', attivo: 'altro' });
+    return apriVoceGuida(q);
   }
 
   const g = cosa && G.GUIDA[cosa]; const c = cosa && R.COLTURE[cosa];
@@ -4868,11 +5002,12 @@ async function viewBilancio(q) {
 // ---------------------------------------------------------------------
 // ALTRO, PROFILO
 // ---------------------------------------------------------------------
-function viewAltro() {
+function viewAltro(q) {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone;
   const ol = sezione() === 'oliveto'; const no = (h) => (ol ? '' : h);
   layout('Altro', `
-    <div class="menu">
+    ${barraCerca((q && q.get('q')) || '')}<div class="menu" id="cercaEsito"></div>
+    <div class="menu" id="menuAltro">
       ${isAdmin() && !ol ? '<h2 class="sez menu-tit">🛠️ Gestione del terreno</h2>' : ''}
       ${isAdmin() && !ol ? '<a class="card voce" href="#/admin"><span>🛠️</span>Amministrazione<small>Tutti i lotti, assegnazioni, raccolti, CSV</small></a>' : ''}
       ${isAdmin() && !ol ? '<a class="card voce" href="#/bilancio"><span>💶</span>Bilancio<small>Quote, anticipi e spese del terreno: lo vedi solo tu</small></a>' : ''}
@@ -4908,9 +5043,10 @@ function viewAltro() {
       ${ios ? '<div class="card voce"><span>📲</span>Per installare su iPhone<small>Safari → tasto Condividi → "Aggiungi alla schermata Home"</small></div>' : ''}
     </div>
     <p class="muted piccolo centro-testo">Versione ${NOVITA_ULTIMA} del sito · <button type="button" class="link" data-aggiorna-sito>🔄 Aggiorna adesso</button></p>`, { attivo: 'altro' });
+  attivaCerca({ base: '#/altro', menu: 'menuAltro' });
   document.getElementById('vediNovita').onclick = (e) => { e.preventDefault(); mostraNovita(true); };
   const bi = document.getElementById('installa');
-  if (bi) bi.onclick = async () => { S.installa.prompt(); await S.installa.userChoice; S.installa = null; viewAltro(); };
+  if (bi) bi.onclick = async () => { S.installa.prompt(); await S.installa.userChoice; S.installa = null; viewAltro(q); };
 }
 
 function viewProfilo() {
