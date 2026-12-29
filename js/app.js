@@ -157,7 +157,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
       ${mieiSel.map((l) => `<option value="${l.id}" ${String(S.lottoSel) === String(l.id) || (mieiSel.length === 1 && S.lottoSel === 'tutti') ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
       ${altroScelto ? `<option value="${altroScelto.id}" selected>${esc(altroScelto.nome)} (di un altro)</option>` : ''}
       ${isAdmin() && S.lottoSel === 'terreno' ? '<option value="terreno" selected>🛠️ Tutto il terreno</option>' : ''}
-    </select>` : (mieiSel[0] ? `<span class="pill">${esc(mieiSel[0].nome)}</span>` : '');
+    </select>` : (mieiSel[0] && !indietro ? `<span class="pill">${esc(mieiSel[0].nome)}</span>` : ''); // nelle pagine interne il nome del lotto toglierebbe spazio al titolo
   const nCoda = db.coda().length;
   $app.innerHTML = `
     <header class="barra">
@@ -334,7 +334,7 @@ function viewComeSiUsa() {
 const senzaAccenti = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const idVoce = (pre, s) => pre + '-' + senzaAccenti(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const taglia = (s, n) => { const t = String(s || ''); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
-const SOLO_ORTO = ['#/guida/vicini', '#/adesso', '#/risparmiare', '#/terra', '#/vendita', '#/cassette', '#/dove', '#/eventi', '#/consigli', '#/sole', '#/piantato'];
+const SOLO_ORTO = ['#/acqua', '#/terra?apri=scorte', '#/guida/vicini', '#/adesso', '#/risparmiare', '#/terra', '#/vendita', '#/cassette', '#/dove', '#/eventi', '#/consigli', '#/sole', '#/piantato'];
 // le pagine e le parole con cui uno le cerca: [icona, titolo, due parole, indirizzo, parole in più]
 const CERCA_PAGINE = [
   ['🏠', 'Oggi', 'Il meteo, le cose da fare e cosa puoi piantare questa settimana', '#/', 'home inizio lavori da fare'],
@@ -366,6 +366,8 @@ const CERCA_PAGINE = [
   ['🤝', 'Buoni e cattivi vicini', 'Chi sta bene accanto a chi, e chi è meglio tenere lontano', '#/guida/vicini', 'consociazioni consociazione vicino accanto insieme abbinamenti abbinare compagni fiori utili tagete nasturzio'],
   ['🔤', 'Guida: le parole dell\'orto', 'Le parole spiegate semplici', '#/guida/parole', 'significato vuol dire glossario'],
   ['💡', 'Consigli', 'Terreno, colture, rame, irrigazione', '#/consigli', 'consiglio terreno rame'],
+  ['💧', 'Acqua e irrigazione', 'Come arriva l\'acqua al lotto, quando c\'è e cosa collegare al rubinetto', '#/acqua', 'acqua irrigazione rubinetto pompa pozzo riduttore pressione filtro centralina orari turni goccia tubo'],
+  ['🌰', 'Scorte di semi', 'I semi che hai in casa: quanti, di che anno, quando seminarli', '#/terra?apri=scorte', 'semi bustine scorta scorte semenza sementi scadenza vecchi germinano'],
   ['✨', 'Novità', 'Cosa è cambiato nel sito con gli ultimi aggiornamenti', '#novita', 'aggiornamenti versione cambiato nuovo'],
   ['👤', 'Il mio profilo', 'Nome, password, uscire dal sito', '#/profilo', 'password nome email esci uscire account cambiare'],
   ['✍️', 'Ho sbagliato qualcosa? Correggimi', 'Se un consiglio o una data non tornano, scrivilo', '#/correggi', 'errore sbagliato segnalare correzione'],
@@ -594,6 +596,7 @@ async function render() {
     if (a === 'diario') return viewDiario(q);
     if (a === 'bilancio' && isAdmin()) return viewBilancio(q);
     if (a === 'consigli') return viewConsigli();
+    if (a === 'acqua') return viewAcqua();
     if (a === 'uso') return viewComeSiUsa();
     if (a === 'dove') return viewDove(q);
     if (a === 'altro') return viewAltro(q);
@@ -2301,7 +2304,7 @@ function viewLotto(id, q = new URLSearchParams()) {
   const colture = d.colture.filter((c) => c.lotto_id === l.id);
   const anno = oggi().slice(0, 4);
   const kgAnno = d.raccolti.filter((r) => r.lotto_id === l.id && r.data.startsWith(anno)).reduce((s, r) => s + Number(r.kg), 0);
-  const ultime = d.attivita.filter((a) => a.lotto_id === l.id).slice(0, 8);
+  const ultime = d.attivita.filter((a) => a.lotto_id === l.id && !T.eScorta(a)).slice(0, 8); // le scorte di semi sono salvate come note: qui non servono
 
   const blocco = (meta, titolo) => {
     const fs = filari.filter((f) => (f.meta || '') === meta);
@@ -3865,6 +3868,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [142, '💧', 'Acqua, scorte di semi e ultime icone', 'In Altro ci sono due pagine nuove. "Acqua e irrigazione": come arriva l\'acqua al lotto, quando c\'è e cosa collegare al rubinetto, con il riduttore di pressione obbligatorio. "Scorte di semi": segni i semi che hai in casa e il sito ti dice quando seminarli e se sono ancora buoni. Icone disegnate anche negli avvisi, nei lavori e nei pulsanti.', '#/altro'],
   [141, '🎨', 'Icone nuove e pagine più ordinate', 'Nei menu e nelle barre ci sono icone disegnate, tutte dello stesso stile, al posto delle faccine. La pagina "Altro" è a riquadri colorati per gruppo ed è lunga la metà. Calendario con i filtri più leggeri, pagina di ingresso rifatta.', '#/altro'],
   [140, '🗂️', 'Oggi più corta e ordinata', 'Quando lo stesso lavoro riguarda più colture (per esempio zappare, o segnare i kg) ora è una scheda sola, con una riga e un tasto per ogni coltura. Sul computer la pagina Oggi è su due colonne: a sinistra i lavori, a destra cosa piantare e la piantina.', '#/'],
   [139, '🎨', 'Grafica rinfrescata', 'Pulsanti più grandi e tondi, schede con una leggera ombra, menu in basso più chiaro. Nei lavori da fare "Come si fa", "Ricordamelo" e "Nascondi" sono diventati pulsanti veri. Nel piano del lotto le distanze degli stacchi non si accavallano più e nel Bilancio le cifre restano su una riga.', '#/'],
@@ -4419,6 +4423,53 @@ function viewGuida(cosa, q) {
   { indietro: '#/altro', attivo: 'altro' });
 }
 
+// ---------- Acqua e irrigazione: come arriva l'acqua al lotto e cosa collegare al rubinetto ----------
+function viewAcqua() {
+  const blu = '#2f7fb8';
+  const stacchi = Array.from({ length: 10 }, (_, i) => `<line x1="${88 + i * 25}" y1="150" x2="${88 + i * 25}" y2="38" stroke="${blu}" stroke-width="1.5"/>`).join('');
+  const schema = `<svg class="acqua-schema" viewBox="0 0 340 204" role="img" aria-label="Schema: il tubo principale corre lungo il muro, ogni lotto ha il suo rubinetto al muro; dal rubinetto un tubo interrato attraversa il passaggio di 3 metri e arriva alla vena, da cui parte uno stacco per ogni filare.">
+    <rect x="4" y="8" width="16" height="170" rx="3" fill="#b9a58a"/><line x1="12" y1="8" x2="12" y2="178" stroke="${blu}" stroke-width="4" stroke-linecap="round"/>
+    <rect x="74" y="24" width="250" height="140" rx="6" fill="var(--verde-chiaro)" stroke="var(--verde)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <line x1="199" y1="28" x2="199" y2="144" stroke="var(--verde)" stroke-width="1" stroke-dasharray="3 4" opacity=".6"/>
+    ${stacchi}
+    <line x1="20" y1="150" x2="74" y2="150" stroke="${blu}" stroke-width="3" stroke-dasharray="6 4"/>
+    <line x1="74" y1="150" x2="318" y2="150" stroke="${blu}" stroke-width="5" stroke-linecap="round"/><line x1="318" y1="143" x2="318" y2="157" stroke="${blu}" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="12" cy="150" r="8" fill="var(--carta)" stroke="${blu}" stroke-width="3"/><circle cx="12" cy="150" r="2.5" fill="${blu}"/>
+    <g font-size="11" fill="currentColor" font-family="inherit">
+      <text x="136" y="19" text-anchor="middle">metà invernale</text><text x="262" y="19" text-anchor="middle">metà estiva</text>
+      <text x="47" y="142" text-anchor="middle">3 m</text><text x="47" y="166" text-anchor="middle" opacity=".75">passaggio</text>
+      <text x="196" y="176" text-anchor="middle" font-weight="700" fill="${blu}">vena lungo il bordo del lotto</text>
+      <text x="4" y="194" font-weight="700" fill="${blu}">● rubinetto del lotto</text><text x="336" y="194" text-anchor="end" opacity=".75">↓ cancello e parcheggio</text>
+      <text x="30" y="60" opacity=".75">tubo</text><text x="30" y="72" opacity=".75">principale</text><text x="30" y="84" opacity=".75">sul muro</text>
+    </g></svg>`;
+  const passo = (n, titolo, testo, forte = false) => `<li class="${forte ? 'forte' : ''}"><span class="ac-n">${n}</span><div><strong>${titolo}</strong><div class="piccolo">${testo}</div></div></li>`;
+  layout('Acqua e irrigazione', `
+    <div class="card"><h2>Come arriva l'acqua</h2>
+      <p>L'acqua viene dal pozzo. Un tubo principale corre lungo il muro e <strong>ogni lotto ha il suo rubinetto</strong>, su un paletto, con l'attacco da ¾ di pollice (quello dei rubinetti da giardino).</p>
+      <p>Il rubinetto è già pronto. <strong>Dal rubinetto in poi l'impianto è tuo</strong>: colleghi quello che vuoi.</p>
+      ${schema}
+      <p class="muted piccolo">Disegno visto dal parcheggio: il muro è a sinistra. Il lotto comincia a 3 metri dal muro: quel tratto è un passaggio, quindi il tubo lì va interrato.</p></div>
+    <div class="card evidenza"><h2>🕗 Quando c'è l'acqua</h2>
+      <p><strong>Di giorno, dal mattino fino a sera.</strong> Di notte la pompa è spenta: se un tubo si rompe, l'acqua non corre tutta la notte.</p>
+      <p class="piccolo">Non ci sono turni tra i lotti. Se usi una centralina, falla partire di giorno: di notte non arriverebbe acqua.</p></div>
+    <div class="card"><h2>Cosa colleghi al rubinetto, in ordine</h2>
+      <ol class="ac-passi">
+        ${passo(1, 'Centralina a batteria', 'Solo se vuoi l\'acqua automatica. Si avvita al rubinetto e apre e chiude da sola all\'ora che scegli.')}
+        ${passo(2, 'Filtro a rete (120 mesh)', 'Ferma sabbia e sporco prima che arrivino ai gocciolatori. Va aperto e sciacquato ogni tanto.')}
+        ${passo(3, 'Riduttore di pressione da 1 bar: obbligatorio', 'La pompa spinge molto più forte di quanto reggono le ali gocciolanti, che lavorano a circa 1 bar. Senza riduttore i raccordi saltano e le ali si spaccano.', true)}
+        ${passo(4, 'Tubo fino al lotto, interrato', 'Dal paletto del rubinetto al bordo del lotto ci sono 3 metri di passaggio: il tubo va sotto terra, così non ci si inciampa e non si schiaccia.')}
+        ${passo(5, 'La vena', 'Un tubo più grosso steso lungo il bordo del lotto, chiuso in fondo con un tappo.')}
+        ${passo(6, 'Uno stacco per ogni filare', 'Meglio con il suo rubinettino, così chiudi i filari vuoti. Da ogni stacco parte l\'ala gocciolante, chiusa in fondo.')}
+      </ol>
+      <p class="muted piccolo">L'ordine conta: prima il filtro, poi il riduttore, poi i tubi. Se usi il telo, l'ala gocciolante va stesa sotto.</p></div>
+    <div class="card"><h2>Buone abitudini</h2>
+      <ul class="elenco"><li>La prima volta apri l'acqua con i fondi dei tubi aperti, per far uscire la terra. Poi chiudi e controlla che ogni gocciolatore goccioli.</li>
+      <li>Se vedi una perdita, chiudi il tuo rubinetto e avvisa chi gestisce il terreno.</li>
+      <li>Usa raccordi ad avvitare: tengono meglio di quelli a pressione.</li></ul></div>
+    <button class="btn grande" data-go="#/guida/tecniche?apri=tec-vena">📖 Come si monta l'impianto a goccia</button>
+    <button class="btn secondario grande" data-go="#/lotto">🗺️ Lo schema del mio lotto, con le distanze degli stacchi</button>`, { indietro: '#/altro', attivo: 'altro' });
+}
+
 function viewConsigli() {
   layout('Consigli', `
     <h2 class="sez">Il nostro terreno</h2>
@@ -4446,6 +4497,17 @@ function viewTerra(q) {
   const ids = new Set(lotti.map((l) => l.id));
   const cumuli = (S.dati.ricorrenze || []).filter((x) => ids.has(x.lotto_id) && T.eCompost(x));
   const semine = S.dati.attivita.map(T.leggiSemina).filter((s) => s && ids.has(s.lotto_id)).sort((a, b) => (a.data < b.data ? 1 : -1));
+  const scorte = S.dati.attivita.map(T.leggiScorta).filter((s) => s && ids.has(s.lotto_id)).sort((a, b) => R.infoColtura(a.specie).nome.localeCompare(R.infoColtura(b.specie).nome, 'it'));
+  const meseOra = Number(og.slice(5, 7)); const annoOra = Number(og.slice(0, 4));
+  const siSemina = (k) => (R.COLTURE[k]?.semina || []).includes(meseOra);
+  const quantoScorta = (s) => `${String(s.quanti).replace('.', ',')} ${s.unita === 'bustine' && s.quanti === 1 ? 'bustina' : s.unita}`;
+  const schedaScorta = (s) => { const c = R.infoColtura(s.specie); const st = T.statoScorta(s, annoOra); const mesi = R.COLTURE[s.specie]?.semina || [];
+    return `<div class="t-scheda sc-scheda ${st.livello}"><div class="riga-tit"><strong>${c.icona} ${esc(c.nome)}${s.varieta ? ' <span class="muted">' + esc(s.varieta) + '</span>' : ''}</strong><span class="pill ${s.quanti ? '' : 'grigia'}">${s.quanti ? quantoScorta(s) : 'finiti'}</span></div>
+      <div class="piccolo">${siSemina(s.specie) && s.quanti ? '<span class="pill mia">si semina adesso</span> ' : ''}${mesi.length ? 'Si semina ' + esc(R.periodo(mesi)) + (T.haSemenzaio(s.specie) ? ', in semenzaio' : T.SEMINA_IN_CAMPO.includes(s.specie) ? ', direttamente in campo' : '') + '.' : 'Di solito si parte dalla piantina.'}</div>
+      <div class="piccolo ${st.livello === 'vecchi' ? 'avviso-testo' : 'muted'}">${st.livello === 'vecchi' ? '⚠️ ' : ''}${esc(st.testo)}</div>
+      <div class="sc-azioni"><label class="sc-cambia">Ne restano<input type="number" inputmode="decimal" min="0" max="100000" step="any" value="${s.quanti}" data-scorta-n="${s.id}" aria-label="Quanti ne restano"></label>
+        <button type="button" class="btn secondario piccolo-btn" data-scorta-salva="${s.id}">Salva</button><button type="button" class="link" data-scorta-via="${s.id}">🗑️ Togli</button></div></div>`; };
+  const daSeminare = scorte.filter((s) => s.quanti && siSemina(s.specie));
   const meta = lotto.superficie_m2 ? Math.round(lotto.superficie_m2 / 2) : 100;
   const specieLotto = [...new Set(S.dati.colture.filter((c) => c.lotto_id === lotto.id && c.stato !== 'finita').map((c) => c.specie))];
   const scegliLotto = lotti.length > 1 ? `<label>Lotto<select id="tLotto">${lotti.map((l) => `<option value="${l.id}" ${l.id === lotto.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select></label>` : '';
@@ -4529,6 +4591,23 @@ function viewTerra(q) {
       <p class="piccolo">Se il terreno è sabbioso il concime scappa con l'acqua: meglio poco e spesso. Quando fave e piselli finiscono, taglia le piante e interrale: lasciano azoto per chi viene dopo.</p>
     </details>
 
+    <details class="card tendina" id="tScorte" ${apri === 'scorte' ? 'open' : ''}><summary>🌰 Scorte di semi <span class="muted piccolo">${scorte.length ? (scorte.length === 1 ? '1 bustina segnata' : scorte.length + ' bustine segnate') : 'i semi che hai in casa'}</span></summary>
+      ${daSeminare.length ? `<div class="consiglio">🌱 <strong>Da seminare in questo periodo:</strong> ${daSeminare.map((s) => esc(R.infoColtura(s.specie).nome.split(/ \(| \//)[0].toLowerCase())).filter((x, i, a) => a.indexOf(x) === i).join(', ')}.</div>` : ''}
+      ${scorte.length ? scorte.map(schedaScorta).join('') : '<p class="muted">Nessuna bustina segnata. Scrivi qui sotto i semi che hai: il sito ti dice quando seminarli e se sono ancora buoni.</p>'}
+      <form id="fScorta" class="t-form">
+        <div class="etichetta">Aggiungi dei semi</div>
+        <label>Che semi sono<select id="scSpecie">${Object.keys(R.COLTURE).sort((a, b) => R.infoColtura(a).nome.localeCompare(R.infoColtura(b).nome, 'it')).map((k) => `<option value="${k}">${esc(R.infoColtura(k).nome)}</option>`).join('')}</select></label>
+        <label>Varietà o marca (se vuoi)<input id="scVar" maxlength="40" placeholder="es. Aguadulce, Blumen"></label>
+        <div class="t-due"><label>Quanti<input type="number" inputmode="decimal" id="scN" min="0" max="100000" step="any" placeholder="es. 400" required></label>
+          <label>Contati in<select id="scUnita"><option value="semi">semi</option><option value="bustine">bustine</option><option value="grammi">grammi</option></select></label></div>
+        <label>Anno scritto sulla bustina<input type="number" id="scAnno" min="2010" max="${annoOra + 1}" value="${annoOra}" inputmode="numeric"></label>
+        <button class="btn grande" type="submit">＋ Aggiungi alle scorte</button>
+      </form>
+      <h3>Come tenerli</h3>
+      <p class="piccolo">${esc(T.SEMI_CONSERVA)}</p>
+      <p class="piccolo">${esc(T.PROVA_SEMI)}</p>
+      <p class="piccolo muted">Gli anni di durata sono indicativi: dipendono da come sono stati conservati.</p>
+    </details>
     <details class="card tendina" id="tSemi" ${apri === 'semi' ? 'open' : ''}><summary>🌱 Piantine dai semi <span class="muted piccolo">${semine.length ? semine.length + ' semine' : 'il semenzaio'}</span></summary>
       ${semine.length ? semine.map(schedaSemina).join('') : '<p class="muted">Nessuna semina in semenzaio ancora.</p>'}
       <form id="fSemina" class="t-form">
@@ -4602,6 +4681,29 @@ function viewTerra(q) {
   $app.querySelectorAll('[data-via-cumulo]').forEach((b) => (b.onclick = async () => {
     if (!(await chiedi('Eliminare questo cumulo dall\'elenco? I rivoltamenti già segnati restano nel registro.', 'Elimina'))) return;
     if (await conErrore(() => db.elimina('ricorrenze', Number(b.dataset.viaCumulo))) !== undefined) { toast('Eliminato'); ricarica('compost'); }
+  }));
+  // scorte di semi: aggiungi, cambia la quantità, togli
+  const scriviScorta = async (s, quanti) => db.inserisci('attivita', { tipo: 'nota', data: og, lotto_id: s.lotto_id, note: T.notaScorta(s.specie, quanti, s.unita, s.anno, s.varieta) });
+  document.getElementById('fScorta').onsubmit = async (e) => {
+    e.preventDefault();
+    const n = Number(String(document.getElementById('scN').value).replace(',', '.'));
+    if (!(n >= 0)) return toast('Scrivi quanti ne hai', 'errore');
+    e.submitter.disabled = true;
+    const r = await conErrore(() => scriviScorta({ lotto_id: lotto.id, specie: document.getElementById('scSpecie').value, unita: document.getElementById('scUnita').value, anno: num('scAnno') || '', varieta: document.getElementById('scVar').value.trim() }, n));
+    if (r) { toast('Aggiunti alle scorte ✓'); ricarica('scorte'); } else e.submitter.disabled = false;
+  };
+  $app.querySelectorAll('[data-scorta-salva]').forEach((b) => (b.onclick = async () => {
+    const s = scorte.find((x) => String(x.id) === b.dataset.scortaSalva); const campo = $app.querySelector(`[data-scorta-n="${b.dataset.scortaSalva}"]`);
+    const n = Number(String(campo.value).replace(',', '.')); if (!s || !(n >= 0)) return toast('Scrivi quanti ne restano', 'errore');
+    if (n === s.quanti) return toast('È già così');
+    b.disabled = true;
+    // prima scrivo la riga nuova, poi tolgo la vecchia: se qualcosa va storto la scorta non sparisce
+    const r = await conErrore(() => scriviScorta(s, n));
+    if (r && (await conErrore(() => db.elimina('attivita', s.id))) !== undefined) { toast('Aggiornato ✓'); ricarica('scorte'); } else if (r) ricarica('scorte'); else b.disabled = false;
+  }));
+  $app.querySelectorAll('[data-scorta-via]').forEach((b) => (b.onclick = async () => {
+    if (!(await chiedi('Togliere questi semi dalle scorte?', 'Togli'))) return;
+    if (await conErrore(() => db.elimina('attivita', Number(b.dataset.scortaVia))) !== undefined) { toast('Tolti dalle scorte'); ricarica('scorte'); }
   }));
   document.getElementById('fSemina').onsubmit = async (e) => {
     e.preventDefault();
@@ -5132,6 +5234,8 @@ function viewAltro(q) {
       ${no(`<a class="card voce" href="#/risparmiare"><span>💶</span>Risparmiare<small>Dove si spende di più in un orto e come spendere meno, guardando anche quello che hai piantato</small></a>`)}
       ${no(`<a class="card voce" href="#/terra"><span>🍂</span>Compost, concimi e semi<small>Crea il cumulo, calcola paglia e concime per i tuoi metri, segui le piantine dal seme</small></a>`)}
       <a class="card voce" href="#/ricorrenze"><span>🔁</span>Le mie attività ricorrenti<small>Concime, trattamenti e altro, con la cadenza che scegli tu</small></a>
+      ${soloFuori() || sezione() === 'oliveto' ? '' : '<a class="card voce" href="#/acqua"><span>💧</span>Acqua e irrigazione<small>Come arriva l\'acqua al lotto e cosa collegare al rubinetto</small></a>'}
+      ${no(`<a class="card voce" href="#/terra?apri=scorte"><span>🌰</span>Scorte di semi<small>I semi che hai in casa: quanti, di che anno, quando seminarli</small></a>`)}
       ${soloFuori() || sezione() === 'oliveto' ? '' : '<a class="card voce" href="#/sole"><span>☀️</span>Sole sul terreno<small>Come si muovono luce e ombre, ora per ora</small></a>'}
       ${no(`<h2 class="sez menu-tit">🧺 Vendere e incontrarsi</h2>`)}
       ${no(`<a class="card voce" href="#/vendita"><span>🧺</span>Prenotazioni<small>Cosa metti a disposizione, il peso massimo della cassetta e le richieste ricevute</small></a>`)}

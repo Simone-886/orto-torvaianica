@@ -43,6 +43,21 @@ export const ICONE = {
   griglia: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
   peperoncino: '<path d="M14.500 7.500c3 1.500 4.500 4.500 3.500 8-1 3.500-4.500 5.500-9 5.500-2 0-3.500-.5-4.500-1.500 5 .5 7.500-2.500 7.500-7 0-2 .5-4 2.500-5z"/><path d="M14.500 7.500c-.5-2 .5-4 3-4.500"/>',
   goccia: '<path d="M12 2.690l5.660 5.660a8 8 0 1 1-11.310 0z"/>',
+  scudo: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  ampolla: '<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.720 20.550a1 1 0 0 0 .9 1.450h12.760a1 1 0 0 0 .9-1.450l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.500 2h7"/><path d="M7 16h10"/>',
+  forbici: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.120 15.880"/><path d="M14.470 14.480L20 20"/><path d="M8.120 8.120L12 12"/>',
+  sacco: '<path d="M8 3h8l-1.500 4h-5z"/><path d="M9.500 7C6 10 4 13 4 16.500A4.500 4.500 0 0 0 8.500 21h7a4.500 4.500 0 0 0 4.500-4.500C20 13 18 10 14.500 7"/><path d="M12 12v5"/><path d="M9.500 14.500h5"/>',
+  nodo: '<path d="M10 13a5 5 0 0 0 7.540.540l3-3a5 5 0 0 0-7.070-7.070l-1.720 1.710"/><path d="M14 11a5 5 0 0 0-7.540-.540l-3 3a5 5 0 0 0 7.070 7.070l1.710-1.710"/>',
+  zappa: '<path d="M21 3L10.500 13.500"/><path d="M12.500 15.500l-4-4L3 13c-.5 2.500.5 5.500 2.500 7.500s5 3 7.500 2.500z"/>',
+  nota: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+  orologio: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  cestino: '<path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+  busta: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/>',
+  occhio: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  stampante: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  mappa: '<path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16"/><path d="M16 6v16"/>',
+  fiocco: '<path d="M12 2v20"/><path d="M3.340 7l17.320 10"/><path d="M3.340 17L20.660 7"/><path d="M9.500 3.500L12 6l2.500-2.500"/><path d="M9.500 20.500L12 18l2.500 2.500"/>',
+  seme: '<path d="M12 21c-4.500 0-7-3-7-7.500C5 8 9 3.500 12 3c3 .5 7 5 7 10.500 0 4.500-2.500 7.500-7 7.500z"/><path d="M12 21v-9"/><path d="M12 14l3-3"/>',
 };
 
 export const icona = (nome) => svg(ICONE[nome] || '');
@@ -56,14 +71,17 @@ const DA_EMOJI = {
   '🫒': ['oliva', 'oliva'], '📥': ['scarica', 'oliva'], '🧭': ['bussola', 'viola'], '📖': ['libro', 'viola'], '🤝': ['vicini', 'viola'],
   '💡': ['lampadina', 'viola'], '✨': ['stella', 'viola'], '👤': ['persona', 'grigio'], '✍': ['matita', 'grigio'], '🔒': ['lucchetto', 'grigio'],
   '📲': ['telefono', 'grigio'], '✅': ['spunta'], '🗓': ['griglia'], '🌶': ['peperoncino'], '💧': ['goccia', 'blu'],
+  '🛡': ['scudo', 'blu'], '🧴': ['ampolla', 'viola'], '✂': ['forbici', 'grigio'], '🌾': ['sacco', 'terra'], '🪢': ['nodo', 'terra'], '⛏': ['zappa', 'terra'],
+  '🔧': ['strumenti', 'grigio'], '📝': ['nota', 'grigio'], '⏳': ['orologio', 'arancio'], '🗑': ['cestino'], '✏': ['matita'], '⬇': ['scarica'], '✉': ['busta'],
+  '👀': ['occhio'], '🖨': ['stampante'], '🗺': ['mappa'], '❄': ['fiocco'], '🌰': ['seme', 'terra'],
 };
 // nella pagina "Altro" il colore segue il gruppo della voce, non l'emoji
 const DA_PAGINA = {
   '#/adesso': ['germoglio', 'blu'], '#/risparmiare': ['etichetta', 'verde'], '#/vendita': ['cesta', 'arancio'],
-  '#/guida': ['libro', 'viola'], '#/uso': ['bussola', 'viola'],
+  '#/guida': ['libro', 'viola'], '#/uso': ['bussola', 'viola'], '#/acqua': ['goccia', 'verde'], '#/terra?apri=scorte': ['seme', 'verde'],
 };
 
-const DOVE = 'nav.tab a > span, .barra .logo, .barra .aggiorna-btn, .barra [aria-label="Indietro"], .cerca-finta > span, .cerca-barra > span, .menu .voce > span:first-child, .voce.ad-link > span:first-child, .sezioni button > span';
+const DOVE = 'nav.tab a > span, .barra .logo, .barra .aggiorna-btn, .barra [aria-label="Indietro"], .cerca-finta > span, .cerca-barra > span, .menu .voce > span:first-child, .voce.ad-link > span:first-child, .sezioni button > span, .ordini-nuovi.riga > span:first-child, .att-ic, .azione > span';
 
 // Sostituisce le emoji "di servizio" con le icone disegnate, dentro l'elemento dato. Si può richiamare quante volte si vuole.
 export function vesti(radice) {
@@ -76,6 +94,14 @@ export function vesti(radice) {
     const scelta = (e.matches('.menu .voce > span') && DA_PAGINA[pagina]) || DA_EMOJI[chiave];
     if (!scelta) { e.dataset.ic = '0'; return; }
     e.dataset.ic = '1'; e.innerHTML = icona(scelta[0]); e.classList.add('ha-ic');
-    if (scelta[1] && voce) e.classList.add('tono-' + scelta[1]);
+    if (scelta[1]) e.classList.add('tono-' + scelta[1]);
+  });
+  // pulsanti e scritte da toccare che cominciano con una faccina "di servizio": la faccina diventa l'icona
+  radice.querySelectorAll('.btn, .link').forEach((b) => {
+    const n = b.firstChild; if (!n || n.nodeType !== 3) return;
+    const m = n.textContent.match(/^\s*(\S+?)\uFE0F?(?:\s+|$)/u); if (!m) return;
+    const scelta = DA_EMOJI[m[1]]; if (!scelta || m[1] === '＋') return;
+    n.textContent = n.textContent.slice(m[0].length);
+    const s = document.createElement('span'); s.className = 'ic-in'; s.innerHTML = icona(scelta[0]); b.insertBefore(s, n);
   });
 }

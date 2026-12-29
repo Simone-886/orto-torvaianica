@@ -126,3 +126,35 @@ export const SEMI_NO = [
   ['Zucchine, zucche, meloni, cetrioli', 'Si incrociano tra loro con le api: dai semi può uscire qualsiasi cosa, a volte frutti amari da non mangiare.'],
 ];
 export const SEMI_CONSERVA = 'Semi ben asciutti, in bustine di carta con scritto nome e anno, dentro un barattolo chiuso in un posto fresco e buio. Caldo e umidità li rovinano in fretta.';
+
+// ---------- Scorte di semi ----------
+// Una bustina di semi che hai in casa è salvata come nota nel registro:
+// "🌰 Scorta semi · fava · 480 · semi · 2026 · Aguadulce"
+export const PREFISSO_SCORTA = '🌰 Scorta semi';
+export const UNITA_SEMI = { semi: 'semi', bustine: 'bustine', grammi: 'grammi' };
+export const notaScorta = (specie, quanti, unita, anno, varieta) => [PREFISSO_SCORTA, specie, quanti || '', unita in UNITA_SEMI ? unita : 'semi', anno || '', (varieta || '').replace(/·/g, ' ').trim()].join(' · ').replace(/( · )+$/, '');
+export const eScorta = (a) => a.tipo === 'nota' && String(a.note || '').startsWith(PREFISSO_SCORTA);
+export function leggiScorta(a) {
+  if (!eScorta(a)) return null;
+  const [, specie, quanti, unita, anno, varieta] = a.note.split(' · ').map((x) => x.trim());
+  if (!specie) return null;
+  return { id: a.id, lotto_id: a.lotto_id, data: a.data, specie, quanti: Number(String(quanti || '').replace(',', '.')) || 0, unita: unita in UNITA_SEMI ? unita : 'semi', anno: Number(anno) || null, varieta: varieta || '' };
+}
+// Per quanti anni un seme ben conservato nasce ancora bene. Valori indicativi, di uso comune tra gli orticoltori:
+// dipendono molto da come sono stati tenuti (asciutto, fresco, buio).
+export const DURATA_SEMI = {
+  cipolla: 2, porro: 2, prezzemolo: 2, mais: 2, scalogno: 2,
+  peperone: 3, peperoncino: 3, carota: 3, pisello: 3, fagiolo: 3, fagiolino: 3, spinacio: 3, lattuga: 3, finocchio: 3,
+  pomodoro: 4, melanzana: 4, fava: 4, cavolo: 4, cavolfiore: 4, broccolo: 4, cime_di_rapa: 4, rucola: 4, ravanello: 4, bietola: 4, basilico: 4,
+  zucchina: 5, zucca: 5, cetriolo: 5, melone: 5, anguria: 5, sedano: 5,
+};
+export const durataSemi = (specie) => DURATA_SEMI[specie] || 3;
+export function statoScorta(s, annoOggi) {
+  const durata = durataSemi(s.specie);
+  if (!s.anno) return { livello: 'ignoto', durata, testo: `Durano circa ${durata} anni: scrivi l'anno della bustina per sapere se sono ancora buoni.` };
+  const eta = annoOggi - s.anno;
+  if (eta < durata) return { livello: 'ok', durata, testo: `Del ${s.anno}: buoni, durano circa ${durata} anni.` };
+  if (eta === durata) return { livello: 'ultimo', durata, testo: `Del ${s.anno}: sono all'ultimo anno buono (durano circa ${durata} anni). Usali in questa stagione.` };
+  return { livello: 'vecchi', durata, testo: `Del ${s.anno}: sono vecchi (durano circa ${durata} anni). Ne nascono pochi: seminane il doppio, oppure fai prima la prova.` };
+}
+export const PROVA_SEMI = 'Prova se nascono: 10 semi tra due fogli di carta da cucina bagnata, in un piatto coperto, al caldo. Dopo 7–10 giorni conta quelli spuntati: se sono 7 o più vanno bene, se sono meno di 5 conviene ricomprarli.';

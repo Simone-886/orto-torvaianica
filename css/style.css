@@ -1193,3 +1193,29 @@ main.centro .card { padding: 20px 18px; }
 #menuAltro .voce small { overflow-wrap: anywhere; }
 /* pagina di ingresso: una sfumatura verde in alto */
 body:has(main.centro) { background: linear-gradient(180deg, var(--verde-chiaro) 0, var(--sfondo) 320px) no-repeat var(--sfondo); }
+
+/* ===================== v142: icone anche in avvisi, lavori e pulsanti ===================== */
+.ic-in { display: inline-grid; vertical-align: -.16em; margin-right: .35em; font-size: 1.1em; }
+.btn > .ic-in, .prom-azioni .link > .ic-in { margin-right: 0; }
+.ic-in:only-child, .ic-in:last-child { margin-right: 0; }
+.att-ic.ha-ic, .ordini-nuovi.riga > span.ha-ic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-size: 1.15rem; flex: none; color: var(--t, var(--verde)); background: color-mix(in srgb, var(--t, var(--verde)) 13%, var(--carta)); }
+.azione > span.ha-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 1.25rem; margin-bottom: 4px; color: var(--t, var(--verde)); background: color-mix(in srgb, var(--t, var(--verde)) 13%, var(--carta)); }
+.azione.raccolto > span.ha-ic { background: color-mix(in srgb, var(--terra) 16%, transparent); color: var(--terra); }
+
+/* Acqua e irrigazione */
+.acqua-schema { display: block; width: 100%; max-width: 520px; height: auto; margin: 10px auto 6px; color: var(--testo); }
+.ac-passi { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
+.ac-passi li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
+.ac-n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .95rem; background: var(--verde-chiaro); color: var(--verde-scuro); }
+.ac-passi li.forte { background: var(--giallo-chiaro); border-radius: 12px; padding: 10px; margin: 0 -10px; }
+.ac-passi li.forte .ac-n { background: var(--giallo); color: #fff; }
+.ac-passi li.forte strong { color: var(--giallo); }
+/* Scorte di semi */
+.sc-scheda { border-left: 4px solid var(--verde); padding-left: 10px; margin: 12px 0; display: grid; gap: 4px; }
+.sc-scheda.ultimo { border-left-color: var(--giallo); } .sc-scheda.vecchi { border-left-color: var(--rosso); } .sc-scheda.ignoto { border-left-color: var(--bordo); }
+.sc-azioni { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.sc-cambia { font-size: .85rem; font-weight: 600; margin: 0; }
+.sc-cambia input { width: 110px; min-height: 42px; padding: 6px 10px; }
+.sc-scheda .pill { white-space: nowrap; flex: none; }
+.barra { gap: 8px; } .barra h1 { font-size: 1.15rem; }
+@media (prefers-color-scheme: dark) { .btn.raccolto { background: #8a5a2b; } }
