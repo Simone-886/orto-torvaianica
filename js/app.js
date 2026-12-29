@@ -339,7 +339,8 @@ const CERCA_PAGINE = [
   ['⚖️', 'Registra un raccolto', 'Quanto hai raccolto, anche con la foto della bilancia', '#/raccolto', 'peso bilancia chili kg raccogliere'],
   ['🌱', 'Ho seminato o piantato', 'Segna la data di semina o di trapianto: i promemoria partono da lì', '#/piantato', 'semina trapianto data piantare'],
   ['🌱', 'Cosa piantare adesso', 'Semi, piantine e innesti adatti al periodo, al meteo e alla luna', '#/adesso', 'seminare periodo luna mese quando'],
-  ['🌿', 'Aromatiche e peperoncini', 'Basilico, rosmarino, salvia e gli altri', '#/adesso?vista=aromi', 'aromi erbe basilico rosmarino salvia prezzemolo peperoncino'],
+  ['🌿', 'Erbe aromatiche', 'Basilico, rosmarino, salvia e gli altri', '#/adesso?vista=aromi', 'aromi aromatiche erbe basilico rosmarino salvia prezzemolo menta timo'],
+  ['🌶️', 'Peperoncini', 'Quando si piantano, come si tengono e le varietà per piccantezza', '#/adesso?vista=peperoncini', 'peperoncino piccante piccanti habanero quando piantare seminare'],
   ['📅', 'Calendario', 'I lavori dei prossimi mesi, settimana per settimana', '#/calendario', 'mesi date scadenze settimana'],
   ['🌦️', 'Meteo', 'Gli ultimi sette giorni e i prossimi sette', '#/meteo', 'pioggia temperatura vento previsioni tempo gelo caldo'],
   ['☀️', 'Sole sul terreno', 'Come si muovono luce e ombre, ora per ora', '#/sole', 'ombra ombre luce'],
@@ -392,7 +393,7 @@ function indiceCerca() {
     metti('Nel mio orto', '💧', `Impostazioni di ${l.nome}`, 'Irrigazione, vena dell\'acqua, telo e pacciamatura', `#/configura/${l.id}`, 'configura configurazione irrigazione goccia centralina vena rubinetto acqua telo pacciamatura fori impianto', '', 6);
     if (!eFuori(l)) metti('Nel mio orto', '📏', `Piano di ${l.nome}`, 'Cosa va in ogni foro e la distanza degli stacchi dal rubinetto', `#/piano/${l.id}`, 'schema stacchi distanze fori disegno piantare vena', '', 6); }
   // le pagine del sito
-  for (const [i, t, d, l, k] of [...(isAdmin() && !ol ? CERCA_ADMIN : []), ...CERCA_PAGINE]) { if (ol && SOLO_ORTO.some((x) => l.startsWith(x))) continue; metti('Pagine del sito', i, t, d, l, k, '', 4); }
+  for (const [i, t, d, l, k] of [...(isAdmin() && !ol ? CERCA_ADMIN : []), ...CERCA_PAGINE]) { if (ol && SOLO_ORTO.some((x) => l.startsWith(x))) continue; metti('Pagine del sito', i, t, d, l, k, '', 6); }
   // gli ortaggi
   for (const [k, x] of Object.entries(R.COLTURE)) { if (ol && k !== 'olivo') continue;
     metti('Ortaggi', x.icona, x.nome, G.GUIDA[k] ? 'Come si pianta, sostegni, tagli, acqua e problemi' : 'Quando e come si pianta', G.GUIDA[k] ? `#/guida/${k}` : `#/adesso/${k}`, `${V.esempiDi(k).join(' ')} ${x.famiglia || ''}`, '', 5); }
@@ -574,7 +575,7 @@ async function render() {
     if (a === 'vendita') return viewVendita();
     if (a === 'notifiche') return viewNotifiche();
     if (a === 'piantato') return viewPiantato();
-    if (a === 'adesso') return b ? viewAdessoSpecie(b) : (q.get('vista') === 'aromi' ? viewAromi() : viewAdesso(q));
+    if (a === 'adesso') return b ? viewAdessoSpecie(b) : (q.get('vista') === 'aromi' ? viewAromi() : q.get('vista') === 'peperoncini' ? viewPeperoncini() : viewAdesso(q));
     if (a === 'scegli') return viewScegli(b, q);
     if (a === 'eventi') return viewEventi(b);
     if (a === 'cassetta') return viewFormCassetta(b === 'nuova' ? null : b, q);
@@ -2810,29 +2811,59 @@ function rigaFiore(f, solo) {
     <div class="piccolo">Vicino a: ${esc(con)}.</div><div class="piccolo">${esc(f.testo)}</div><div class="piccolo"><strong>Come:</strong> ${esc(f.come)}</div></div>`;
 }
 const schedeAdesso = (on) => `<div class="sezioni">
-  <button class="${on === 'fare' ? 'on' : ''}" data-go="#/calendario">📅 Da fare</button>
-  <button class="${on === 'adesso' ? 'on' : ''}" data-go="#/adesso">🌱 Piantare</button>
-  <button class="${on === 'anno' ? 'on' : ''}" data-go="#/adesso?vista=anno">🗓️ Anno</button>
-  <button class="${on === 'aromi' ? 'on' : ''}" data-go="#/adesso?vista=aromi">🌿 Aromi</button></div>`;
+  <button class="${on === 'fare' ? 'on' : ''}" data-go="#/calendario"><span>📅</span>Da fare</button>
+  <button class="${on === 'adesso' ? 'on' : ''}" data-go="#/adesso"><span>🌱</span>Piantare</button>
+  <button class="${on === 'anno' ? 'on' : ''}" data-go="#/adesso?vista=anno"><span>🗓️</span>Anno</button>
+  <button class="${on === 'aromi' ? 'on' : ''}" data-go="#/adesso?vista=aromi"><span>🌿</span>Aromi</button>
+  <button class="${on === 'peperoncini' ? 'on' : ''}" data-go="#/adesso?vista=peperoncini"><span>🌶️</span>Peperoncini</button></div>`;
 
-// Sezione a parte: erbe aromatiche e peperoncini piccanti (dal catalogo Orto Mio)
+// Sezione a parte: le erbe aromatiche (dal catalogo Orto Mio). I peperoncini hanno la loro, qui sotto.
+const rigaCatalogo = (x, extra = '') => `<div class="cat-v"><strong>${esc(x.n)}</strong> ${extra}<div class="piccolo">${esc(x.nota)} <span class="muted">In vendita ${esc(x.disp)}.</span></div></div>`;
 function viewAromi() {
-  const erbe = catalogoDi('aromatiche'); const tipi = V.tipiDi('aromatiche'); const pic = catalogoDi('peperoncino');
-  const grado = (x) => Number((/Piccantezza (\d)/.exec(x.nota) || [])[1]) || 0;
-  const fasce = [['Poco piccanti (1–3)', 1, 3], ['Medi (4–5)', 4, 5], ['Molto piccanti (6–7)', 6, 7], ['Estremi (8–9): solo con i guanti', 8, 9]];
-  const riga = (x, extra = '') => `<div class="cat-v"><strong>${esc(x.n)}</strong> ${extra}<div class="piccolo">${esc(x.nota)} <span class="muted">In vendita ${esc(x.disp)}.</span></div></div>`;
-  layout('Aromatiche e peperoncini', `${schedeAdesso('aromi')}
+  const erbe = catalogoDi('aromatiche'); const tipi = V.tipiDi('aromatiche');
+  layout('Erbe aromatiche', `${schedeAdesso('aromi')}
     <div class="card evidenza"><strong>🌿 Un angolo a parte</strong>
-      <p class="piccolo">Erbe aromatiche e peperoncini non seguono il piano dell'orto: le aromatiche stanno anni nello stesso punto e vogliono poca acqua, i peperoncini stanno bene anche in vaso. Qui trovi quelle del catalogo Orto Mio.</p>
-      <div class="riga-btn"><button type="button" class="btn secondario" data-go="#/adesso/aromatiche">Scheda aromatiche</button><button type="button" class="btn secondario" data-go="#/adesso/peperoncino">Scheda peperoncini</button></div></div>
+      <p class="piccolo">Le erbe aromatiche non seguono il piano dell'orto: stanno anni nello stesso punto e vogliono poca acqua. Qui trovi quelle del catalogo Orto Mio.</p>
+      <div class="riga-btn"><button type="button" class="btn secondario" data-go="#/adesso/aromatiche">Scheda aromatiche</button><button type="button" class="btn secondario" data-go="#/adesso?vista=peperoncini">🌶️ I peperoncini</button></div></div>
     <h2>🌿 Erbe aromatiche (${erbe.length})</h2>
     ${tipi.map((t) => { const l = erbe.filter((x) => x.t === t.id); return l.length ? `<details class="card"><summary>${esc(t.nome)} (${l.length})</summary>
       <p class="piccolo"><strong>Acqua: ${V.ETICHETTA_ACQUA[t.acqua]}.</strong> ${esc(t.acquaNota)}</p><ul class="elenco">${t.cambia.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
-      ${l.map((x) => riga(x)).join('')}</details>` : ''; }).join('')}
-    <h2>🌶️ Peperoncini piccanti (${pic.length})</h2>
-    <div class="card piccolo"><ul class="elenco"><li>Si trapiantano da metà aprile, col caldo stabile, a 40 cm uno dall'altro; in vaso serve un diametro di 20–40 cm.</li><li>Almeno 6 ore di sole al giorno e acqua solo quando la terra in superficie è asciutta.</li><li>Tutore quando superano i 35 cm.</li><li>Per metterli nel lotto: aggiungi un <strong>Peperoncino piccante</strong> e scegli la varietà.</li></ul></div>
-    ${fasce.map(([nome, da, a]) => { const l = pic.filter((x) => grado(x) >= da && grado(x) <= a).sort((x, y) => grado(x) - grado(y)); return l.length ? `<details class="card"><summary>${esc(nome)} · ${l.length}</summary>${l.map((x) => riga(x, `<span class="pill">${'🌶️'.repeat(Math.ceil(grado(x) / 3))} ${grado(x)}/9</span>`)).join('')}</details>` : ''; }).join('')}
-    <p class="muted piccolo">Dati dal catalogo Orto Mio "Piante da orto", riassunti. La piccantezza è quella indicata dal catalogo.</p>`,
+      ${l.map((x) => rigaCatalogo(x)).join('')}</details>` : ''; }).join('')}
+    <p class="muted piccolo">Dati dal catalogo Orto Mio "Piante da orto", riassunti.</p>`,
+    { attivo: 'adesso', senzaLotto: true });
+}
+// I peperoncini piccanti: quando si mettono, come si curano e le varietà per piccantezza
+async function viewPeperoncini() {
+  const specie = 'peperoncino'; const c = R.COLTURE[specie]; const col = R.COLORE_ORTAGGIO[specie];
+  if (!S.meteo) S.meteo = await meteoMio().catch(() => null);
+  const tutto = R.cosaPiantare({ meteo: S.meteo, oggi: oggi() });
+  const voce = [...tutto.adesso, ...tutto.aspetta, ...tutto.traPoco, ...tutto.dopo].find((v) => v.specie === specie);
+  const corta = (d) => fData(d).replace(/ \d{4}$/, '');
+  const doveT = { campo: 'in campo', foro: 'nel foro o in semenzaio', semenzaio: 'in semenzaio' };
+  const statoT = (m) => (m.stato === 'ok' ? `adesso si può. ${m.sintesi}` : m.stato === 'periodo' ? 'è il suo periodo.' : m.stato === 'sposta' || m.stato === 'aspetta' ? m.sintesi : `dal ${corta(m.da)}.`);
+  const ms = voce ? voce.modi : []; const haS = (st) => ms.find((m) => st.includes(m.stato));
+  const modo = (tipo) => { const m = ms.find((x) => x.tipo === tipo); return m ? `. <strong>${esc(statoT(m)[0].toUpperCase() + statoT(m).slice(1))}</strong>` : ''; };
+  const mOk = haS(['ok', 'periodo']); const mAsp = haS(['sposta', 'aspetta']); const primo = ms.map((m) => m.da).filter(Boolean).sort()[0];
+  const adesso = mOk ? ['ok', `✅ Adesso si può: ${R.etichettaTipo(specie, mOk.tipo).toLowerCase()} ${doveT[mOk.dove]}.`]
+    : mAsp ? ['aspetta', `⏳ È il periodo, ma meglio aspettare${mAsp.consigliata ? ` fino al ${corta(mAsp.consigliata)}` : ' qualche giorno'} per il meteo.`]
+    : ['poi', `Adesso non è periodo${primo ? `: si parte dal ${corta(primo)}` : ''}.`];
+  const pic = catalogoDi(specie); const grado = (x) => Number((/Piccantezza (\d)/.exec(x.nota) || [])[1]) || 0;
+  const fasce = [['Poco piccanti (1–3)', 1, 3], ['Medi (4–5)', 4, 5], ['Molto piccanti (6–7)', 6, 7], ['Estremi (8–9): solo con i guanti', 8, 9]];
+  layout('Peperoncini', `${schedeAdesso('peperoncini')}
+    <div class="card ad-riass" style="border-top:6px solid ${col}"><h2>${immagine(specie, 'img-coltura media') || c.icona} Quando si piantano</h2>
+      ${annoOrtaggio(specie)}
+      <p class="ad-modo ${adesso[0]}"><strong>${esc(adesso[1])}</strong></p>
+      <dl class="ad-dl">
+        <dt>🌰 Seme</dt><dd>${esc(R.periodo(c.semina))}, in semenzaio al caldo${modo('seme')}</dd>
+        <dt>🌱 Piantina</dt><dd>${esc(R.periodo(c.trapianto))}, in campo quando il caldo è stabile e le notti non sono più fredde${modo('piantina')}</dd>
+        <dt>🧺 Raccolta</dt><dd>${esc(R.periodo(c.raccolta))}</dd>
+      </dl>
+      <div class="riga-btn"><button type="button" class="btn secondario" data-go="#/adesso/peperoncino">Scheda completa</button>${G.GUIDA[specie] ? '<button type="button" class="btn secondario" data-go="#/guida/peperoncino">📖 Come si fa</button>' : ''}</div></div>
+    <h2>🧑‍🌾 Come si tengono</h2>
+    <div class="card piccolo"><ul class="elenco"><li>A 40 cm uno dall'altro. In vaso serve un diametro di 20–40 cm.</li><li>Almeno 6 ore di sole al giorno e acqua solo quando la terra in superficie è asciutta.</li><li>Tutore quando superano i 35 cm.</li><li>Con i più piccanti usa i guanti: semi e filamenti interni sono le parti che bruciano di più.</li><li>Per metterli nel lotto: aggiungi un <strong>Peperoncino piccante</strong> e scegli la varietà.</li></ul></div>
+    <h2>🌶️ Le varietà (${pic.length})</h2>
+    ${fasce.map(([nome, da, a]) => { const l = pic.filter((x) => grado(x) >= da && grado(x) <= a).sort((x, y) => grado(x) - grado(y)); return l.length ? `<details class="card"><summary>${esc(nome)} · ${l.length}</summary>${l.map((x) => rigaCatalogo(x, `<span class="pill">${'🌶️'.repeat(Math.ceil(grado(x) / 3))} ${grado(x)}/9</span>`)).join('')}</details>` : ''; }).join('')}
+    <p class="muted piccolo">I periodi sono quelli del sito per il litorale laziale, con le date di Orto Mio. Varietà e piccantezza dal catalogo Orto Mio "Piante da orto", riassunti.</p>`,
     { attivo: 'adesso', senzaLotto: true });
 }
 
@@ -3801,6 +3832,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [138, '🌶️', 'I peperoncini hanno la loro sezione', 'Nel Calendario c\'è una quinta voce, "Peperoncini": dice quando si mette il seme, quando la piantina va in campo e quando si raccoglie, con le varietà divise per piccantezza. Gli Aromi restano nella loro.', '#/adesso?vista=peperoncini'],
   [137, '🎨', 'Pagine più ordinate', 'Oggi: le cose da fare sono subito in alto, gli avvisi stanno su una riga e la piantina è più in basso. Calendario: i mesi sono a tendina, aperto solo quello in corso, e i tasti in alto sono più corti. Lotto: "Azzera tutto il lotto" è in fondo alla pagina. Sul computer il menu è in alto.', '#/calendario'],
   [136, '🤝', 'Buoni e cattivi vicini in una pagina', 'Tutti gli abbinamenti ora stanno in una pagina sola: in Altro c\'è la voce "Buoni e cattivi vicini", e nella Guida la scheda "Vicini". Puoi scegliere un ortaggio e vedere solo i suoi.', '#/guida/vicini'],
   [135, '🔍', 'Cerca nel sito', 'In cima a Oggi, Lotto, Registra, Calendario e Altro c\'è la barra "Cerca nel sito": scrivi una parola e trovi pagine, ortaggi, lavori della guida, problemi e le tue colture.', '#/cerca'],

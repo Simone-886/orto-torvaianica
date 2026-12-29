@@ -1051,3 +1051,9 @@ details.card.tendina > summary, details.card.filari-gruppo > summary { padding-l
   .schede.cinque button { font-size: 1rem; padding: 6px 16px; }
   .piantina-casa .mappa svg { max-height: 88vh; }
 }
+
+/* La fila delle sezioni del calendario: cinque voci, icona sopra e scritta sotto */
+.sezioni { grid-template-columns: repeat(5, 1fr); }
+.sezioni button { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .72rem; padding: 6px 0; min-width: 0; }
+.sezioni button span { font-size: 1.2rem; line-height: 1.1; }
+@media (min-width: 900px) { .sezioni button { flex-direction: row; justify-content: center; gap: 8px; font-size: .95rem; padding: 9px 4px; } }
