@@ -158,3 +158,49 @@ export function statoScorta(s, annoOggi) {
   return { livello: 'vecchi', durata, testo: `Del ${s.anno}: sono vecchi (durano circa ${durata} anni). Ne nascono pochi: seminane il doppio, oppure fai prima la prova.` };
 }
 export const PROVA_SEMI = 'Prova se nascono: 10 semi tra due fogli di carta da cucina bagnata, in un piatto coperto, al caldo. Dopo 7–10 giorni conta quelli spuntati: se sono 7 o più vanno bene, se sono meno di 5 conviene ricomprarli.';
+
+// ---------- "Va bene o no?": controllo del cumulo di compost con poche domande ----------
+// Indicazioni pratiche generali sul compostaggio, coerenti con la ricetta scritta sopra.
+export const DOMANDE_CUMULO = [
+  { id: 'mix', domanda: 'Cosa ci hai messo di più?', scelte: [['soloverde', 'Solo roba verde e umida (erba, scarti di verdura)'], ['piuverde', 'Più verde che secco'], ['meta', 'Metà e metà'], ['piusecco', 'Un po\' più secco che verde'], ['solosecco', 'Solo roba secca (foglie, rami, cartone)']] },
+  { id: 'mano', domanda: 'Prendi una manciata da dentro e stringi: cosa succede?', scelte: [['gocciola', 'Gocciola'], ['unita', 'Resta unita senza gocciolare'], ['sbriciola', 'Si sbriciola, è asciutta']] },
+  { id: 'odore', domanda: 'Che odore ha?', scelte: [['bosco', 'Di terra o di bosco'], ['niente', 'Quasi nessun odore'], ['marcio', 'Di marcio o di uova'], ['ammoniaca', 'Pungente, di ammoniaca']] },
+  { id: 'caldo', domanda: 'Infila la mano nel mezzo: com\'è?', scelte: [['scotta', 'Caldo, quasi scotta'], ['tiepido', 'Tiepido'], ['freddo', 'Freddo']] },
+  { id: 'eta', domanda: 'Da quanto tempo è fatto?', scelte: [['nuovo', 'Meno di 2 settimane'], ['medio', 'Da 2 settimane a 2 mesi'], ['vecchio', 'Più di 2 mesi']] },
+  { id: 'misura', domanda: 'Quanto è grande?', scelte: [['piccolo', 'Meno di 1 metro per lato'], ['giusto', 'Almeno 1 metro per lato']] },
+  { id: 'pezzi', domanda: 'Come sono i pezzi?', scelte: [['fini', 'Fini o tritati'], ['misti', 'Misti'], ['grossi', 'Grossi: rami e piante intere']] },
+];
+export function controllaCumulo(r, mese) {
+  const male = []; const occhio = []; const bene = [];
+  const inverno = [11, 12, 1, 2].includes(mese);
+  // aria e acqua: l'odore è il segnale più sicuro
+  if (r.odore === 'marcio') male.push('Puzza di marcio: è mancata l\'aria, per troppo verde o troppa acqua. Rivoltalo tutto e mescola roba secca (foglie, paglia, cartone a pezzi). In pochi giorni l\'odore passa.');
+  if (r.odore === 'ammoniaca') male.push('Odore di ammoniaca: c\'è troppo verde. Aggiungi roba secca a strati e rivolta.');
+  if (r.mano === 'gocciola') (r.odore === 'marcio' ? occhio : male).push('È fradicio: aggiungi roba secca e, quando piove molto, coprilo con un telo o un cartone.');
+  if (r.mano === 'sbriciola') occhio.push('È asciutto: bagnalo con l\'annaffiatoio mentre lo rivolti, finché una manciata stretta resta unita.');
+  if (r.mano === 'unita') bene.push('L\'umidità è giusta.');
+  // cosa c'è dentro
+  if (r.mix === 'soloverde') male.push('Il verde da solo marcisce: mettici del secco (foglie, rametti tritati, cartone) a strati alternati e chiudi sempre con uno strato secco.');
+  if (r.mix === 'piuverde' && !['marcio', 'ammoniaca'].includes(r.odore)) occhio.push('C\'è più verde che secco: aggiungi un po\' di secco, soprattutto in cima, prima che cominci a puzzare.');
+  if (r.mix === 'solosecco') male.push('Il secco da solo resta lì per anni: aggiungi verde (erba fresca, scarti di verdura) a strati e bagna.');
+  if (r.mix === 'meta' || r.mix === 'piusecco') bene.push('La miscela tra verde e secco va bene.');
+  // calore, misura, età
+  if (r.caldo === 'scotta') bene.push('Scalda: sta lavorando.' + (r.misura === 'giusto' ? ' Se resta così per 5–6 giorni, il calore uccide malattie e semi di erbacce.' : ''));
+  if (r.caldo === 'tiepido') bene.push(r.eta === 'vecchio' ? 'Tiepido dopo due mesi: sta maturando, è normale.' : 'Tiepido: lavora, anche se piano.');
+  if (r.caldo === 'freddo') {
+    if (r.eta === 'vecchio' && ['bosco', 'niente'].includes(r.odore)) bene.push('Freddo dopo più di due mesi e senza cattivo odore: è nella fase di maturazione. È pronto quando è scuro, sbriciolato e non riconosci più cosa ci hai messo.');
+    else if (r.misura === 'piccolo') occhio.push('Non scalda perché è piccolo: portalo ad almeno 1 metro per lato.');
+    else if (r.mix === 'solosecco' || r.mix === 'piusecco' || r.mano === 'sbriciola') occhio.push('Non scalda: gli manca verde o acqua. Aggiungi erba fresca o scarti di verdura e bagna mentre rivolti.');
+    else occhio.push('Non scalda: rivoltalo per dargli aria.' + (inverno ? ' D\'inverno lavora più piano: un po\' è normale.' : ''));
+  }
+  if (r.misura === 'piccolo') occhio.push('Sotto il metro per lato scalda poco: le piante malate e le erbacce con il seme lasciale fuori.');
+  if (r.pezzi === 'grossi') occhio.push('I pezzi sono grossi: trita o spezza rami e piante intere, altrimenti ci mettono anni.');
+  if (r.pezzi === 'fini') bene.push('Il materiale è fine: si trasforma prima.');
+  const livello = male.length ? 'male' : occhio.length ? 'occhio' : 'bene';
+  const titolo = livello === 'male' ? 'Così non va: va corretto adesso' : livello === 'occhio' ? 'Quasi: c\'è qualcosa da sistemare' : 'Va bene così';
+  return { livello, titolo, male, occhio, bene };
+}
+export function riassuntoCumulo(r, esito) {
+  const righe = DOMANDE_CUMULO.map((d) => `- ${d.domanda} ${(d.scelte.find((s) => s[0] === r[d.id]) || ['', '?'])[1]}`);
+  return ['Controllo del mio cumulo di compost', ...righe, `Esito del sito: ${esito.titolo}.`].join('\n');
+}

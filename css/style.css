@@ -1245,3 +1245,14 @@ table.anno .anno-gruppo th { width: auto; white-space: normal; background: var(-
 input[type="date"], input[type="time"], input[type="month"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; max-width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; text-align: left; }
 input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value, input[type="month"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .barra h1.lungo { font-size: 1rem; letter-spacing: -.015em; }
+
+/* ===================== v146: compost, "va bene o no?" ===================== */
+.cu-controllo { border-top: 1px solid var(--bordo); margin-top: 14px; padding-top: 14px; }
+.cu-controllo form { margin-top: 10px; display: grid; gap: 4px; }
+.cu-esito { border-radius: 14px; padding: 14px; margin-top: 12px; border: 1.5px solid var(--bordo); display: grid; gap: 10px; }
+.cu-esito.bene { background: var(--verde-chiaro); border-color: color-mix(in srgb, var(--verde) 45%, transparent); }
+.cu-esito.occhio { background: var(--giallo-chiaro); border-color: color-mix(in srgb, var(--giallo) 55%, transparent); }
+.cu-esito.male { background: color-mix(in srgb, var(--rosso) 9%, var(--carta)); border-color: color-mix(in srgb, var(--rosso) 45%, transparent); }
+.cu-titolo { font-weight: 700; font-size: 1.08rem; }
+.cu-gruppo ul { margin: 4px 0 0; padding-left: 20px; font-size: .93rem; line-height: 1.4; }
+.cu-gruppo li + li { margin-top: 4px; }

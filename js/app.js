@@ -3924,6 +3924,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [146, '🔍', 'Compost: va bene o no?', 'In "Compost, concimi e semi", nella parte del compost, c\'è un pulsante nuovo: rispondi a sette domande guardando e toccando il cumulo e il sito ti dice se va bene, cosa correggere subito e cosa è a posto.', '#/terra?apri=compost'],
   [145, '🎨', 'Titoli interi e date dentro la scheda', 'Nelle pagine interne la scelta del lotto è scesa sotto la barra verde, così il titolo si legge tutto. Sull\'iPhone i campi con la data non escono più dal bordo della scheda.', '#/terra'],
   [144, '📅', 'Calendario delle erbe aromatiche', 'Nella linguetta "Aromi" c\'è il calendario dell\'anno: una riga per ogni erba con i mesi in cui si trova la piantina e si mette a dimora, e in cima cosa puoi mettere questo mese.', '#/adesso?vista=aromi'],
   [143, '🎨', 'Ritocchi', 'Nella pagina delle erbe aromatiche il titolo non tocca più le schede e c\'è un solo pulsante (i peperoncini hanno già la loro linguetta in alto). Il selettore Orto / Oliveto ha le icone disegnate come il resto del sito.', '#/adesso?vista=aromi'],
@@ -4609,6 +4610,15 @@ function viewTerra(q) {
         <button class="btn grande" type="submit">＋ Crea il cumulo</button>
         <p class="muted piccolo">Ti ricordo di rivoltarlo ogni ${T.OGNI_GIRO} giorni, in "Oggi" e nel calendario.</p>
       </form>
+      <div class="cu-controllo">
+        <button type="button" class="btn secondario grande" id="cuApri" aria-expanded="false">🔍 Va bene o no? Controlla il cumulo</button>
+        <form id="fControllo" hidden>
+          <p class="piccolo muted">Rispondi guardando e toccando il cumulo: ti dico se va bene e cosa correggere.</p>
+          ${T.DOMANDE_CUMULO.map((d) => `<label>${esc(d.domanda)}<select data-cu="${d.id}" required><option value="">Scegli…</option>${d.scelte.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select></label>`).join('')}
+          <button class="btn grande" type="submit">Dimmi com'è</button>
+          <div id="cuEsito" aria-live="polite"></div>
+        </form>
+      </div>
       <h3>La ricetta</h3>
       <p class="piccolo"><strong>Secco (marrone), a occhio un po' di più:</strong> ${T.RICETTA_COMPOST.secco.join(', ')}.</p>
       <p class="piccolo"><strong>Verde:</strong> ${esc(T.RICETTA_COMPOST.verde.join(', '))}.</p>
@@ -4741,6 +4751,24 @@ function viewTerra(q) {
     if (!(await chiedi('Eliminare questo cumulo dall\'elenco? I rivoltamenti già segnati restano nel registro.', 'Elimina'))) return;
     if (await conErrore(() => db.elimina('ricorrenze', Number(b.dataset.viaCumulo))) !== undefined) { toast('Eliminato'); ricarica('compost'); }
   }));
+  // "Va bene o no?": poche domande sul cumulo e un esito con le cose da fare
+  const cuApri = document.getElementById('cuApri'); const fControllo = document.getElementById('fControllo');
+  if (cuApri) cuApri.onclick = () => { fControllo.hidden = !fControllo.hidden; cuApri.setAttribute('aria-expanded', String(!fControllo.hidden)); };
+  if (fControllo) fControllo.onsubmit = (e) => {
+    e.preventDefault();
+    const r = {}; fControllo.querySelectorAll('[data-cu]').forEach((x) => { r[x.dataset.cu] = x.value; });
+    const esito = T.controllaCumulo(r, Number(og.slice(5, 7)));
+    const lista = (tit, voci) => (voci.length ? `<div class="cu-gruppo"><strong>${tit}</strong><ul>${voci.map((v) => `<li>${esc(v)}</li>`).join('')}</ul></div>` : '');
+    document.getElementById('cuEsito').innerHTML = `<div class="cu-esito ${esito.livello}"><div class="cu-titolo">${esito.livello === 'bene' ? '✅' : esito.livello === 'occhio' ? '🟡' : '🔴'} ${esc(esito.titolo)}</div>
+      ${lista('Da fare subito', esito.male)}${lista('Da sistemare', esito.occhio)}${lista('Cosa va bene', esito.bene)}
+      <button type="button" class="btn secondario" id="cuCopia">📋 Copia il riassunto</button>
+      <p class="piccolo muted">Se vuoi un parere in più, incolla il riassunto e manda le foto a chi ti aiuta. Sono indicazioni pratiche generali: conta quello che vedi sul cumulo.</p></div>`;
+    document.getElementById('cuCopia').onclick = async () => {
+      const testo = T.riassuntoCumulo(r, esito);
+      try { await navigator.clipboard.writeText(testo); toast('Riassunto copiato ✓'); } catch { toast('Non riesco a copiare da questo telefono', 'errore'); }
+    };
+    document.getElementById('cuEsito').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
   // scorte di semi: aggiungi, cambia la quantità, togli
   const scriviScorta = async (s, quanti) => db.inserisci('attivita', { tipo: 'nota', data: og, lotto_id: s.lotto_id, note: T.notaScorta(s.specie, quanti, s.unita, s.anno, s.varieta) });
   document.getElementById('fScorta').onsubmit = async (e) => {
