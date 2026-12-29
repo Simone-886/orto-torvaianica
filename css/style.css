@@ -1151,3 +1151,45 @@ details.card:not(.tendina)[open] > summary::before { content: "▴"; }
 .info-lotto > div:nth-child(3):not(.largo) { flex-direction: row; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .info-lotto > div > strong { font-size: 1.25rem; }
 .prom-azioni .link[data-ignora-gruppo] { background: transparent; color: var(--muted); border: 1.5px solid var(--bordo); }
+
+/* ===================== v141: icone disegnate e pagine a riquadri ===================== */
+.ic { width: 1em; height: 1em; display: block; }
+.tono-verde { --t: #2f6b3a; } .tono-blu { --t: #1d5fa8; } .tono-terra { --t: #8a5a2b; } .tono-arancio { --t: #b85c00; } .tono-oliva { --t: #66761c; } .tono-viola { --t: #6247a8; } .tono-grigio { --t: #566059; }
+@media (prefers-color-scheme: dark) {
+  .tono-verde { --t: #8fd19a; } .tono-blu { --t: #8cbcf5; } .tono-terra { --t: #d9a36b; } .tono-arancio { --t: #f0a65a; } .tono-oliva { --t: #c3d06a; } .tono-viola { --t: #b9a6f0; } .tono-grigio { --t: #b4bdb6; }
+}
+/* barra in alto */
+.barra .logo.ha-ic { font-size: 1.35rem; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: rgba(255,255,255,.16); flex: none; }
+.barra .aggiorna-btn.ha-ic, .barra .icona-btn.ha-ic { display: grid; place-items: center; font-size: 1.3rem; }
+.cerca-finta > span.ha-ic, .cerca-barra > span.ha-ic { font-size: 1.15rem; color: var(--muted); }
+.sezioni button > span.ha-ic { font-size: 1.25rem; }
+/* menu in basso */
+nav.tab a > span.ha-ic { font-size: 1.45rem; }
+@media (max-width: 899px) { .tab a:not(.piu) span.ha-ic { padding: 3px 16px; margin-bottom: 2px; } .tab a.piu span.ha-ic { font-size: 1.6rem; } }
+/* riquadro dell'icona nelle voci di menu */
+.menu .voce > span.ha-ic { color: var(--t, var(--verde)); background: color-mix(in srgb, var(--t, var(--verde)) 13%, var(--carta)); font-size: 1.3rem; }
+.voce.ad-link > span.ha-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.3rem; color: var(--verde); background: var(--verde-chiaro); }
+
+/* Pagina "Altro": riquadri su due colonne (quattro sul computer), un colore per gruppo */
+#menuAltro { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+#menuAltro[hidden] { display: none; }
+#menuAltro .menu-tit { grid-column: 1 / -1; margin: 18px 4px 0; font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+#menuAltro .menu-tit:first-child { margin-top: 2px; }
+#menuAltro .voce { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; margin: 0; line-height: 1.25; font-size: .98rem; }
+#menuAltro .voce small { font-size: .78rem; line-height: 1.3; margin-top: -3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 900px) { #menuAltro { grid-template-columns: repeat(4, 1fr); gap: 12px; } }
+
+/* Calendario: i filtri "Tutto / Invernale / Estiva" diventano etichette piccole */
+.parti.basse { gap: 6px; }
+.parti.basse .parte { min-height: 36px; border-radius: 999px; border-width: 1.5px; font-size: .86rem; font-weight: 600; box-shadow: none; padding: 2px 12px; flex-direction: row; }
+
+/* Pagina di ingresso */
+main.centro { max-width: 460px; }
+.intestazione-accesso .logo-grande { width: 84px; height: 84px; margin: 0 auto 12px; border-radius: 26px; display: grid; place-items: center; font-size: 2.7rem; color: #fff; background: linear-gradient(135deg, #37803f, #22532c); box-shadow: 0 8px 22px rgba(31,74,39,.3); }
+.intestazione-accesso h1 { font-size: 1.7rem; letter-spacing: -.02em; }
+main.centro .card { padding: 20px 18px; }
+.btn { text-align: center; }
+@media (max-width: 899px) { #menuAltro .voce { padding: 12px; gap: 6px; } #menuAltro .voce > span.ha-ic, #menuAltro .voce > span:first-child { width: 38px; height: 38px; font-size: 1.2rem; } }
+#menuAltro .voce small { overflow-wrap: anywhere; }
+/* pagina di ingresso: una sfumatura verde in alto */
+body:has(main.centro) { background: linear-gradient(180deg, var(--verde-chiaro) 0, var(--sfondo) 320px) no-repeat var(--sfondo); }

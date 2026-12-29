@@ -2,6 +2,7 @@
 //  ORTO TORVAIANICA — applicazione
 // =====================================================================
 import * as db from './db.js';
+import { vesti, icona } from './icone.js';
 import { CONFIG } from './config.js';
 import { caricaMeteo, caricaMeteoLuogo, caricaClima, climaInMemoria, caricaVentoOrario, descriviCodice } from './meteo.js';
 import * as R from './regole.js';
@@ -18,6 +19,8 @@ import { creaScena } from './scena3d.js';
 import { PAROLE, paroleIn, linkVideoParola } from './parole.js';
 
 const $app = document.getElementById('app');
+// le icone disegnate prendono il posto delle emoji nei menu, ogni volta che la pagina cambia
+new MutationObserver(() => vesti($app)).observe($app, { childList: true, subtree: true });
 const S = {
   sessione: null, profilo: null, offline: false, lotti: [], mappa: [], lottoSel: localStorage.getItem('orto-lotto') || 'tutti', sezione: localStorage.getItem('orto-sezione') || '',
   dati: null, meteo: null, recupero: false, installa: null,
@@ -704,7 +707,7 @@ function viewAccesso(modo) {
     nuova: '',
   };
   $app.innerHTML = `<main class="centro">
-    <div class="intestazione-accesso"><div class="logo-grande">🌱</div><h1>${esc(CONFIG.nomeSito)}</h1>
+    <div class="intestazione-accesso"><div class="logo-grande">${icona('germoglio')}</div><h1>${esc(CONFIG.nomeSito)}</h1>
     <p class="muted">Il quaderno dell'orto</p></div>
     <form class="card" id="form">
       <h2>${titoli[modo]}</h2>${campi[modo]}
@@ -2841,7 +2844,7 @@ function rigaFiore(f, solo) {
     <div class="piccolo">Vicino a: ${esc(con)}.</div><div class="piccolo">${esc(f.testo)}</div><div class="piccolo"><strong>Come:</strong> ${esc(f.come)}</div></div>`;
 }
 const schedeAdesso = (on) => `<div class="sezioni">
-  <button class="${on === 'fare' ? 'on' : ''}" data-go="#/calendario"><span>📅</span>Da fare</button>
+  <button class="${on === 'fare' ? 'on' : ''}" data-go="#/calendario"><span>✅</span>Da fare</button>
   <button class="${on === 'adesso' ? 'on' : ''}" data-go="#/adesso"><span>🌱</span>Piantare</button>
   <button class="${on === 'anno' ? 'on' : ''}" data-go="#/adesso?vista=anno"><span>🗓️</span>Anno</button>
   <button class="${on === 'aromi' ? 'on' : ''}" data-go="#/adesso?vista=aromi"><span>🌿</span>Aromi</button>
@@ -3862,6 +3865,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [141, '🎨', 'Icone nuove e pagine più ordinate', 'Nei menu e nelle barre ci sono icone disegnate, tutte dello stesso stile, al posto delle faccine. La pagina "Altro" è a riquadri colorati per gruppo ed è lunga la metà. Calendario con i filtri più leggeri, pagina di ingresso rifatta.', '#/altro'],
   [140, '🗂️', 'Oggi più corta e ordinata', 'Quando lo stesso lavoro riguarda più colture (per esempio zappare, o segnare i kg) ora è una scheda sola, con una riga e un tasto per ogni coltura. Sul computer la pagina Oggi è su due colonne: a sinistra i lavori, a destra cosa piantare e la piantina.', '#/'],
   [139, '🎨', 'Grafica rinfrescata', 'Pulsanti più grandi e tondi, schede con una leggera ombra, menu in basso più chiaro. Nei lavori da fare "Come si fa", "Ricordamelo" e "Nascondi" sono diventati pulsanti veri. Nel piano del lotto le distanze degli stacchi non si accavallano più e nel Bilancio le cifre restano su una riga.', '#/'],
   [138, '🌶️', 'I peperoncini hanno la loro sezione', 'Nel Calendario c\'è una quinta voce, "Peperoncini": dice quando si mette il seme, quando la piantina va in campo e quando si raccoglie, con le varietà divise per piccantezza. Gli Aromi restano nella loro.', '#/adesso?vista=peperoncini'],
