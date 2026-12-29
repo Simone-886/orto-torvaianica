@@ -2860,8 +2860,8 @@ function viewAromi() {
   layout('Erbe aromatiche', `${schedeAdesso('aromi')}
     <div class="card evidenza"><strong>🌿 Un angolo a parte</strong>
       <p class="piccolo">Le erbe aromatiche non seguono il piano dell'orto: stanno anni nello stesso punto e vogliono poca acqua. Qui trovi quelle del catalogo Orto Mio.</p>
-      <div class="riga-btn"><button type="button" class="btn secondario" data-go="#/adesso/aromatiche">Scheda aromatiche</button><button type="button" class="btn secondario" data-go="#/adesso?vista=peperoncini">🌶️ I peperoncini</button></div></div>
-    <h2>🌿 Erbe aromatiche (${erbe.length})</h2>
+      <button type="button" class="btn secondario grande" data-go="#/adesso/aromatiche">📖 Come si coltivano: la scheda</button></div>
+    <h2 class="sez">Erbe aromatiche <span class="badge">${erbe.length}</span></h2>
     ${tipi.map((t) => { const l = erbe.filter((x) => x.t === t.id); return l.length ? `<details class="card"><summary>${esc(t.nome)} (${l.length})</summary>
       <p class="piccolo"><strong>Acqua: ${V.ETICHETTA_ACQUA[t.acqua]}.</strong> ${esc(t.acquaNota)}</p><ul class="elenco">${t.cambia.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
       ${l.map((x) => rigaCatalogo(x)).join('')}</details>` : ''; }).join('')}
@@ -3868,6 +3868,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [143, '🎨', 'Ritocchi', 'Nella pagina delle erbe aromatiche il titolo non tocca più le schede e c\'è un solo pulsante (i peperoncini hanno già la loro linguetta in alto). Il selettore Orto / Oliveto ha le icone disegnate come il resto del sito.', '#/adesso?vista=aromi'],
   [142, '💧', 'Acqua, scorte di semi e ultime icone', 'In Altro ci sono due pagine nuove. "Acqua e irrigazione": come arriva l\'acqua al lotto, quando c\'è e cosa collegare al rubinetto, con il riduttore di pressione obbligatorio. "Scorte di semi": segni i semi che hai in casa e il sito ti dice quando seminarli e se sono ancora buoni. Icone disegnate anche negli avvisi, nei lavori e nei pulsanti.', '#/altro'],
   [141, '🎨', 'Icone nuove e pagine più ordinate', 'Nei menu e nelle barre ci sono icone disegnate, tutte dello stesso stile, al posto delle faccine. La pagina "Altro" è a riquadri colorati per gruppo ed è lunga la metà. Calendario con i filtri più leggeri, pagina di ingresso rifatta.', '#/altro'],
   [140, '🗂️', 'Oggi più corta e ordinata', 'Quando lo stesso lavoro riguarda più colture (per esempio zappare, o segnare i kg) ora è una scheda sola, con una riga e un tasto per ogni coltura. Sul computer la pagina Oggi è su due colonne: a sinistra i lavori, a destra cosa piantare e la piantina.', '#/'],

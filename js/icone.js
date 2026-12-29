@@ -73,7 +73,7 @@ const DA_EMOJI = {
   '📲': ['telefono', 'grigio'], '✅': ['spunta'], '🗓': ['griglia'], '🌶': ['peperoncino'], '💧': ['goccia', 'blu'],
   '🛡': ['scudo', 'blu'], '🧴': ['ampolla', 'viola'], '✂': ['forbici', 'grigio'], '🌾': ['sacco', 'terra'], '🪢': ['nodo', 'terra'], '⛏': ['zappa', 'terra'],
   '🔧': ['strumenti', 'grigio'], '📝': ['nota', 'grigio'], '⏳': ['orologio', 'arancio'], '🗑': ['cestino'], '✏': ['matita'], '⬇': ['scarica'], '✉': ['busta'],
-  '👀': ['occhio'], '🖨': ['stampante'], '🗺': ['mappa'], '❄': ['fiocco'], '🌰': ['seme', 'terra'],
+  '🥬': ['germoglio'], '👀': ['occhio'], '🖨': ['stampante'], '🗺': ['mappa'], '❄': ['fiocco'], '🌰': ['seme', 'terra'],
 };
 // nella pagina "Altro" il colore segue il gruppo della voce, non l'emoji
 const DA_PAGINA = {
@@ -97,7 +97,7 @@ export function vesti(radice) {
     if (scelta[1]) e.classList.add('tono-' + scelta[1]);
   });
   // pulsanti e scritte da toccare che cominciano con una faccina "di servizio": la faccina diventa l'icona
-  radice.querySelectorAll('.btn, .link').forEach((b) => {
+  radice.querySelectorAll('.btn, .link, .due-sez button').forEach((b) => {
     const n = b.firstChild; if (!n || n.nodeType !== 3) return;
     const m = n.textContent.match(/^\s*(\S+?)\uFE0F?(?:\s+|$)/u); if (!m) return;
     const scelta = DA_EMOJI[m[1]]; if (!scelta || m[1] === '＋') return;

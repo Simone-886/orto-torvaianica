@@ -1219,3 +1219,9 @@ body:has(main.centro) { background: linear-gradient(180deg, var(--verde-chiaro) 
 .sc-scheda .pill { white-space: nowrap; flex: none; }
 .barra { gap: 8px; } .barra h1 { font-size: 1.15rem; }
 @media (prefers-color-scheme: dark) { .btn.raccolto { background: #8a5a2b; } }
+
+/* ===================== v143 ===================== */
+/* un titolo messo direttamente nella pagina non deve toccare la scheda che segue */
+main > h2:not(.sez) { margin: 22px 4px 10px; }
+.due-sez button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.due-sez button .ic-in { margin-right: 0; font-size: 1.25em; }
