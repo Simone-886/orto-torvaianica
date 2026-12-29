@@ -580,7 +580,7 @@ async function render() {
     if (a === 'vendita') return viewVendita();
     if (a === 'notifiche') return viewNotifiche();
     if (a === 'piantato') return viewPiantato();
-    if (a === 'adesso') return b ? viewAdessoSpecie(b) : (q.get('vista') === 'aromi' ? viewAromi() : q.get('vista') === 'peperoncini' ? viewPeperoncini() : viewAdesso(q));
+    if (a === 'adesso') return b ? viewAdessoSpecie(b) : (q.get('vista') === 'aromi' ? viewAromi(q) : q.get('vista') === 'peperoncini' ? viewPeperoncini() : viewAdesso(q));
     if (a === 'scegli') return viewScegli(b, q);
     if (a === 'eventi') return viewEventi(b);
     if (a === 'cassetta') return viewFormCassetta(b === 'nuova' ? null : b, q);
@@ -2855,13 +2855,66 @@ const schedeAdesso = (on) => `<div class="sezioni">
 
 // Sezione a parte: le erbe aromatiche (dal catalogo Orto Mio). I peperoncini hanno la loro, qui sotto.
 const rigaCatalogo = (x, extra = '') => `<div class="cat-v"><strong>${esc(x.n)}</strong> ${extra}<div class="piccolo">${esc(x.nota)} <span class="muted">In vendita ${esc(x.disp)}.</span></div></div>`;
-function viewAromi() {
+// "marzo–giugno" → [3, 4, 5, 6]
+function mesiDaPeriodo(testo) {
+  const [da, a] = String(testo || '').split('–').map((x) => R.MESI.findIndex((m) => m.toLowerCase() === x.trim().toLowerCase()) + 1);
+  if (!da || !a) return [];
+  const out = []; for (let m = da; ; m = (m % 12) + 1) { out.push(m); if (m === a || out.length > 12) break; }
+  return out;
+}
+// Calendario delle erbe aromatiche: una riga per erba, con i mesi in cui Orto Mio vende la piantina (cioè quando si mette).
+// Rosmarini, salvie, timi, lavande e mente del catalogo stanno su una riga sola.
+const ERBE_INSIEME = ['Rosmarino', 'Salvia', 'Timo', 'Lavanda', 'Menta'];
+const COLORE_ERBE = { asciutte: '#66761c', fresche: '#2f8f4e', radice: '#8a5a2b' };
+function calendarioErbe(erbe, tipi, tutte) {
+  const mOggi = Number(oggi().slice(5, 7)); const vicini = [0, 1, 2].map((k) => ((mOggi - 1 + k) % 12) + 1);
+  const righe = new Map();   // nome → { nome, tipo, mesi }
+  for (const x of erbe) {
+    const prima = x.n.split(' ')[0]; const nome = ERBE_INSIEME.includes(prima) ? prima : x.n === 'Finocchio selvatico' ? 'Finocchietto' : x.n.replace(/ \(.*\)$/, '').replace(/ (italiano|montana|comune|francese|vera|delle fontane|a fiore giallo)$/, '');
+    const r = righe.get(nome) || { nome, tipo: x.t, mesi: new Set() }; mesiDaPeriodo(x.disp).forEach((m) => r.mesi.add(m)); righe.set(nome, r);
+  }
+  const lista = [...righe.values()]; const diStagione = (r) => vicini.some((m) => r.mesi.has(m));
+  const cucina = ['basilico', 'prezzemolo'].map((k) => ({ k, c: R.COLTURE[k] })).filter((x) => x.c);
+  const cucinaVista = cucina.filter(({ c }) => tutte || vicini.some((m) => c.semina.includes(m) || c.trapianto.includes(m)));
+  const testa = (t) => `<tr class="anno-gruppo"><th colspan="13">${esc(t)}</th></tr>`;
+  const cella = (m, dentro) => `<td class="${m === mOggi ? 'ora' : ''}">${dentro}</td>`;
+  const rigaCucina = ({ k, c }) => { const col = R.COLORE_ORTAGGIO[k] || '#2f6b3a';
+    return `<tr data-go="#/adesso/${k}" role="link" tabindex="0" class="tocca"><th style="border-left:5px solid ${col}">${c.icona} ${esc(c.nome)}</th>${Array.from({ length: 12 }, (_, i) => cella(i + 1,
+      `${c.semina.includes(i + 1) ? `<i class="s" style="--c:${col}"></i>` : '<i></i>'}${c.trapianto.includes(i + 1) ? `<i class="p" style="background:${col}"></i>` : '<i></i>'}${c.raccolta.includes(i + 1) ? '<i class="r"></i>' : '<i></i>'}`)).join('')}</tr>`; };
+  const rigaErba = (r) => `<tr><th style="border-left:5px solid ${COLORE_ERBE[r.tipo] || '#2f6b3a'}">${esc(r.nome)}</th>${Array.from({ length: 12 }, (_, i) => cella(i + 1, r.mesi.has(i + 1) ? `<i class="p" style="background:${COLORE_ERBE[r.tipo] || '#2f6b3a'}"></i>` : '<i></i>')).join('')}</tr>`;
+  const corpo = (cucinaVista.length ? testa('Le più usate in cucina') + cucinaVista.map(rigaCucina).join('') : '')
+    + tipi.map((t) => { const l = lista.filter((r) => r.tipo === t.id && (tutte || diStagione(r))); return l.length ? testa(t.nome) + l.map(rigaErba).join('') : ''; }).join('');
+  // cosa si può mettere questo mese; se niente, quando arrivano le prime
+  const nomi = (m) => lista.filter((r) => r.mesi.has(m)).map((r) => r.nome.toLowerCase());
+  let frase; const ora = nomi(mOggi);
+  if (ora.length) frase = `<strong>A ${R.MESI[mOggi - 1]} trovi e puoi mettere ${ora.length} erbe:</strong> ${esc(ora.join(', '))}.`;
+  else { let m = mOggi, giri = 0; do { m = (m % 12) + 1; giri++; } while (!nomi(m).length && giri < 12);
+    frase = `<strong>A ${R.MESI[mOggi - 1]} non è periodo:</strong> le piantine non sono in vendita. Le prime arrivano a ${R.MESI[m - 1]}: ${esc(nomi(m).join(', '))}.`; }
+  const quante = lista.filter(diStagione).length + cucina.filter(({ c }) => vicini.some((m) => c.semina.includes(m) || c.trapianto.includes(m))).length;
+  return `<h2 class="sez">Calendario delle erbe</h2>
+    <div class="card consiglio-erbe">${frase}</div>
+    <div class="schede">
+      <button class="${tutte ? '' : 'on'}" data-go="#/adesso?vista=aromi">Dei prossimi mesi (${quante})</button>
+      <button class="${tutte ? 'on' : ''}" data-go="#/adesso?vista=aromi&filtro=tutte">Tutte (${lista.length + cucina.length})</button></div>
+    <div class="anno-box"><table class="anno erbe">
+      <thead><tr><th></th>${R.MESI.map((n, i) => `<td class="${i + 1 === mOggi ? 'ora' : ''}">${n[0].toUpperCase()}</td>`).join('')}</tr></thead>
+      <tbody>${corpo || '<tr><td colspan="13" class="muted" style="padding:12px">Nessuna erba da mettere nei prossimi mesi.</td></tr>'}</tbody></table></div>
+    <div class="card anno-leg piccolo">
+      <span><i class="p" style="background:var(--verde)"></i> piantina: quando si trova e si mette</span>
+      <span><i class="s" style="--c:var(--verde)"></i> seme</span>
+      <span><i class="r"></i> raccolta</span>
+      <div class="muted">${tutte ? '' : `"Dei prossimi mesi" = si possono mettere tra ${R.MESI[vicini[0] - 1]} e ${R.MESI[vicini[2] - 1]}. `}La colonna evidenziata è il mese di adesso. I mesi sono quelli in cui Orto Mio ha la piantina in vendita. Seme e raccolta sono segnati solo per basilico e prezzemolo.</div>
+      <div><strong>Il momento migliore sul litorale</strong> è la primavera (marzo–maggio) oppure l'inizio dell'autunno (settembre–ottobre): d'estate attecchiscono solo se le bagni spesso.</div>
+      <div><strong>Raccolta</strong> (indicazione generale): rosmarino, salvia, timo e alloro si colgono tutto l'anno; le erbe da foglia fresca dalla primavera all'autunno.</div></div>`;
+}
+function viewAromi(q) {
   const erbe = catalogoDi('aromatiche'); const tipi = V.tipiDi('aromatiche');
   layout('Erbe aromatiche', `${schedeAdesso('aromi')}
+    ${calendarioErbe(erbe, tipi, q && q.get('filtro') === 'tutte')}
     <div class="card evidenza"><strong>🌿 Un angolo a parte</strong>
       <p class="piccolo">Le erbe aromatiche non seguono il piano dell'orto: stanno anni nello stesso punto e vogliono poca acqua. Qui trovi quelle del catalogo Orto Mio.</p>
       <button type="button" class="btn secondario grande" data-go="#/adesso/aromatiche">📖 Come si coltivano: la scheda</button></div>
-    <h2 class="sez">Erbe aromatiche <span class="badge">${erbe.length}</span></h2>
+    <h2 class="sez">Tutte le erbe, una per una <span class="badge">${erbe.length}</span></h2>
     ${tipi.map((t) => { const l = erbe.filter((x) => x.t === t.id); return l.length ? `<details class="card"><summary>${esc(t.nome)} (${l.length})</summary>
       <p class="piccolo"><strong>Acqua: ${V.ETICHETTA_ACQUA[t.acqua]}.</strong> ${esc(t.acquaNota)}</p><ul class="elenco">${t.cambia.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
       ${l.map((x) => rigaCatalogo(x)).join('')}</details>` : ''; }).join('')}
@@ -3868,6 +3921,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [144, '📅', 'Calendario delle erbe aromatiche', 'Nella linguetta "Aromi" c\'è il calendario dell\'anno: una riga per ogni erba con i mesi in cui si trova la piantina e si mette a dimora, e in cima cosa puoi mettere questo mese.', '#/adesso?vista=aromi'],
   [143, '🎨', 'Ritocchi', 'Nella pagina delle erbe aromatiche il titolo non tocca più le schede e c\'è un solo pulsante (i peperoncini hanno già la loro linguetta in alto). Il selettore Orto / Oliveto ha le icone disegnate come il resto del sito.', '#/adesso?vista=aromi'],
   [142, '💧', 'Acqua, scorte di semi e ultime icone', 'In Altro ci sono due pagine nuove. "Acqua e irrigazione": come arriva l\'acqua al lotto, quando c\'è e cosa collegare al rubinetto, con il riduttore di pressione obbligatorio. "Scorte di semi": segni i semi che hai in casa e il sito ti dice quando seminarli e se sono ancora buoni. Icone disegnate anche negli avvisi, nei lavori e nei pulsanti.', '#/altro'],
   [141, '🎨', 'Icone nuove e pagine più ordinate', 'Nei menu e nelle barre ci sono icone disegnate, tutte dello stesso stile, al posto delle faccine. La pagina "Altro" è a riquadri colorati per gruppo ed è lunga la metà. Calendario con i filtri più leggeri, pagina di ingresso rifatta.', '#/altro'],

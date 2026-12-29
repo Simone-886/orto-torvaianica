@@ -1225,3 +1225,12 @@ body:has(main.centro) { background: linear-gradient(180deg, var(--verde-chiaro) 
 main > h2:not(.sez) { margin: 22px 4px 10px; }
 .due-sez button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .due-sez button .ic-in { margin-right: 0; font-size: 1.25em; }
+
+/* ===================== v144: calendario delle erbe aromatiche ===================== */
+table.anno.erbe th { width: 118px; }
+table.anno.erbe tbody tr { cursor: default; }
+table.anno.erbe tbody tr.tocca { cursor: pointer; }
+table.anno.erbe td i.p { height: 10px; }
+table.anno .anno-gruppo th { width: auto; white-space: normal; background: var(--sfondo); font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 8px 6px 5px; position: static; }
+.consiglio-erbe { background: var(--verde-chiaro); border-color: color-mix(in srgb, var(--verde) 45%, transparent); font-size: .95rem; }
+.anno-box + .anno-leg { margin-top: 10px; }
