@@ -1005,3 +1005,49 @@ table.tab .num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .cerca-finta { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 0 0 12px; padding: 8px 12px; text-align: left; font: inherit; color: var(--muted);
   background: var(--carta); border: 2px solid var(--bordo); border-radius: var(--raggio); cursor: text; }
 .cerca-finta span { font-size: 1.2rem; }
+
+/* Calendario: filtri bassi e mesi a tendina */
+.parti.basse .parte { min-height: 40px; padding: 4px 10px; font-size: .92rem; border-radius: 12px; }
+.mese-card > summary { text-transform: capitalize; font-size: 1.2rem; }
+.mese-card > summary .muted { text-transform: none; font-size: .85rem; }
+.mese-card:not([open]) > summary { margin-bottom: 0; }
+
+/* Oggi: gli avvisi su una riga sola */
+.ordini-nuovi.riga { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 8px; min-height: 48px; text-decoration: none; color: var(--testo); }
+.ordini-nuovi.riga strong { flex: 1; }
+.ordini-nuovi.riga strong small { display: block; font-weight: 400; color: var(--muted); }
+.ordini-nuovi.riga::after { content: '›'; font-size: 1.5rem; line-height: 1; color: var(--verde-scuro); }
+
+/* Tendine: una freccia sola, a destra */
+details.card.tendina > summary::before, details.card.filari-gruppo > summary::before { content: none; }
+details.card.tendina > summary, details.card.filari-gruppo > summary { padding-left: 0; }
+.mese-card .sett-det > summary { padding-left: 1.3em; }
+.sett-det[open] > summary::before { content: "▾"; }
+/* Guida: cinque schede su una fila */
+.schede.cinque { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; overflow: visible; }
+.schede.cinque button { padding: 6px 0; font-size: .8rem; min-width: 0; }
+.azzera-fondo { margin-top: 28px; }
+
+/* Piantina: le scritte piccole restano leggibili anche sopra altri segni */
+.mappa .m-piccolo { paint-order: stroke; stroke: #eef5ea; stroke-width: .5; stroke-linejoin: round; }
+
+/* ---- Sul computer: il menu sta in alto, sotto l'intestazione ---- */
+@media (min-width: 900px) {
+  #app { display: flex; flex-direction: column; }
+  #app > .barra { order: 0; }
+  #app > nav.tab { order: 1; position: sticky; top: 64px; bottom: auto !important; height: 52px; padding-bottom: 0; width: 100%; max-width: 980px; margin: 0 auto;
+    border: 1px solid var(--bordo); border-top: 0; border-radius: 0 0 14px 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  #app > main, #app > .due-sez, #app > .avviso-demo { order: 2; }
+  body { padding-bottom: 24px; }
+  #app > main { width: 100%; padding-bottom: 32px; }
+  .tab a { flex-direction: row; gap: 8px; font-size: .98rem; }
+  .tab a span { font-size: 1.25rem; }
+  .tab a.piu span { width: 34px; height: 34px; margin-top: 0; font-size: 1.3rem; box-shadow: none; }
+  .tab a.on { background: var(--verde-chiaro); }
+  .tab a:first-child { border-radius: 0 0 0 13px; } .tab a:last-child { border-radius: 0 0 13px 0; }
+  .menu { align-items: stretch; }
+  .menu .voce { align-content: center; }
+  .schede.cinque { display: flex; }
+  .schede.cinque button { font-size: 1rem; padding: 6px 16px; }
+  .piantina-casa .mappa svg { max-height: 88vh; }
+}

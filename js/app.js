@@ -788,10 +788,9 @@ async function viewOggi() {
       attributi: (l) => `data-mappa="${l.id}" tabindex="0" role="button" aria-label="${esc(l.nome)}"` })}</details>` : '';
   layout('Oggi', `
     ${isAdmin() && sezione() === 'orto' ? '<div id="attesaAdmin"></div>' : ''}
-    ${(() => { const pr = eventiProssimi(); return pr.length ? `<a class="card evidenza ordini-nuovi" href="#/eventi">🎪 <strong>${pr.length === 1 ? esc(pr[0].titolo) : `${pr.length} eventi in arrivo`}</strong><br><span class="piccolo">${pr.length === 1 ? fData(pr[0].data) + (pr[0].luogo ? ' · ' + esc(pr[0].luogo) : '') : 'Tocca per vederli'}</span></a>` : ''; })()}
+    ${(() => { const pr = eventiProssimi(); return pr.length ? `<a class="card evidenza ordini-nuovi riga" href="#/eventi"><span>🎪</span><strong>${pr.length === 1 ? esc(pr[0].titolo) : `${pr.length} eventi in arrivo`}${pr.length === 1 ? ` <small>${fData(pr[0].data) + (pr[0].luogo ? ' · ' + esc(pr[0].luogo) : '')}</small>` : ''}</strong></a>` : ''; })()}
     ${(() => { const n = (d.ordini || []).filter((o) => ids.has(o.lotto_id) && o.stato === 'nuovo').length;
-      return n ? `<a class="card evidenza ordini-nuovi" href="#/vendita">🧺 <strong>${n === 1 ? 'Hai 1 prenotazione nuova' : `Hai ${n} prenotazioni nuove`}</strong><br><span class="piccolo">Tocca per vederle e contattare chi ha prenotato</span></a>` : ''; })()}
-    ${sezione() === 'orto' ? piantina : ''}
+      return n ? `<a class="card evidenza ordini-nuovi riga" href="#/vendita"><span>🧺</span><strong>${n === 1 ? 'Hai 1 prenotazione nuova' : `Hai ${n} prenotazioni nuove`}</strong></a>` : ''; })()}
     ${daConfigurare.map((l) => `<div class="card evidenza"><h2>🧭 Prepara ${esc(l.nome)}</h2>
       <p>Ti guido passo passo: filari, fori, irrigazione, telo e pacciamatura. Alla fine il sito crea lo schema del lotto.</p>
       <button class="btn grande" data-go="#/configura/${l.id}">🌱 Nuovo orto? Inizia la configurazione guidata</button></div>`).join('')}
@@ -839,6 +838,7 @@ async function viewOggi() {
             ${g.tra >= 4 && g.tra <= 8 ? `<div class="piccolo muted">Manca circa una settimana: ${g.tipo === 'seme' ? 'procurati i semi' : 'ordina o compra le piantine'} e prepara il terreno.</div>` : ''}
             ${g.tra <= 3 ? `<button type="button" class="btn piccolo-btn" data-go="#/piantato">🌱 L'ho messa</button>` : ''}
             ${m.stato === 'sposta' && m.consigliata ? `<button type="button" class="btn secondario piccolo-btn" data-sposta="${esc(g.chiave)}" data-a="${m.consigliata}">Sposta al ${fData(m.consigliata).replace(/ \d{4}$/, '')}</button>` : ''}</div>`; }).join('')}</div>`; })()}
+    ${sezione() === 'orto' ? piantina : ''}
     ${soloFuori() || sezione() === 'oliveto' ? '' : `<a class="card voce ad-link" href="#/adesso"><span>🌱</span><span class="ad-testo"><strong>Cosa posso piantare adesso?</strong><small>Semi, piantine e innesti adatti a questo periodo e al meteo dei prossimi giorni</small></span></a>`}
     <p class="detto">💬 <em>${esc(R.dettoDelMese(oggi()))}</em> <span class="muted piccolo">detto di ${R.MESI[Number(oggi().slice(5, 7)) - 1]}</span></p>
     <details class="card reg-rapido"><summary>✍️ Registro rapido <span class="muted piccolo">segna un lavoro fatto</span></summary>
@@ -850,13 +850,12 @@ async function viewOggi() {
     </div></details>
   `, { attivo: 'oggi' });
   if (isAdmin() && !S.offline) db.richiesteLotto().then((rs) => { const n = (rs || []).filter((r) => r.stato === 'in_attesa').length; const box = document.getElementById('attesaAdmin');
-    if (n && box) box.insertAdjacentHTML('beforebegin', `<a class="card evidenza ordini-nuovi" href="#/admin?vista=persone">🌱 <strong>${n === 1 ? '1 richiesta di lotto' : n + ' richieste di lotto'}</strong><br><span class="piccolo">Tocca per vederla e approvarla</span></a>`); }).catch(() => {});
+    if (n && box) box.insertAdjacentHTML('beforebegin', `<a class="card evidenza ordini-nuovi riga" href="#/admin?vista=persone"><span>🌱</span><strong>${n === 1 ? '1 richiesta di lotto da approvare' : n + ' richieste di lotto da approvare'}</strong></a>`); }).catch(() => {});
   if (isAdmin() && !S.offline) db.suggerimenti().then((ss) => { const n = (ss || []).filter((x) => x.stato !== 'fatto' && x.utente_id !== S.sessione.user.id).length; const box = document.getElementById('attesaAdmin');
-    if (n && box) box.insertAdjacentHTML('beforebegin', `<a class="card evidenza ordini-nuovi" href="#/correggi">✍️ <strong>${n === 1 ? '1 appunto o correzione da leggere' : n + ' appunti o correzioni da leggere'}</strong><br><span class="piccolo">Scritti da chi coltiva: tocca per leggerli e applicarli</span></a>`); }).catch(() => {});
+    if (n && box) box.insertAdjacentHTML('beforebegin', `<a class="card evidenza ordini-nuovi riga" href="#/correggi"><span>✍️</span><strong>${n === 1 ? '1 appunto o correzione da leggere' : n + ' appunti o correzioni da leggere'}</strong></a>`); }).catch(() => {});
   if (isAdmin() && !S.offline) db.profili().then((ps) => {
     const n = ps.filter((x) => x.stato === 'in_attesa' && x.ruolo !== 'admin').length; const box = document.getElementById('attesaAdmin');
-    if (n && box) box.innerHTML = `<div class="card evidenza"><h2>⏳ ${n === 1 ? 'Una persona aspetta' : n + ' persone aspettano'} la tua autorizzazione</h2>
-      <button class="btn grande" data-go="#/admin?vista=persone">Vedi chi è</button></div>`;
+    if (n && box) box.innerHTML = `<a class="card evidenza ordini-nuovi riga" href="#/admin?vista=persone"><span>⏳</span><strong>${n === 1 ? 'Una persona aspetta' : n + ' persone aspettano'} la tua autorizzazione</strong></a>`;
   }).catch(() => {});
 
   const det = $app.querySelector('.piantina-casa');
@@ -2321,8 +2320,7 @@ function viewLotto(id, q = new URLSearchParams()) {
       <div><strong>${kg(kgAnno)} kg</strong><span class="muted piccolo">raccolti nel ${anno}</span></div>
       ${isAdmin() ? `<div><span class="muted piccolo">Assegnato a</span> ${esc(chiDi(l) || 'nessuno')}</div>` : ''}
       ${l.configurato ? `<div class="largo"><span class="muted piccolo">${esc(conf.join(' · ') || 'Configurato')}</span>
-        <button class="link" data-go="#/configura/${l.id}">Cambia impostazioni</button>
-        ${isAdmin() ? '<button class="link pericolo-link" id="lAzzera">Azzera tutto il lotto</button>' : ''}</div>` : ''}
+        <button class="link" data-go="#/configura/${l.id}">Cambia impostazioni</button></div>` : ''}
     </div>
     ${l.configurato ? (() => { const a = R.acquaLotto(l, S.dati.filari, R.et0Recente(S.meteo, oggi()));
       return `<details class="card acqua-lotto"><summary>💧 Quanta acqua serve a questo lotto${a.litri != null ? `: circa <strong>${a.litri.toFixed(1).replace('.', ',')} litri per m²</strong> al giorno` : ''}</summary>
@@ -2355,6 +2353,7 @@ function viewLotto(id, q = new URLSearchParams()) {
     <h2 class="sez">Ultime attività</h2>
     ${listaAttivita(ultime)}
     ${bloccoCambiaLotto(l)}
+    ${isAdmin() && l.configurato ? '<p class="centro-testo azzera-fondo"><button class="link pericolo-link" id="lAzzera">🗑️ Azzera tutto il lotto</button><br><span class="muted piccolo">Cancella filari, colture e distanze. Serve solo per ripartire da zero.</span></p>' : ''}
   `, { attivo: 'lotto', indietro: null });
   attivaCambiaLotto(l);
   const lAz = document.getElementById('lAzzera'); if (lAz) lAz.onclick = () => azzeraLotto(l);
@@ -2812,9 +2811,9 @@ function rigaFiore(f, solo) {
 }
 const schedeAdesso = (on) => `<div class="sezioni">
   <button class="${on === 'fare' ? 'on' : ''}" data-go="#/calendario">📅 Da fare</button>
-  <button class="${on === 'adesso' ? 'on' : ''}" data-go="#/adesso">🌱 Piantare ora</button>
+  <button class="${on === 'adesso' ? 'on' : ''}" data-go="#/adesso">🌱 Piantare</button>
   <button class="${on === 'anno' ? 'on' : ''}" data-go="#/adesso?vista=anno">🗓️ Anno</button>
-  <button class="${on === 'aromi' ? 'on' : ''}" data-go="#/adesso?vista=aromi">🌿 Aromi e 🌶️</button></div>`;
+  <button class="${on === 'aromi' ? 'on' : ''}" data-go="#/adesso?vista=aromi">🌿 Aromi</button></div>`;
 
 // Sezione a parte: erbe aromatiche e peperoncini piccanti (dal catalogo Orto Mio)
 function viewAromi() {
@@ -3333,15 +3332,13 @@ function viewCalendario(q) {
     sett.forEach((s) => { const k = (s.settimana < oggi() ? oggi() : s.settimana).slice(0, 7); if (!perMese.has(k)) perMese.set(k, []); perMese.get(k).push(s); });
     const giornoMese = (iso) => `${Number(iso.slice(8, 10))} ${R.MESI[Number(iso.slice(5, 7)) - 1].slice(0, 3)}`;
     corpo = `
-      <div class="parti tre" ${oliv ? 'hidden' : ''}>
+      <div class="parti tre basse" ${oliv ? 'hidden' : ''}>
         <button class="parte tutto ${parte === 'tutto' ? 'on' : ''}" data-go="#/calendario?vista=stagione">Tutto</button>
         <button class="parte inv ${parte === 'invernale' ? 'on' : ''}" data-go="#/calendario?vista=stagione&parte=invernale">❄️ Invernale</button>
         <button class="parte est ${parte === 'estiva' ? 'on' : ''}" data-go="#/calendario?vista=stagione&parte=estiva">☀️ Estiva</button>
       </div>
-      ${sett.length ? `<button class="btn grande" id="btnIcs">📲 Aggiungi al calendario del telefono</button>
-        <p class="muted piccolo centro-testo">Un promemoria per ogni giorno di lavoro, alle 7 del mattino. Se cambi il piano, riscaricalo.</p>` : ''}
-      <a class="card voce-link" href="#/ricorrenze">⚙️ <strong>Personalizza il calendario</strong><small>Aggiungi attività tue con la cadenza che vuoi: ogni settimana, ogni 15 giorni, ogni mese…</small></a>
-      ${sett.length ? [...perMese.entries()].map(([k, lista]) => `<div class="card mese-card"><h2>${R.MESI[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}</h2>
+      ${sett.length ? [...perMese.entries()].map(([k, lista], i) => { const n = lista.reduce((t, x) => t + x.voci.length, 0);
+        return `<details class="card tendina mese-card" ${i === 0 ? 'open' : ''}><summary>${R.MESI[Number(k.slice(5)) - 1]} ${k.slice(0, 4)} <span class="muted piccolo">${n} ${n === 1 ? 'lavoro' : 'lavori'}</span></summary>
         ${lista.map((s) => `<div class="sett"><div class="sett-data">${s.settimana <= oggi() ? 'Questa settimana' : `Settimana del ${giornoMese(s.settimana)}`}</div>
           ${s.voci.map((v) => { const [ic, nome] = nomeLavoro(v.tipo);
             const speciale = v.tipo === 'impianto' || v.tipo === 'raccolta';
@@ -3350,8 +3347,11 @@ function viewCalendario(q) {
               <div class="piccolo">${v.colture.map(esc).join(' · ')}</div>${speciale ? `<div class="muted piccolo">dal ${giornoMese(v.prima)}</div>` : `
               <details class="sett-det"><summary>📅 ${esc(quando)}${v.volte > v.giorni.length ? ` · ${v.volte} filari` : ''} · cosa fare</summary>
                 <ul class="elenco">${v.giorni.map(([d, n]) => `<li><strong>${esc(giornoLungo(d))}</strong>${n > 1 ? `: su ${n} filari, lo stesso giorno` : ''}</li>`).join('')}</ul>
-                ${v.testi.map((t) => `<p class="piccolo">${esc(t)}</p>`).join('')}</details>`}${tastiComeSiFa(v.tipo, v.specie)}</div></div>`; }).join('')}</div>`).join('')}</div>`).join('')
+                ${v.testi.map((t) => `<p class="piccolo">${esc(t)}</p>`).join('')}</details>`}${tastiComeSiFa(v.tipo, v.specie)}</div></div>`; }).join('')}</div>`).join('')}</details>`; }).join('')
         : oliv ? '<div class="card vuoto">Nessun lavoro in calendario per l\'oliveto.</div>' : `<div class="card vuoto">Il calendario si riempie da solo quando metti le colture nel piano.<br><br><button class="btn" data-go="#/lotto">Vai al lotto</button></div>`}
+      ${sett.length ? `<button class="btn grande" id="btnIcs">📲 Aggiungi al calendario del telefono</button>
+        <p class="muted piccolo centro-testo">Un promemoria per ogni giorno di lavoro, alle 7 del mattino. Se cambi il piano, riscaricalo.</p>` : ''}
+      <a class="card voce-link" href="#/ricorrenze">⚙️ <strong>Personalizza il calendario</strong><small>Aggiungi attività tue con la cadenza che vuoi: ogni settimana, ogni 15 giorni, ogni mese…</small></a>
       <p class="muted piccolo">${oliv ? 'I mesi dei lavori seguono il clima del posto. Gli avvisi che dipendono dal meteo (gelo, vento, caldo) non sono qui: compaiono in "Oggi".' : 'I lavori delle colture in programma sono calcolati dalla data prevista: se pianti in un altro giorno si spostano. Gli avvisi che dipendono dal meteo (acqua ramata, gelo, vento) non sono qui: compaiono in "Oggi".'}</p>`;
   } else if (vista === 'prossimi') {
     const ids = new Set(lottiVisibili().map((l) => l.id));
@@ -3377,9 +3377,9 @@ function viewCalendario(q) {
   }
   layout('Calendario', `${oliv ? '' : schedeAdesso('fare')}
     <div class="schede">
-      <button class="${vista === 'stagione' ? 'on' : ''}" data-go="#/calendario">La mia stagione</button>
-      <button class="${vista === 'prossimi' ? 'on' : ''}" data-go="#/calendario?vista=prossimi">Prossimi 30 giorni</button>
-      ${oliv ? '' : `<button class="${vista === 'mesi' ? 'on' : ''}" data-go="#/calendario?vista=mesi">Cosa si semina</button>`}
+      <button class="${vista === 'stagione' ? 'on' : ''}" data-go="#/calendario">Stagione</button>
+      <button class="${vista === 'prossimi' ? 'on' : ''}" data-go="#/calendario?vista=prossimi">30 giorni</button>
+      ${oliv ? '' : `<button class="${vista === 'mesi' ? 'on' : ''}" data-go="#/calendario?vista=mesi">Semine</button>`}
     </div>${corpo}`, { attivo: 'calendario' });
   const bi = document.getElementById('btnIcs');
   if (bi) bi.onclick = () => { scaricaIcs(settimaneStagione, titoloIcs); toast('File scaricato: aprilo per aggiungerlo al calendario'); };
@@ -3801,6 +3801,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [137, '🎨', 'Pagine più ordinate', 'Oggi: le cose da fare sono subito in alto, gli avvisi stanno su una riga e la piantina è più in basso. Calendario: i mesi sono a tendina, aperto solo quello in corso, e i tasti in alto sono più corti. Lotto: "Azzera tutto il lotto" è in fondo alla pagina. Sul computer il menu è in alto.', '#/calendario'],
   [136, '🤝', 'Buoni e cattivi vicini in una pagina', 'Tutti gli abbinamenti ora stanno in una pagina sola: in Altro c\'è la voce "Buoni e cattivi vicini", e nella Guida la scheda "Vicini". Puoi scegliere un ortaggio e vedere solo i suoi.', '#/guida/vicini'],
   [135, '🔍', 'Cerca nel sito', 'In cima a Oggi, Lotto, Registra, Calendario e Altro c\'è la barra "Cerca nel sito": scrivi una parola e trovi pagine, ortaggi, lavori della guida, problemi e le tue colture.', '#/cerca'],
   [134, '📏', 'Distanze degli stacchi dal rubinetto', 'Nel piano del lotto le distanze degli stacchi ora partono tutte da dove sta il rubinetto. Con il rubinetto al muro si contano anche i 3 metri prima del lotto, e nella metà più lontana anche i 12,5 metri dell\'altra metà.', '#/lotto'],
@@ -4250,7 +4251,7 @@ function tastiComeSiFa(tipo, specie) {
   return `<div class="riga-btn come-si-fa">${ss.slice(0, 4).map((k) => `<button type="button" class="btn secondario piccolo-btn" data-go="#/guida/${k}${sez ? '?apri=' + sez : ''}">📖 Come si fa${': ' + esc(R.COLTURE[k].nome.split(/ \(| \//)[0].toLowerCase())}</button>`).join('')}</div>`;
 }
 function viewGuida(cosa, q) {
-  const schede = (att) => `<div class="schede">
+  const schede = (att) => `<div class="schede cinque">
     <button class="${att === 'ortaggi' ? 'on' : ''}" data-go="#/guida">Ortaggi</button>
     <button class="${att === 'tecniche' ? 'on' : ''}" data-go="#/guida/tecniche">Tecniche</button>
     <button class="${att === 'problemi' ? 'on' : ''}" data-go="#/guida/problemi">Problemi</button>
