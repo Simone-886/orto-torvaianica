@@ -1234,3 +1234,14 @@ table.anno.erbe td i.p { height: 10px; }
 table.anno .anno-gruppo th { width: auto; white-space: normal; background: var(--sfondo); font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 8px 6px 5px; position: static; }
 .consiglio-erbe { background: var(--verde-chiaro); border-color: color-mix(in srgb, var(--verde) 45%, transparent); font-size: .95rem; }
 .anno-box + .anno-leg { margin-top: 10px; }
+
+/* ===================== v145 ===================== */
+/* la scelta del lotto, nelle pagine interne, sta in una riga sotto la barra */
+.sotto-barra { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--verde-chiaro); color: var(--verde-scuro); font-size: .88rem; font-weight: 600; }
+.sotto-barra span { flex: none; }
+.sotto-barra select, .sotto-barra #selLotto { flex: 1 1 auto; min-width: 0; max-width: none; margin: 0; min-height: 40px; padding: 6px 10px; background: var(--carta); color: var(--testo); border: 1.5px solid color-mix(in srgb, var(--verde) 40%, transparent); }
+@media (min-width: 900px) { .sotto-barra { justify-content: center; } .sotto-barra select, .sotto-barra #selLotto { flex: 0 1 320px; } }
+/* iPhone: i campi data, ora e mese restano dentro la scheda */
+input[type="date"], input[type="time"], input[type="month"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; max-width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; text-align: left; }
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value, input[type="month"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.barra h1.lungo { font-size: 1rem; letter-spacing: -.015em; }

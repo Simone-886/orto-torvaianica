@@ -159,14 +159,17 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
       ${isAdmin() && S.lottoSel === 'terreno' ? '<option value="terreno" selected>🛠️ Tutto il terreno</option>' : ''}
     </select>` : (mieiSel[0] && !indietro ? `<span class="pill">${esc(mieiSel[0].nome)}</span>` : ''); // nelle pagine interne il nome del lotto toglierebbe spazio al titolo
   const nCoda = db.coda().length;
+  // nelle pagine interne la scelta del lotto va sotto la barra: di fianco al titolo lo tagliava ("Comp…")
+  const selSotto = Boolean(indietro) && sel.includes('<select');
   $app.innerHTML = `
     <header class="barra">
       ${indietro ? `<button class="icona-btn" data-go="${indietro}" aria-label="Indietro">←</button>` : '<span class="logo">🌱</span>'}
-      <h1>${esc(titolo)}</h1>
-      ${sel}
+      <h1 class="${titolo.length > 19 ? 'lungo' : ''}">${esc(titolo)}</h1>
+      ${selSotto ? '' : sel}
       <button type="button" class="icona-btn aggiorna-btn" data-aggiorna-sito aria-label="Aggiorna il sito all'ultima versione" title="Aggiorna il sito">🔄</button>
       <button type="button" class="icona-btn versione-btn" data-versione aria-label="Che versione ho" title="Che versione ho">?</button>
     </header>
+    ${selSotto ? `<div class="sotto-barra"><span>Stai guardando</span>${sel}</div>` : ''}
     ${nCoda ? `<div class="avviso-coda">📶 ${nCoda} registrazion${nCoda === 1 ? 'e' : 'i'} in attesa di rete <button class="link" id="btnCoda">Invia ora</button></div>` : ''}
     ${db.demo ? `<div class="avviso-demo">${db.demoAdmin ? '🛠️ <strong>Prova da amministratore:</strong> un terreno finto con persone inventate. In <strong>Altro → Amministrazione</strong> vedi lotti, utenti, piantina e bilancio. Puoi toccare tutto: niente è vero e niente viene salvato.'
       : '👀 <strong>Prova da visitatore:</strong> l\'orto è vuoto e lo costruisci tu da zero. Puoi provare tutto: niente viene salvato, e chiudendo la pagina si azzera.'}
@@ -3921,6 +3924,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [145, '🎨', 'Titoli interi e date dentro la scheda', 'Nelle pagine interne la scelta del lotto è scesa sotto la barra verde, così il titolo si legge tutto. Sull\'iPhone i campi con la data non escono più dal bordo della scheda.', '#/terra'],
   [144, '📅', 'Calendario delle erbe aromatiche', 'Nella linguetta "Aromi" c\'è il calendario dell\'anno: una riga per ogni erba con i mesi in cui si trova la piantina e si mette a dimora, e in cima cosa puoi mettere questo mese.', '#/adesso?vista=aromi'],
   [143, '🎨', 'Ritocchi', 'Nella pagina delle erbe aromatiche il titolo non tocca più le schede e c\'è un solo pulsante (i peperoncini hanno già la loro linguetta in alto). Il selettore Orto / Oliveto ha le icone disegnate come il resto del sito.', '#/adesso?vista=aromi'],
   [142, '💧', 'Acqua, scorte di semi e ultime icone', 'In Altro ci sono due pagine nuove. "Acqua e irrigazione": come arriva l\'acqua al lotto, quando c\'è e cosa collegare al rubinetto, con il riduttore di pressione obbligatorio. "Scorte di semi": segni i semi che hai in casa e il sito ti dice quando seminarli e se sono ancora buoni. Icone disegnate anche negli avvisi, nei lavori e nei pulsanti.', '#/altro'],
