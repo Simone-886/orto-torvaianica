@@ -1057,3 +1057,77 @@ details.card.tendina > summary, details.card.filari-gruppo > summary { padding-l
 .sezioni button { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .72rem; padding: 6px 0; min-width: 0; }
 .sezioni button span { font-size: 1.2rem; line-height: 1.1; }
 @media (min-width: 900px) { .sezioni button { flex-direction: row; justify-content: center; gap: 8px; font-size: .95rem; padding: 9px 4px; } }
+
+/* Piano del lotto: le distanze degli stacchi su due altezze alterne, così non si accavallano */
+.p-colonne .p-stacco { height: 30px; box-sizing: border-box; }
+.p-colonne .p-riga:nth-child(even) .p-stacco { padding-top: 15px; }
+/* Bilancio: la cifra resta su una riga con il suo segno e l'euro */
+.bil-su, .bil-giu { white-space: nowrap; }
+/* Menu in basso: la scritta "Registra" alla stessa altezza delle altre */
+@media (max-width: 899px) { .tab a.piu span { margin-top: -18px; } }
+
+/* ===================== v139: rinfrescata grafica ===================== */
+:root { --raggio: 16px; --ombra: 0 1px 2px rgba(31,74,39,.06), 0 6px 18px rgba(31,74,39,.07); --ombra-su: 0 -2px 16px rgba(0,0,0,.08); }
+@media (prefers-color-scheme: dark) { :root { --ombra: none; --ombra-su: 0 -1px 0 var(--bordo); } }
+
+/* Intestazione */
+.barra { background: linear-gradient(135deg, #2f6b3a 0%, #22532c 100%); box-shadow: 0 2px 10px rgba(0,0,0,.14); }
+.barra h1 { font-size: 1.22rem; letter-spacing: -.01em; }
+.barra .pill { font-weight: 600; padding: 3px 12px; }
+
+/* Schede: bordo leggero e ombra morbida al posto della riga grigia */
+.card, .prom, .azione, .cerca-finta, .parte, .scelte button, .kg-rapidi button { box-shadow: var(--ombra); }
+.card { border-color: color-mix(in srgb, var(--bordo) 55%, transparent); margin-bottom: 12px; }
+.card .card, .card .prom, .evidenza, .card.vuoto { box-shadow: none; }
+.evidenza { border-width: 1.5px; border-color: color-mix(in srgb, var(--verde) 45%, transparent); }
+.sez { font-size: 1.22rem; letter-spacing: -.01em; margin: 24px 4px 10px; }
+.cerca-finta { border-radius: 999px; padding: 10px 16px; border-color: color-mix(in srgb, var(--bordo) 55%, transparent); }
+
+/* Pulsanti: più tondi, con un po' di rilievo, e che "rispondono" al tocco */
+.btn { border-radius: 14px; font-weight: 650; box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 2px 6px rgba(31,74,39,.22); transition: transform .08s ease, filter .15s ease; }
+.btn.grande { border-radius: 16px; }
+.btn.secondario, .btn.pericolo, .btn.meta-inv, .btn.meta-est, .btn.aiuto { box-shadow: none; }
+.btn.secondario { background: var(--carta); color: var(--verde-scuro); border: 1.5px solid color-mix(in srgb, var(--verde) 50%, transparent); }
+.btn.pericolo { border: 1.5px solid color-mix(in srgb, var(--rosso) 35%, transparent); }
+.btn:active, .azione:active, .parte:active, .menu .voce:active, .schede button:active, .sezioni button:active, .scelte button:active, .cerca-finta:active, .prom-azioni .link:active { transform: scale(.97); }
+@media (hover: hover) { .btn:hover { filter: brightness(1.06); } .menu .voce:hover, .azione:hover { border-color: var(--verde); } }
+input, select, textarea { border-radius: 12px; border-width: 1.5px; }
+
+/* Lavori da fare: le azioni secondarie sono pulsanti veri, non scritte sottolineate */
+.prom { border-top: 0; border-right: 0; border-bottom: 0; padding: 14px 14px 12px; margin-bottom: 12px; }
+.prom-testo > strong { font-size: 1.04rem; line-height: 1.3; }
+.prom-azioni { margin-top: 12px; }
+.prom-azioni .btn.piccolo-btn { border-radius: 999px; min-height: 44px; padding: 6px 18px; }
+.prom-azioni .link { text-decoration: none; background: var(--verde-chiaro); color: var(--verde-scuro); border-radius: 999px; padding: 6px 13px; min-height: 40px; font-size: .9rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.prom-azioni .link[data-ignora] { background: transparent; color: var(--muted); border: 1.5px solid var(--bordo); }
+
+/* Pulsanti rapidi e linguette */
+.azione { border-color: color-mix(in srgb, var(--bordo) 55%, transparent); border-radius: 16px; font-weight: 600; }
+.schede button, .mesi button { border-color: color-mix(in srgb, var(--bordo) 70%, transparent); font-weight: 600; }
+.schede button.on, .mesi button.on, .sezioni button.on { box-shadow: 0 2px 6px rgba(31,74,39,.25); }
+.sezioni { border-radius: 14px; } .sezioni button { border-radius: 11px; }
+
+/* Menu "Altro": l'icona in un riquadro colorato */
+.menu .voce { grid-template-columns: 54px 1fr; }
+.menu .voce > span:first-child { width: 42px; height: 42px; border-radius: 12px; background: var(--verde-chiaro); display: grid; place-items: center; font-size: 1.35rem; }
+
+/* Menu in basso (telefono): sfondo sfumato e voce attiva evidenziata */
+@media (max-width: 899px) {
+  .tab { border-top: 0; box-shadow: var(--ombra-su); background: color-mix(in srgb, var(--carta) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .tab a:not(.piu) span { padding: 1px 16px; border-radius: 999px; transition: background .15s ease; }
+  .tab a.on:not(.piu) span { background: var(--verde-chiaro); }
+  .tab a.piu span { background: linear-gradient(135deg, #37803f, #22532c); width: 48px; height: 48px; margin-top: -20px; box-shadow: 0 4px 12px rgba(31,74,39,.4); }
+}
+/* Piano del lotto: le distanze senza la "m" ripetuta (sono metri, è scritto sotto) */
+.p-colonne .p-stacco { font-size: .64rem; font-weight: 600; }
+.cerca-barra input { border-radius: 999px; padding-left: 16px; box-shadow: var(--ombra); border-color: color-mix(in srgb, var(--bordo) 55%, transparent); background: var(--carta); }
+.kg-rapidi button { white-space: nowrap; padding: 0 2px; font-weight: 600; }
+/* Tendine: la freccia sempre a destra, come nelle altre schede */
+details.card:not(.tendina) > summary { padding: 4px 1.6rem 4px 0; }
+details.card:not(.tendina) > summary::before { content: "▾"; left: auto; right: 0; font-size: 1.1rem; color: var(--verde-scuro); }
+details.card:not(.tendina)[open] > summary::before { content: "▴"; }
+/* Tema scuro: scritte bianche su un verde più pieno, così si leggono */
+@media (prefers-color-scheme: dark) {
+  .btn, .badge, .schede button.on, .mesi button.on, .sezioni button.on { background-color: #2f7d3d; }
+  .schede button.on, .mesi button.on { border-color: #2f7d3d; }
+}

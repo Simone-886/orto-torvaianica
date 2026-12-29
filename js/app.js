@@ -148,7 +148,7 @@ const invalida = () => { if (S.dati) S.dati.t = 0; };
 function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = false } = {}) {
   if (titolo === 'Oggi') setTimeout(popupIngresso, 400);
   const mieiSel = lottiMiei(); const altroScelto = S.lotti.find((l) => String(l.id) === String(S.lottoSel) && !mieiSel.includes(l));
-  const sel = senzaLotto ? '' : mieiSel.length > 1 || altroScelto || (isAdmin() && S.lottoSel === 'terreno') ? `
+  const sel = senzaLotto || ['Guida', 'Amministrazione', 'Bilancio', 'Il mio profilo', 'Notifiche', 'Cerca'].includes(titolo) ? '' : mieiSel.length > 1 || altroScelto || (isAdmin() && S.lottoSel === 'terreno') ? `
     <select id="selLotto" aria-label="Quale lotto vuoi vedere">
       ${mieiSel.length > 1 ? `<option value="tutti" ${S.lottoSel === 'tutti' ? 'selected' : ''}>Tutti i miei lotti</option>` : ''}
       ${mieiSel.map((l) => `<option value="${l.id}" ${String(S.lottoSel) === String(l.id) || (mieiSel.length === 1 && S.lottoSel === 'tutti') ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
@@ -760,7 +760,11 @@ function schedaMeteoBreve(m) {
 }
 const giornoBreve = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' });
 
+// la stessa spiegazione ("Sarchiatura = …") su quattro lavori di fila allunga la pagina: la mostro solo la prima volta
+let gia_spiegate = new Set();
+const unaVolta = (h) => (!h || gia_spiegate.has(h) ? '' : (gia_spiegate.add(h), h));
 async function viewOggi() {
+  gia_spiegate = new Set();
   const d = S.dati;
   const lotti = lottiVisibili();
   const ids = new Set(lotti.map((l) => l.id));
@@ -802,7 +806,7 @@ async function viewOggi() {
       <div class="prom ${p.livello}" data-chiave="${esc(p.chiave)}">
         <div class="prom-testo"><strong>${esc(p.titolo)}</strong>
           ${multipli && p.lottoNome ? `<span class="pill piccolo">${esc(p.lottoNome)}</span>` : ''}
-          <p>${esc(p.testo)}</p>${spiegaParole(p.titolo + ' ' + p.testo)}</div>
+          <p>${esc(p.testo)}</p>${unaVolta(spiegaParole(p.titolo + ' ' + p.testo))}</div>
         <div class="prom-azioni">
           ${p.tipo === 'impianto' ? `<button class="btn piccolo-btn" data-piantata="${p.colturaId}">🌱 Fatto oggi</button><button class="link" data-go="#/coltura/${p.colturaId}">Apri</button>`
             : p.tipo === 'raccolta' ? `<button class="btn piccolo-btn" data-go="#/raccolto?coltura=${p.colturaId}">🧺 Segna kg</button>`
@@ -1986,7 +1990,7 @@ function viewPiano(id, q) {
           aria-label="${esc(f.nome)} foro ${i}${p ? ': ' + esc(R.infoColtura(p.specie).nome) : ''}">${p && icone ? R.infoColtura(p.specie).icona : ''}</button>`; }
       const usate = [...new Set(g.filter(Boolean))].map((k) => R.infoColtura(pennelli.get(k).specie).icona).join('');
       const inz = pZona && R.inZona(pZona.specie, meta, righe.length > 1 ? righe.indexOf(f) / (righe.length - 1) : 0.5);
-      return `<div class="p-riga"><span class="p-stacco" title="Distanza dello stacco dal rubinetto">${dist(f)} m</span><button type="button" class="p-nome ${inz ? 'zona' : ''}" data-riga="${f.id}" ${inz ? 'title="Posizione consigliata"' : ''}>${esc(f.nome.replace(/^(Invernale|Estiva)\s*/, '')) || esc(f.nome)}<small>${usate}</small></button><div class="p-fori">${celle}</div></div>`; }).join('') + `</div>${sotto ? barra : ''}<div class="p-lati"><span></span><span>↓ cancello e parcheggio: tu guardi da qui</span><span></span></div>${vena === 'nessuna' ? '' : `<p class="muted piccolo p-nota">I numeri in azzurro sono la distanza di ogni stacco ${daDove}: circa ${kg(Math.round(larg * 100) / 100)} m tra un filare e il successivo.</p>`}<p class="centro-testo"><button type="button" class="link" data-go="#/configura/${l.id}">La vena è da un'altra parte? Cambia la configurazione</button></p>`;
+      return `<div class="p-riga"><span class="p-stacco" title="Distanza dello stacco dal rubinetto, in metri">${dist(f)}</span><button type="button" class="p-nome ${inz ? 'zona' : ''}" data-riga="${f.id}" ${inz ? 'title="Posizione consigliata"' : ''}>${esc(f.nome.replace(/^(Invernale|Estiva)\s*/, '')) || esc(f.nome)}<small>${usate}</small></button><div class="p-fori">${celle}</div></div>`; }).join('') + `</div>${sotto ? barra : ''}<div class="p-lati"><span></span><span>↓ cancello e parcheggio: tu guardi da qui</span><span></span></div>${vena === 'nessuna' ? '' : `<p class="muted piccolo p-nota">I numeri in azzurro sono la distanza in metri di ogni stacco ${daDove}: circa ${kg(Math.round(larg * 100) / 100)} m tra un filare e il successivo.</p>`}<p class="centro-testo"><button type="button" class="link" data-go="#/configura/${l.id}">La vena è da un'altra parte? Cambia la configurazione</button></p>`;
     const p = pen && pennelli.get(pen);
     const zz = p ? R.zonaConsigliata(p.specie, meta) : null;
     document.getElementById('pConsiglio').innerHTML = p ? `<div class="consiglio"><strong>${R.infoColtura(p.specie).icona} ${esc(R.infoColtura(p.specie).nome)}</strong> ${bottoneInfo(p.specie, { tipo: p.tipo_impianto, filare: righe[0] })}
@@ -3832,6 +3836,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [139, '🎨', 'Grafica rinfrescata', 'Pulsanti più grandi e tondi, schede con una leggera ombra, menu in basso più chiaro. Nei lavori da fare "Come si fa", "Ricordamelo" e "Nascondi" sono diventati pulsanti veri. Nel piano del lotto le distanze degli stacchi non si accavallano più e nel Bilancio le cifre restano su una riga.', '#/'],
   [138, '🌶️', 'I peperoncini hanno la loro sezione', 'Nel Calendario c\'è una quinta voce, "Peperoncini": dice quando si mette il seme, quando la piantina va in campo e quando si raccoglie, con le varietà divise per piccantezza. Gli Aromi restano nella loro.', '#/adesso?vista=peperoncini'],
   [137, '🎨', 'Pagine più ordinate', 'Oggi: le cose da fare sono subito in alto, gli avvisi stanno su una riga e la piantina è più in basso. Calendario: i mesi sono a tendina, aperto solo quello in corso, e i tasti in alto sono più corti. Lotto: "Azzera tutto il lotto" è in fondo alla pagina. Sul computer il menu è in alto.', '#/calendario'],
   [136, '🤝', 'Buoni e cattivi vicini in una pagina', 'Tutti gli abbinamenti ora stanno in una pagina sola: in Altro c\'è la voce "Buoni e cattivi vicini", e nella Guida la scheda "Vicini". Puoi scegliere un ortaggio e vedere solo i suoi.', '#/guida/vicini'],
@@ -4108,7 +4113,7 @@ function viewRaccolti(q) {
     </div>
     ${racc.length ? `
       <div class="card"><h2>Chili raccolti per mese</h2>${barreVerticali(perMese)}<p class="muted piccolo">Tocca una barra per vedere il valore del mese.</p></div>
-      <div class="card"><h2>Chili per prodotto</h2>${barreOrizzontali(prodotti)}
+      <div class="card"><h2>Chili per prodotto</h2>${barreOrizzontali(prodotti.map((x) => ({ ...x, etichetta: String(x.etichetta).split(/ \(| \//)[0] })))}
         ${varieta.length ? `<details><summary>Per varietà</summary>${barreOrizzontali(varieta.map(([k, v]) => ({ etichetta: k, valore: Math.round(v * 10) / 10 })))}</details>` : ''}</div>
       ${lista.length ? `<h2 class="sez">Tutte le raccolte del ${anno}</h2>
       <div class="card lista">${lista.slice(0, 80).map((r) => { const c = col(r.coltura_id); const foto = S.dati.conFoto.includes(r.id);
