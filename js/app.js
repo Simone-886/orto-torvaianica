@@ -783,6 +783,26 @@ async function viewOggi() {
   const ign = ignorati();
   const visibili = prom.filter((p) => !ign.has(p.chiave));
   const multipli = lotti.length > 1;
+  // lo stesso lavoro, con la stessa spiegazione, su più colture: una scheda sola con una riga per coltura
+  const gruppi = []; const perLavoro = new Map();
+  for (const p of visibili) {
+    const parti = p.titolo.split(' · ');
+    const k = p.colturaId && parti.length === 2 && (p.tipo === 'raccolta' || (p.lottoId && R.TIPI_ATTIVITA[p.tipo] && p.tipo !== 'nota'))
+      ? [p.livello, p.tipo, parti[0], p.testo, p.lottoId].join('|') : null;
+    if (k && perLavoro.has(k)) perLavoro.get(k).voci.push(p);
+    else { const g = { voci: [p], nome: parti[0] }; gruppi.push(g); if (k) perLavoro.set(k, g); }
+  }
+  const cardGruppo = (g, gi) => { const p0 = g.voci[0];
+    return `<div class="prom ${p0.livello} gruppo">
+      <div class="prom-testo"><strong>${esc(g.nome)}</strong> <span class="pill piccolo">${g.voci.length} colture</span>
+        ${multipli && p0.lottoNome ? `<span class="pill piccolo">${esc(p0.lottoNome)}</span>` : ''}
+        <p>${esc(p0.testo)}</p>${unaVolta(spiegaParole(g.nome + ' ' + p0.testo))}</div>
+      <div class="prom-righe">${g.voci.map((p) => { const cc = d.colture.find((x) => x.id === p.colturaId); const guida = cc && G.GUIDA[cc.specie];
+        return `<div class="prom-riga" data-chiave="${esc(p.chiave)}"><span class="pr-nome">${esc(p.titolo.split(' · ')[1])}</span>
+          ${guida ? `<button class="link pr-guida" data-go="#/guida/${cc.specie}${SEZIONE_GUIDA[p.tipo] ? '?apri=' + SEZIONE_GUIDA[p.tipo] : ''}" aria-label="Come si fa" title="Come si fa">📖</button>` : ''}
+          ${p.tipo === 'raccolta' ? `<button class="btn piccolo-btn" data-go="#/raccolto?coltura=${p.colturaId}">🧺 Segna kg</button>` : `<button class="btn piccolo-btn" data-fatto="${esc(p.chiave)}">✓ Fatto</button>`}</div>`; }).join('')}</div>
+      <div class="prom-azioni"><button class="link" data-ricorda-gruppo="${gi}">🔔 Ricordamelo</button><button class="link" data-ignora-gruppo="${gi}">Nascondi tutti</button></div>
+    </div>`; };
   const azioni = ['irrigazione', 'rame', 'potatura', 'concimazione', 'legatura', 'sarchiatura'];
 
   const uid = S.sessione.user.id;
@@ -801,8 +821,9 @@ async function viewOggi() {
       <button class="btn grande" data-go="#/configura/${l.id}">🌱 Nuovo orto? Inizia la configurazione guidata</button></div>`).join('')}
     ${sezione() === 'orto' ? schedaMeteoBreve(S.meteo) : ''}
     <div id="oliveti"></div>
+    <div class="oggi-colonne"><div class="oggi-a">
     <h2 class="sez">Da fare ${visibili.length ? `<span class="badge">${visibili.length}</span>` : ''}</h2>
-    ${visibili.length ? visibili.map((p) => `
+    ${visibili.length ? gruppi.map((g, gi) => g.voci.length > 1 ? cardGruppo(g, gi) : [g.voci[0]].map((p) => `
       <div class="prom ${p.livello}" data-chiave="${esc(p.chiave)}">
         <div class="prom-testo"><strong>${esc(p.titolo)}</strong>
           ${multipli && p.lottoNome ? `<span class="pill piccolo">${esc(p.lottoNome)}</span>` : ''}
@@ -816,7 +837,8 @@ async function viewOggi() {
           <button class="link" data-ricorda="${esc(p.chiave)}">🔔 Ricordamelo</button>
           <button class="link" data-ignora="${esc(p.chiave)}">Nascondi</button>
         </div>
-      </div>`).join('') : '<div class="card vuoto">Niente di urgente oggi. 🌞</div>'}
+      </div>`).join('')).join('') : '<div class="card vuoto">Niente di urgente oggi. 🌞</div>'}
+    </div><div class="oggi-b">
     ${(() => { const lp = lottoProposte(); if (!lp) return ''; const pr = proposteOggi(lp);
       if (!pr.length) { const at = pr.attesa || []; const nomi = at.slice(0, 6).map((x) => R.infoColtura(x.specie).nome.split(/ \(| \//)[0].toLowerCase()).join(', ');
         return `<div class="card proposte" id="proposte"><h2>🌱 Questa settimana <span class="pill">${esc(lp.nome)}</span></h2>
@@ -853,6 +875,7 @@ async function viewOggi() {
       <button class="azione raccolto" data-go="#/raccolto"><span>🧺</span>Raccolto</button>
       <button class="azione" data-go="#/registra?tipo=nota"><span>📝</span>Nota</button>
     </div></details>
+    </div></div>
   `, { attivo: 'oggi' });
   if (isAdmin() && !S.offline) db.richiesteLotto().then((rs) => { const n = (rs || []).filter((r) => r.stato === 'in_attesa').length; const box = document.getElementById('attesaAdmin');
     if (n && box) box.insertAdjacentHTML('beforebegin', `<a class="card evidenza ordini-nuovi riga" href="#/admin?vista=persone"><span>🌱</span><strong>${n === 1 ? '1 richiesta di lotto da approvare' : n + ' richieste di lotto da approvare'}</strong></a>`); }).catch(() => {});
@@ -880,6 +903,9 @@ async function viewOggi() {
     await schedaLotto(l, { scegli: false, nota: l.libero ? 'Lotto libero. Hai già un lotto: per averne un altro chiedi all\'amministratore.' : '' });
   }));
   $app.querySelectorAll('[data-ignora]').forEach((b) => (b.onclick = () => { ignora(b.dataset.ignora); viewOggi(); }));
+  $app.querySelectorAll('[data-ignora-gruppo]').forEach((b) => (b.onclick = () => { gruppi[Number(b.dataset.ignoraGruppo)].voci.forEach((p) => ignora(p.chiave)); viewOggi(); }));
+  $app.querySelectorAll('[data-ricorda-gruppo]').forEach((b) => (b.onclick = () => { const g = gruppi[Number(b.dataset.ricordaGruppo)];
+    chiediRicordo({ lottoId: g.voci[0].lottoId, titolo: `${g.nome}: ${g.voci.map((p) => p.titolo.split(' · ')[1]).join(', ')}`, testo: g.voci[0].testo }); }));
   $app.querySelectorAll('[data-ricorda]').forEach((b) => (b.onclick = () => { const p = prom.find((x) => x.chiave === b.dataset.ricorda); if (p) chiediRicordo(p); }));
   riempiOliveti();
   $app.querySelectorAll('[data-prop-no]').forEach((b) => (b.onclick = () => { const k = b.dataset.propNo; const m = { ...proposteNo(), [k]: oggi().slice(0, 4) }; salvaProposteNo(m);
@@ -3836,6 +3862,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [140, '🗂️', 'Oggi più corta e ordinata', 'Quando lo stesso lavoro riguarda più colture (per esempio zappare, o segnare i kg) ora è una scheda sola, con una riga e un tasto per ogni coltura. Sul computer la pagina Oggi è su due colonne: a sinistra i lavori, a destra cosa piantare e la piantina.', '#/'],
   [139, '🎨', 'Grafica rinfrescata', 'Pulsanti più grandi e tondi, schede con una leggera ombra, menu in basso più chiaro. Nei lavori da fare "Come si fa", "Ricordamelo" e "Nascondi" sono diventati pulsanti veri. Nel piano del lotto le distanze degli stacchi non si accavallano più e nel Bilancio le cifre restano su una riga.', '#/'],
   [138, '🌶️', 'I peperoncini hanno la loro sezione', 'Nel Calendario c\'è una quinta voce, "Peperoncini": dice quando si mette il seme, quando la piantina va in campo e quando si raccoglie, con le varietà divise per piccantezza. Gli Aromi restano nella loro.', '#/adesso?vista=peperoncini'],
   [137, '🎨', 'Pagine più ordinate', 'Oggi: le cose da fare sono subito in alto, gli avvisi stanno su una riga e la piantina è più in basso. Calendario: i mesi sono a tendina, aperto solo quello in corso, e i tasti in alto sono più corti. Lotto: "Azzera tutto il lotto" è in fondo alla pagina. Sul computer il menu è in alto.', '#/calendario'],
