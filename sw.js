@@ -1,9 +1,9 @@
 // Service worker: il sito si apre anche senza rete (dati e meteo restano quelli dell'ultima apertura)
 // Quando modifichi i file del sito, aumenta il numero di VERSIONE.
-const VERSIONE = 'orto-v148';
+const VERSIONE = 'orto-v149';
 const FILE = [
   './', './index.html', './privacy.html', './manifest.webmanifest', './css/style.css',
-  './img/irrigazione-vena.jpg', './img/irrigazione-ala.jpg', './js/app.js', './js/db.js', './js/regole.js', './js/meteo.js', './js/sole.js', './js/scena3d.js', './js/guida.js', './js/aiuto.js', './js/parole.js', './js/demo.js', './js/varieta.js', './js/ortomio.js', './js/catalogo.js', './js/terra.js', './js/problemi.js', './js/immagini.js', './js/config.js', './js/icone.js', './js/ntfy.js',
+  './img/irrigazione-vena.jpg', './img/irrigazione-ala.jpg', './js/app.js', './js/db.js', './js/regole.js', './js/meteo.js', './js/sole.js', './js/scena3d.js', './js/guida.js', './js/aiuto.js', './js/parole.js', './js/demo.js', './js/varieta.js', './js/ortomio.js', './js/catalogo.js', './js/terra.js', './js/problemi.js', './js/immagini.js', './js/config.js', './js/icone.js', './js/ntfy.js', './js/push.js',
   './icons/icon-192.png', './icons/icon-512.png', './img/terreno.jpg',
 ];
 
@@ -39,4 +39,26 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));
   }
   // Tutto il resto (database, meteo) va sempre in rete
+});
+
+// ---------- Notifiche dal sito ----------
+// Arriva un messaggio: lo mostro sempre (l'iPhone toglie il permesso a chi riceve senza mostrare niente).
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { b: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.t || 'Orto Torvaianica', {
+    body: d.b || '', icon: './icons/icon-192.png', badge: './icons/icon-192.png', data: { u: d.u || '#/' },
+  }));
+});
+// Tocco sulla notifica: apro il sito alla pagina giusta (o porto davanti quello già aperto)
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const dove = String((e.notification.data && e.notification.data.u) || '#/');
+  const url = new URL('./' + (dove.startsWith('#') ? dove : '#/'), self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((aperti) => {
+    for (const c of aperti) {
+      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { if ('navigate' in c) c.navigate(url).catch(() => {}); return c.focus(); }
+    }
+    return self.clients.openWindow(url);
+  }));
 });

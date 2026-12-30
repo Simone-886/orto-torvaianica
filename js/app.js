@@ -4,6 +4,7 @@
 import * as db from './db.js';
 import { vesti, icona } from './icone.js';
 import * as NT from './ntfy.js';
+import * as PUSH from './push.js';
 import { CONFIG } from './config.js';
 import { caricaMeteo, caricaMeteoLuogo, caricaClima, climaInMemoria, caricaVentoOrario, descriviCodice } from './meteo.js';
 import * as R from './regole.js';
@@ -351,7 +352,7 @@ const CERCA_PAGINE = [
   ['📅', 'Calendario', 'I lavori dei prossimi mesi, settimana per settimana', '#/calendario', 'mesi date scadenze settimana'],
   ['🌦️', 'Meteo', 'Gli ultimi sette giorni e i prossimi sette', '#/meteo', 'pioggia temperatura vento previsioni tempo gelo caldo'],
   ['☀️', 'Sole sul terreno', 'Come si muovono luce e ombre, ora per ora', '#/sole', 'ombra ombre luce'],
-  ['🔔', 'Notifiche', 'Un avviso sul telefono con i lavori del giorno, all\'ora che scegli', '#/notifiche', 'avvisi promemoria ricordamelo ora telefono'],
+  ['🔔', 'Notifiche', 'Un avviso sul telefono con i lavori del giorno, all\'ora che scegli', '#/notifiche', 'avvisi promemoria ricordamelo ora telefono attiva allerta meteo avviso a tutti'],
   ['📊', 'I miei raccolti', 'Quanto hai raccolto, per mese e per ortaggio, con i grafici', '#/raccolti', 'grafici chili storico'],
   ['📷', 'Diario con le foto', 'Foto datate del lotto e delle piante', '#/diario', 'foto fotografie immagini'],
   ['🔁', 'Attività ricorrenti', 'Lavori da ricordare a cadenza fissa: concime, trattamenti, controlli', '#/ricorrenze', 'ripetere cadenza concime trattamenti ricorrenze'],
@@ -543,7 +544,7 @@ function contaAccesso() {
     const chiave = 'orto-contato'; const valore = `${oggi()}|${tipo}`;
     const gia = (localStorage.getItem(chiave) || '').split(';'); if (gia.includes(valore)) return;
     localStorage.setItem(chiave, gia.filter((x) => x.startsWith(oggi())).concat(valore).join(';'));
-    if (tipo.startsWith('utente:')) db.segnaAccesso(); else db.segnaVisita(tipo);
+    if (tipo.startsWith('utente:')) { db.segnaAccesso(); PUSH.rinfresca(); } else db.segnaVisita(tipo);
   } catch { /* pazienza */ }
 }
 async function render() {
@@ -3839,7 +3840,8 @@ const alleOre = (giorniDaOggi, ora, minuti = 0) => { const d = new Date(); d.set
 // "Ricordamelo": l'ortolano sceglie quando, e la notifica arriva anche a sito chiuso
 function chiediRicordo(p) {
   const canale = canaleDi(p.lottoId) || canaleDi((lottiVisibili()[0] || {}).id);
-  if (!notificheAttive() || !canale) { toast('Prima attiva le notifiche sul telefono'); return vai('#/notifiche'); }
+  const dalSito = PUSH.quiAttive();
+  if (!dalSito && (!notificheAttive() || !canale)) { toast('Prima attiva le notifiche sul telefono'); return vai('#/notifiche'); }
   const adesso = new Date(); const opzioni = [];
   if (adesso.getHours() < 17) opzioni.push(['Stasera alle 18', alleOre(0, 18)]);
   opzioni.push(['Domani mattina alle 8', alleOre(1, 8)], ['Domani sera alle 18', alleOre(1, 18)], ['Tra 3 giorni, al mattino', new Date(Math.min(alleOre(3, 8).getTime(), Date.now() + 71 * 3600 * 1000))]);
@@ -3849,13 +3851,15 @@ function chiediRicordo(p) {
     ${opzioni.map(([t], i) => `<button class="btn secondario grande" data-q="${i}">${t}</button>`).join('')}</div>`;
   d.onclick = async (e) => { if (e.target === d || e.target.closest('[data-chiudi]')) return d.remove();
     const b = e.target.closest('[data-q]'); if (!b) return; const [t, quando] = opzioni[Number(b.dataset.q)];
-    const ok = await mandaNotifica(canale, { titolo: 'Promemoria orto', testo: `${p.titolo}\n${p.testo}`, quando });
+    const ok = dalSito ? await db.pushAccoda('Promemoria orto', `${p.titolo}\n${p.testo}`.slice(0, 900), '#/', quando).then(() => true).catch(() => false)
+      : await mandaNotifica(canale, { titolo: 'Promemoria orto', testo: `${p.titolo}\n${p.testo}`, quando });
     d.remove(); toast(ok ? `Te lo ricordo: ${t.toLowerCase()} 🔔` : 'Non sono riuscito a programmare la notifica: serve la rete', ok ? '' : 'errore'); };
   document.body.appendChild(d);
 }
 // a ogni apertura del sito programmo l'avviso del mattino per i prossimi 3 giorni (una volta sola per giorno)
 function programmaAvvisi(argomenti) {
-  if (!notificheAttive() || S.offline || db.demo) return;
+  if ((!notificheAttive() && !PUSH.quiAttive()) || S.offline || db.demo) return;
+  if (PUSH.quiAttive()) return preparaAvvisiLontani(argomenti, ignorati());   // niente programmazione da qui: ci pensa il database
   let fatti = {}; try { fatti = JSON.parse(localStorage.getItem('orto-notifiche-prog') || '{}'); } catch { fatti = {}; }
   const ign = ignorati(); const nuovi = {};
   for (let k = 1; k <= 3; k++) {
@@ -3878,7 +3882,7 @@ async function preparaAvvisiLontani(argomenti, ign) {
     if (localStorage.getItem('orto-avvisi-db') === oggi()) return;
     const miei = S.lotti.filter((l) => l.assegnato_a === S.sessione.user.id && canaleDi(l.id)).map((l) => l.id); if (!miei.length) return;
     const righe = [];
-    for (let k = 4; k <= 21; k++) { const giorno = R.aggiungiGiorni(oggi(), k);
+    for (let k = PUSH.quiAttive() ? 1 : 4; k <= 21; k++) { const giorno = R.aggiungiGiorni(oggi(), k);
       const lista = R.calcolaPromemoria({ ...argomenti, oggi: giorno }).filter((x) => !ign.has(x.chiave) && miei.includes(x.lottoId));
       for (const lid of miei) { const xs = lista.filter((x) => x.lottoId === lid); if (!xs.length) continue;
         righe.push({ lotto_id: lid, giorno, titolo: xs.length === 1 ? 'Oggi nell\'orto: 1 cosa da fare' : `Oggi nell'orto: ${xs.length} cose da fare`,
@@ -3887,13 +3891,85 @@ async function preparaAvvisiLontani(argomenti, ign) {
     localStorage.setItem('orto-avvisi-db', oggi()); localStorage.setItem('orto-avvisi-auto', ok ? '1' : '0');
   } catch { /* senza rete o senza permesso: si riprova alla prossima apertura */ }
 }
+// Le notifiche del sito: cosa mostrare secondo com'è messo questo telefono
+const PUSH_TESTI = {
+  installa: `<p><strong>Sull'iPhone serve un passo in più:</strong> le notifiche funzionano solo se il sito è sulla schermata Home.</p>
+    <ol class="passi-lista"><li>Apri questo sito con <strong>Safari</strong>.</li><li>Tocca il tasto <strong>Condividi</strong> (il quadrato con la freccia in su).</li>
+    <li>Scegli <strong>"Aggiungi alla schermata Home"</strong>.</li><li>Apri il sito dall'icona nuova e torna in questa pagina: comparirà il tasto "Attiva".</li></ol>`,
+  vecchio: '<p>Questo telefono o questo programma non riceve le notifiche dei siti. Prova ad aggiornare il telefono (sull\'iPhone serve iOS 16.4 o più recente) oppure usa l\'app ntfy qui sotto.</p>',
+  negate: `<p><strong>Su questo telefono hai detto no alle notifiche.</strong> Per riaccenderle:</p>
+    <ul class="elenco piccolo"><li><strong>iPhone:</strong> Impostazioni → Notifiche → Orto → "Consenti notifiche".</li><li><strong>Android:</strong> tieni premuta l'icona del sito → Informazioni → Notifiche.</li></ul><p class="piccolo">Poi torna qui.</p>`,
+  nonpronto: '<p class="muted">Le notifiche dal sito non sono ancora accese: manca un aggiornamento del database. Intanto puoi usare l\'app ntfy qui sotto.</p>',
+};
+async function disegnaPush() {
+  const box = () => document.getElementById('pushBox'); if (!box()) return;
+  const st = await PUSH.stato(); if (!box()) return;
+  if (st === 'attive') {
+    box().innerHTML = `<div class="consiglio"><strong>✅ Attive su questo telefono.</strong></div>
+      <div class="riga-btn"><button class="btn" id="puProva">Manda una notifica di prova</button><button class="btn secondario" id="puSpegni">Spegni su questo telefono</button></div>
+      <div id="puEsito" aria-live="polite"></div>`;
+    document.getElementById('puSpegni').onclick = async () => { await PUSH.spegni(); toast('Notifiche spente su questo telefono'); disegnaPush(); };
+    document.getElementById('puProva').onclick = async (e) => { const b = e.currentTarget; const esito = document.getElementById('puEsito'); b.disabled = true;
+      esito.innerHTML = '<p class="muted piccolo">Spedisco…</p>';
+      const id = await db.pushAccoda('Orto Torvaianica', 'Notifica di prova: se la leggi, funziona tutto.', '#/notifiche').catch(() => null);
+      if (!id) { b.disabled = false; esito.innerHTML = '<div class="consiglio attenzione">Non sono riuscito a metterla in partenza: serve la rete.</div>'; return; }
+      db.pushSveglia();
+      let r = null; for (let i = 0; i < 6; i++) { await new Promise((ok) => setTimeout(ok, 2500)); r = await db.pushEsito(id); if (r && r.esito && r.esito !== 'in corso') break; if (i === 2) db.pushSveglia(); }
+      b.disabled = false; if (!document.getElementById('puEsito')) return;
+      const t = (r && r.esito) || '';
+      esito.innerHTML = /^consegnata a \d+ telefon/.test(t) ? `<div class="consiglio"><strong>✅ Partita.</strong> È stata ${esc(t)}: dovresti vederla entro un minuto. Se non compare, controlla che non sia attiva una modalità "Non disturbare" o "Full immersion".</div>`
+        : t === 'nessun telefono attivo' ? '<div class="consiglio attenzione">Il sito non trova più questo telefono: tocca "Spegni" e poi di nuovo "Attiva".</div>'
+        : !t || t === 'in corso' ? '<div class="consiglio">⏳ È in coda: parte entro 5 minuti. Se arriva, funziona tutto.</div>'
+        : `<div class="consiglio attenzione"><strong>🔴 Non è arrivata al telefono.</strong> Risposta del servizio: ${esc(t)}. Dillo a chi gestisce il sito.</div>`; };
+  } else if (st === 'spente') {
+    box().innerHTML = `<button class="btn grande" id="puAttiva">🔔 Attiva le notifiche su questo telefono</button>
+      <p class="muted piccolo">Il telefono ti chiederà il permesso: tocca "Consenti". Va fatto una volta per ogni telefono.</p>`;
+    document.getElementById('puAttiva').onclick = async (e) => { e.currentTarget.disabled = true; const r = await attivaPushConMessaggio(); if (!r && document.getElementById('puAttiva')) document.getElementById('puAttiva').disabled = false; disegnaPush(); };
+  } else box().innerHTML = PUSH_TESTI[st] || PUSH_TESTI.vecchio;
+}
+async function attivaPushConMessaggio() {
+  const r = await PUSH.attiva();
+  if (r.ok) { toast('Notifiche attive su questo telefono ✓'); return true; }
+  toast(r.perche === 'prova' ? 'Nella prova le notifiche non si attivano davvero' : r.perche === 'negate' ? 'Hai detto no: si riaccendono dalle impostazioni del telefono'
+    : r.perche === 'chiuso' ? 'Non hai risposto alla domanda del telefono: riprova' : r.perche === 'nonpronto' ? 'Le notifiche dal sito non sono ancora accese'
+    : r.perche === 'installa' ? 'Sull\'iPhone prima metti il sito sulla schermata Home' : 'Non ci sono riuscito: ' + (r.dettaglio || 'riprova'), r.perche === 'prova' ? '' : 'errore');
+  return false;
+}
+// Appena entrati: a chi ha un lotto e non le ha ancora attivate propongo le notifiche. Si può rimandare: lo richiedo dopo 3 giorni.
+async function proponiNotifiche() {
+  if (db.demo || !S.sessione || !S.lotti.some((l) => l.assegnato_a === S.sessione.user.id)) return false;
+  try { if (Date.now() - Number(localStorage.getItem('orto-push-chiesto') || 0) < 3 * 86400000) return false; } catch { return false; }
+  const st = await PUSH.stato().catch(() => 'vecchio');
+  if (st !== 'spente' && st !== 'installa') return false;
+  if (document.querySelector('.velo') || parametri().parti.length) return false;
+  const d = document.createElement('div'); d.className = 'velo';
+  d.innerHTML = `<div class="card dialogo"><div class="riga-tit"><h2>🔔 Attiva le notifiche</h2><button type="button" class="icona-btn piccolo" data-chiudi aria-label="Chiudi">✕</button></div>
+    <p>Così ricevi sul telefono, anche a sito chiuso:</p>
+    <ul class="elenco piccolo"><li>l'avviso del mattino con i lavori da fare;</li><li>l'allerta se domani sono previsti gelo, vento o pioggia forte;</li><li>gli avvisi di chi gestisce il terreno.</li></ul>
+    ${st === 'installa' ? `${PUSH_TESTI.installa}<button class="btn grande secondario" data-chiudi>Ho capito</button>`
+      : '<button class="btn grande" data-attiva>🔔 Attiva adesso</button><button class="btn grande secondario" data-chiudi>Non ora</button><p class="muted piccolo">Il telefono ti chiederà il permesso: tocca "Consenti". Le spegni quando vuoi da Altro → Notifiche.</p>'}</div>`;
+  const chiudi = () => { try { localStorage.setItem('orto-push-chiesto', String(Date.now())); } catch { /* pazienza */ } d.remove(); setTimeout(popupEventi, 300); };
+  d.onclick = async (e) => {
+    if (e.target.closest('[data-attiva]')) { e.target.closest('[data-attiva]').disabled = true; await attivaPushConMessaggio(); return chiudi(); }
+    if (e.target === d || e.target.closest('[data-chiudi]')) chiudi(); };
+  document.body.appendChild(d); return true;
+}
 function viewNotifiche() {
   const lotti = lottiVisibili().filter((l) => canaleDi(l.id));
   if (!lotti.length) return layout('Notifiche', '<div class="card evidenza">Le notifiche si attivano quando hai un lotto assegnato e il database è aggiornato.</div>', { indietro: '#/altro', attivo: 'altro' });
   const on = notificheAttive();
   layout('Notifiche', `
-    <div class="card"><h2>🔔 Notifiche sul telefono</h2>
-      <p class="muted piccolo">Per ricevere gli avvisi anche a sito chiuso serve l'app gratuita <strong>ntfy</strong>. Si fa una volta sola:</p>
+    <div class="card evidenza"><h2>🔔 Notifiche su questo telefono</h2>
+      <p class="piccolo">Arrivano direttamente dal sito, <strong>senza installare altre app</strong>: l'avviso del mattino, i promemoria, l'allerta meteo e gli avvisi di chi gestisce il terreno.</p>
+      <div id="pushBox"><p class="muted piccolo">Controllo questo telefono…</p></div></div>
+    ${isAdmin() ? `<div class="card"><h2>📣 Avviso a tutti</h2>
+      <p class="muted piccolo">Arriva subito sul telefono di chi ha un lotto a Torvaianica e ha attivato le notifiche. Per esempio: "Domani l'acqua è chiusa fino alle 10".</p>
+      <form id="fTutti"><label>Titolo<input id="tuTitolo" maxlength="80" required placeholder="es. Acqua chiusa domani mattina"></label>
+        <label>Testo (se serve)<textarea id="tuTesto" maxlength="600" rows="3" placeholder="Scrivi solo cose dell'orto: niente nomi né numeri di telefono."></textarea></label>
+        <button class="btn grande" type="submit">📣 Manda a tutti</button></form>
+      <div id="pushChi" class="piccolo"></div></div>` : ''}
+    <details class="card tendina" id="nNtfy"><summary>📱 In alternativa: l'app ntfy <span class="muted piccolo">${on ? 'attiva su questo telefono' : 'per chi la preferisce'}</span></summary>
+      <p class="muted piccolo">È il sistema di prima e funziona ancora: serve l'app gratuita <strong>ntfy</strong>. Si fa una volta sola:</p>
       <ol class="passi-lista"><li>Installa <strong>ntfy</strong> dal Play Store o dall'App Store.</li>
         <li>Nell'app premi ＋ e incolla il nome del canale qui sotto.</li>
         <li>Torna qui e premi "Attiva su questo telefono".</li>
@@ -3902,7 +3978,7 @@ function viewNotifiche() {
         <div class="riga-btn"><button class="btn secondario piccolo-btn" data-copia="${l.id}">Copia il nome</button><button class="btn secondario piccolo-btn" data-prova="${l.id}">Manda una notifica di prova</button></div>
         <div data-esito-prova="${l.id}" aria-live="polite"></div>`).join('')}
       <p class="muted piccolo">Il nome del canale è segreto: chi lo conosce riceve i tuoi avvisi. Nei messaggi ci sono solo i lavori dell'orto, mai nomi o telefoni.</p>
-      <button class="btn grande ${on ? 'secondario' : ''}" id="nAttiva">${on ? 'Spegni le notifiche su questo telefono' : '🔔 Attiva su questo telefono'}</button></div>
+      <button class="btn grande secondario" id="nAttiva">${on ? 'Spegni ntfy su questo telefono' : 'Attiva ntfy su questo telefono'}</button></details>
     <div class="card"><h2>⏰ A che ora vuoi l'avviso</h2>
       <label>L'avviso con le cose da fare arriva alle<select id="nOra">${Array.from({ length: 18 }, (_, i) => i + 5).map((h) => `<option value="${h}" ${h === oraAvviso() ? 'selected' : ''}>${h}:30</option>`).join('')}</select></label>
       <p class="muted piccolo">È la tua ora, quella di dove ti trovi adesso (<strong>${esc(fusoMio().replace(/_/g, ' '))}</strong>): se vivi all'estero l'avviso arriva al tuo mattino, non a quello italiano. Gli avvisi già preparati per i prossimi tre giorni restano all'ora di prima.</p>
@@ -3911,10 +3987,29 @@ function viewNotifiche() {
       <ul class="passi-lista"><li><strong>Avviso del giorno</strong> (alle ${oraAvviso()}:30, ora tua) con le cose da fare quel giorno.</li>
         <li><strong>Quando piantare:</strong> per le colture del tuo piano l'avviso dice se il meteo è adatto, se conviene aspettare (notti fredde, pioggia forte, vento) e com'è la luna.</li>
         <li><strong>Ricordamelo:</strong> su ogni attività della pagina Oggi c'è il tasto 🔔: scegli tu quando vuoi essere avvisato.</li>
-        <li><strong>Prenotazioni:</strong> un avviso appena qualcuno prenota una cassetta.</li></ul>
+        <li><strong>Prenotazioni:</strong> un avviso appena qualcuno prenota una cassetta.</li>
+        <li><strong>Allerta meteo:</strong> la sera prima, se per domani sono previsti gelo, vento forte, pioggia forte o caldo forte.</li>
+        <li><strong>Avvisi di chi gestisce il terreno:</strong> per le cose che riguardano tutti.</li></ul>
       <p class="consiglio">${(() => { try { return localStorage.getItem('orto-avvisi-auto') === '1'; } catch { return false; } })()
         ? 'Gli avvisi del mattino sono preparati per le <strong>tre settimane</strong> dopo l\'ultima volta che hai aperto il sito: arrivano anche se non lo apri. Si basano su quello che avevi segnato quel giorno, quindi ogni tanto aprilo e segna i lavori fatti.'
         : 'L\'avviso del mattino viene preparato quando apri il sito, per i tre giorni dopo. Se non apri il sito per più di tre giorni, gli avvisi del mattino si fermano finché non lo riapri.'}</p></div>`, { indietro: '#/altro', attivo: 'altro' });
+  disegnaPush();
+  const fTutti = document.getElementById('fTutti');
+  if (fTutti) {
+    fTutti.onsubmit = async (e) => { e.preventDefault();
+      const titolo = document.getElementById('tuTitolo').value.trim(); const testo = document.getElementById('tuTesto').value.trim();
+      if (!(await chiedi(`Mandare a tutti l'avviso "${titolo}"? Non si può ritirare.`, 'Manda'))) return;
+      e.submitter.disabled = true;
+      const n = await conErrore(() => db.pushATutti(titolo, testo));
+      e.submitter.disabled = false;
+      if (n !== undefined && n !== null) { toast(`Avviso messo in partenza per ${n} ${n === 1 ? 'persona' : 'persone'} ✓`); fTutti.reset(); }
+    };
+    db.pushChi().then((chi) => { const box = document.getElementById('pushChi'); if (!box || !chi) return;
+      const si = chi.filter((x) => x.telefoni > 0); const no = chi.filter((x) => !x.telefoni);
+      box.innerHTML = `<div class="etichetta">Chi ha attivato le notifiche: ${si.length} su ${chi.length}</div>
+        ${si.length ? `<div>✅ ${si.map((x) => esc(x.nome || 'senza nome')).join(', ')}</div>` : ''}
+        ${no.length ? `<div class="muted">Non ancora: ${no.map((x) => esc(x.nome || 'senza nome')).join(', ')}. L'avviso a loro non arriva.</div>` : ''}`; });
+  }
   $app.querySelectorAll('[data-copia]').forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(canaleDi(Number(b.dataset.copia))); toast('Nome copiato ✓'); } catch { toast('Tieni premuto sul nome per copiarlo'); } }));
   $app.querySelectorAll('[data-prova]').forEach((b) => (b.onclick = async () => { const ok = await mandaNotifica(canaleDi(Number(b.dataset.prova)), { titolo: 'Orto Torvaianica', testo: 'Notifica di prova: se la leggi, funziona tutto.' });
     const box = $app.querySelector(`[data-esito-prova="${b.dataset.prova}"]`); const canale = canaleDi(Number(b.dataset.prova));
@@ -3941,6 +4036,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [149, '🔔', 'Notifiche senza altre app', 'Le notifiche ora arrivano direttamente dal sito: basta toccare "Attiva" in Altro → Notifiche (sull\'iPhone il sito deve essere sulla schermata Home). Ricevi l\'avviso del mattino, i promemoria, l\'allerta meteo della sera prima e gli avvisi di chi gestisce il terreno. L\'app ntfy resta come alternativa.', '#/notifiche'],
   [148, '🔔', 'Notifica di prova che ti dice dove si ferma', 'In Notifiche, dopo "Manda una notifica di prova" il sito controlla se il messaggio è arrivato al servizio e ti dice dove guardare se sul telefono non compare. Nei Peperoncini: i molto piccanti si seminano prima, da gennaio a metà febbraio.', '#/notifiche'],
   [147, '🍂', 'L\'area del compost, per tutti', 'In "Compost, concimi e semi" c\'è la pianta dell\'area del compost del terreno: il recinto di bancali contro il muro, largo 4,80 m e profondo 2,40 m, diviso in tre parti. Con le regole su cosa portare e come aggiungerlo.', '#/terra?apri=compost'],
   [146, '🔍', 'Compost: va bene o no?', 'In "Compost, concimi e semi", nella parte del compost, c\'è un pulsante nuovo: rispondi a sette domande guardando e toccando il cumulo e il sito ti dice se va bene, cosa correggere subito e cosa è a posto.', '#/terra?apri=compost'],
@@ -4062,7 +4158,7 @@ function mostraNovita(tutte = false) {
 function popupIngresso() {
   if (document.querySelector('.velo') || parametri().parti.length) return;
   if (!db.demo && mostraNovita()) return;
-  popupEventi();
+  proponiNotifiche().then((mostrato) => { if (!mostrato) popupEventi(); }).catch(() => popupEventi());
 }
 
 // ---------- Eventi: locandine, avviso a tutti gli ortolani, "partecipo" ----------

@@ -329,3 +329,21 @@ export async function salvaDoveSiamo(riga) {
   if (error) throw traduciErrore(error);
   return data;
 }
+
+// ---------- Notifiche dal sito (Web Push) ----------
+// Se il database non è ancora aggiornato le funzioni non esistono: in quel caso si torna null e il sito resta com'era.
+const mancaPush = (e) => /push_|schema cache|does not exist|Could not find the function/i.test((e && e.message) || '');
+export async function pushChiave() { if (demo || !sb) return null; const { data, error } = await sb.rpc('push_chiave_pubblica'); if (error) { if (mancaPush(error)) return null; throw traduciErrore(error); } return data || null; }
+export async function pushIscrivi(endpoint, p256dh, auth) { return ok(await sb.rpc('push_iscrivi', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth })); }
+export async function pushDisiscrivi(endpoint) { return ok(await sb.rpc('push_disiscrivi', { p_endpoint: endpoint })); }
+/** Mette in coda una notifica per me. quando = Date (o niente per subito). Torna il numero del messaggio. */
+export async function pushAccoda(titolo, testo, dove = '#/', quando = null) { return ok(await sb.rpc('push_accoda', { p_titolo: titolo, p_testo: testo, p_dove: dove, ...(quando ? { p_quando: quando.toISOString() } : {}) })); }
+export async function pushEsito(id) { const { data, error } = await sb.from('push_coda').select('inviata,esito').eq('id', id).maybeSingle(); if (error) return null; return data; }
+// Sveglia il programma che spedisce: sia passando dal database, sia chiamandolo direttamente con il mio accesso.
+export async function pushSveglia() {
+  try { await sb.rpc('push_spedisci'); } catch { /* ci pensa il timer */ }
+  try { await sb.functions.invoke('push', { body: { azione: 'spedisci' } }); } catch { /* ci pensa il timer */ }
+}
+export async function pushATutti(titolo, testo) { return ok(await sb.rpc('push_a_tutti', { p_titolo: titolo, p_testo: testo })); }
+/** Per l'amministratore: chi ha attivato le notifiche. null se il database non è aggiornato. */
+export async function pushChi() { if (demo || !sb) return null; const { data, error } = await sb.rpc('push_chi'); if (error) return null; return data; }
