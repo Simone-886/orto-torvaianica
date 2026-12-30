@@ -1256,3 +1256,9 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .cu-titolo { font-weight: 700; font-size: 1.08rem; }
 .cu-gruppo ul { margin: 4px 0 0; padding-left: 20px; font-size: .93rem; line-height: 1.4; }
 .cu-gruppo li + li { margin-top: 4px; }
+
+/* ===================== v147: area del compost ===================== */
+.area-compost { background: color-mix(in srgb, var(--terra) 7%, var(--carta)); border: 1.5px solid color-mix(in srgb, var(--terra) 30%, transparent); border-radius: 14px; padding: 12px 14px; margin: 10px 0 14px; }
+.area-compost h3 { margin: 4px 0 6px; }
+.area-compost ul { margin: 6px 0 8px; padding-left: 20px; }
+.area-compost li + li { margin-top: 5px; }

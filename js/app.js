@@ -337,7 +337,7 @@ function viewComeSiUsa() {
 const senzaAccenti = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const idVoce = (pre, s) => pre + '-' + senzaAccenti(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const taglia = (s, n) => { const t = String(s || ''); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
-const SOLO_ORTO = ['#/acqua', '#/terra?apri=scorte', '#/guida/vicini', '#/adesso', '#/risparmiare', '#/terra', '#/vendita', '#/cassette', '#/dove', '#/eventi', '#/consigli', '#/sole', '#/piantato'];
+const SOLO_ORTO = ['#/terra?apri=compost', '#/acqua', '#/terra?apri=scorte', '#/guida/vicini', '#/adesso', '#/risparmiare', '#/terra', '#/vendita', '#/cassette', '#/dove', '#/eventi', '#/consigli', '#/sole', '#/piantato'];
 // le pagine e le parole con cui uno le cerca: [icona, titolo, due parole, indirizzo, parole in più]
 const CERCA_PAGINE = [
   ['🏠', 'Oggi', 'Il meteo, le cose da fare e cosa puoi piantare questa settimana', '#/', 'home inizio lavori da fare'],
@@ -355,6 +355,7 @@ const CERCA_PAGINE = [
   ['📷', 'Diario con le foto', 'Foto datate del lotto e delle piante', '#/diario', 'foto fotografie immagini'],
   ['🔁', 'Attività ricorrenti', 'Lavori da ricordare a cadenza fissa: concime, trattamenti, controlli', '#/ricorrenze', 'ripetere cadenza concime trattamenti ricorrenze'],
   ['🍂', 'Compost, concimi e semi', 'Il cumulo a strati, quanta paglia e concime servono, le piantine dal seme', '#/terra', 'cumulo letame stallatico paglia pacciamatura semenzaio fertilizzante'],
+  ['🍂', 'Area del compost', 'Dov\'è il compost del terreno, quanto misura, come è divisa e cosa portare', '#/terra?apri=compost', 'compost area recinto bancali dove buttare butto erba potature scarti tritato secco verde misure'],
   ['💶', 'Risparmiare', 'Dove si spende di più in un orto e come spendere meno', '#/risparmiare', 'spese soldi costi prezzi listino'],
   ['🧺', 'Prenotazioni', 'Metti a disposizione quello che avanza e chi vuole lo prenota', '#/vendita', 'prenotare vendere richieste negozio'],
   ['📦', 'Cassette', 'Prepara una cassetta con più prodotti e i pesi', '#/cassette', 'cassetta vendere peso'],
@@ -3924,6 +3925,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [147, '🍂', 'L\'area del compost, per tutti', 'In "Compost, concimi e semi" c\'è la pianta dell\'area del compost del terreno: il recinto di bancali contro il muro, largo 4,80 m e profondo 2,40 m, diviso in tre parti. Con le regole su cosa portare e come aggiungerlo.', '#/terra?apri=compost'],
   [146, '🔍', 'Compost: va bene o no?', 'In "Compost, concimi e semi", nella parte del compost, c\'è un pulsante nuovo: rispondi a sette domande guardando e toccando il cumulo e il sito ti dice se va bene, cosa correggere subito e cosa è a posto.', '#/terra?apri=compost'],
   [145, '🎨', 'Titoli interi e date dentro la scheda', 'Nelle pagine interne la scelta del lotto è scesa sotto la barra verde, così il titolo si legge tutto. Sull\'iPhone i campi con la data non escono più dal bordo della scheda.', '#/terra'],
   [144, '📅', 'Calendario delle erbe aromatiche', 'Nella linguetta "Aromi" c\'è il calendario dell\'anno: una riga per ogni erba con i mesi in cui si trova la piantina e si mette a dimora, e in cima cosa puoi mettere questo mese.', '#/adesso?vista=aromi'],
@@ -4548,6 +4550,37 @@ function viewConsigli() {
 // ---------------------------------------------------------------------
 // COMPOST, PACCIAMATURA, CONCIMI E SEMI
 // ---------------------------------------------------------------------
+// L'area del compost del terreno di Torvaianica: dov'è, quanto misura e come si usa. Vale per tutti i coltivatori.
+// Misure prese sul posto il 30 dicembre 2026: 4,80 m lungo il muro, 2,40 m di profondità, muro alto circa 77 cm.
+function areaCompost() {
+  const zona = (x, colore, t1, t2) => `<rect x="${x}" y="34" width="96" height="96" rx="6" fill="${colore}" opacity=".22" stroke="${colore}" stroke-width="1.5"/>
+    <text x="${x + 48}" y="78" text-anchor="middle" font-weight="700">${t1}</text><text x="${x + 48}" y="93" text-anchor="middle" opacity=".8">${t2}</text>`;
+  const schema = `<svg class="acqua-schema" viewBox="0 0 340 176" role="img" aria-label="Pianta dell'area del compost: un recinto di bancali largo 4 metri e 80 lungo il muro e profondo 2 metri e 40, diviso in tre parti: cumulo in corso, cumulo che matura, scorta di secco.">
+    <rect x="14" y="6" width="312" height="14" rx="3" fill="#b9a58a"/><line x1="14" y1="13" x2="326" y2="13" stroke="#2f7fb8" stroke-width="3" stroke-linecap="round"/>
+    <rect x="20" y="28" width="300" height="108" rx="4" fill="none" stroke="#c9a66b" stroke-width="4"/>
+    <g font-size="11" fill="currentColor" font-family="inherit">
+      ${zona(26, '#2f8f4e', '1. In corso', 'qui si aggiunge')}${zona(122, '#8a5a2b', '2. Matura', 'non si tocca')}${zona(218, '#b98a2f', '3. Secco', 'tritato di scorta')}
+      <text x="170" y="152" text-anchor="middle">← 4,80 m lungo il muro →</text><text x="170" y="168" text-anchor="middle" opacity=".75">profondo 2,40 m · muro alto circa 77 cm</text>
+    </g></svg>`;
+  return `<div class="area-compost">
+    <h3>📍 L'area del compost del terreno</h3>
+    <p class="piccolo">È il recinto di bancali contro il muro, <strong>per tutti</strong>: largo 4,80 m e profondo 2,40 m. È diviso in tre parti.</p>
+    ${schema}
+    <ul class="piccolo">
+      <li><strong>1. Cumulo in corso:</strong> è l'unico dove si aggiunge. Tienilo stretto e alto, circa 1,20 m per lato e 1 m di altezza: steso basso non scalda.</li>
+      <li><strong>2. Cumulo che matura:</strong> non aggiungere niente. Serve anche vuoto, per rivoltare quello in corso spostandolo con la forca.</li>
+      <li><strong>3. Scorta di secco:</strong> potature tritate e foglie secche da tenere pronte per coprire il verde.</li>
+    </ul>
+    <h3>Quando porti qualcosa</h3>
+    <ul class="piccolo">
+      <li><strong>Erba e scarti verdi:</strong> entro un giorno o due dal taglio, in strati sottili di circa 10 cm. In mucchio da soli si impastano e puzzano.</li>
+      <li><strong>Sopra ogni strato verde, uno di secco</strong> preso dalla scorta. Si chiude sempre con il secco, così non arrivano moscerini.</li>
+      <li><strong>Rami e piante intere:</strong> prima tritati o spezzati. Interi restano lì per anni.</li>
+      <li><strong>Bagna il secco, non l'erba:</strong> l'erba fresca è già umida.</li>
+      <li><strong>Stacca il cumulo dal muro di una spanna</strong> (20 cm) e non coprire il tubo dell'acqua che corre sopra il muro.</li>
+      <li><strong>Mai:</strong> ${esc(T.RICETTA_COMPOST.no.slice(1).join(', '))}, escrementi di cani e gatti, legno verniciato, plastica.</li>
+    </ul></div>`;
+}
 function viewTerra(q) {
   const lotti = lottiVisibili();
   if (!lotti.length) return layout('Compost, concimi e semi', '<div class="card vuoto">Serve un lotto assegnato per usare questa pagina.</div>', { indietro: '#/altro', attivo: 'altro' });
@@ -4600,6 +4633,7 @@ function viewTerra(q) {
       <p class="muted piccolo">Dosi e tempi sono stime da manuale, adattate alla costa laziale: servono per orientarsi, poi conta quello che vedi in campo.</p></div>
 
     <details class="card tendina" id="tCompost" ${apri === 'compost' ? 'open' : ''}><summary>🍂 Compost <span class="muted piccolo">${cumuli.filter((x) => x.attiva !== false).length ? cumuli.filter((x) => x.attiva !== false).length + ' in corso' : 'crea un cumulo'}</span></summary>
+      ${eFuori(lotto) || sezione() === 'oliveto' ? '' : areaCompost()}
       ${cumuli.length ? cumuli.map(schedaCumulo).join('') : '<p class="muted">Nessun cumulo ancora.</p>'}
       <form id="fCumulo" class="t-form">
         <div class="etichetta">Nuovo cumulo</div>
