@@ -3935,25 +3935,31 @@ async function attivaPushConMessaggio() {
     : r.perche === 'installa' ? 'Sull\'iPhone prima metti il sito sulla schermata Home' : 'Non ci sono riuscito: ' + (r.dettaglio || 'riprova'), r.perche === 'prova' ? '' : 'errore');
   return false;
 }
-// Appena entrati: a chi ha un lotto e non le ha ancora attivate propongo le notifiche. Si può rimandare: lo richiedo dopo 3 giorni.
+// Appena entrati: a chi ha un lotto e non le ha ancora attivate propongo le notifiche, a ogni ingresso finché non le attiva.
+// "Non ora" vale solo per questa apertura del sito. Chi sul telefono ha detto no vede come riaccenderle, una volta a settimana.
 async function proponiNotifiche() {
-  if (db.demo || !S.sessione || !S.lotti.some((l) => l.assegnato_a === S.sessione.user.id)) return false;
-  try { if (Date.now() - Number(localStorage.getItem('orto-push-chiesto') || 0) < 3 * 86400000) return false; } catch { return false; }
-  const st = await PUSH.stato().catch(() => 'vecchio');
-  if (st !== 'spente' && st !== 'installa') return false;
+  const prova = db.demo ? new URLSearchParams(location.search).get('provanotifiche') : null;   // solo per le prove: ?demo=1&provanotifiche=spente
+  if (!prova && (db.demo || !S.sessione || !S.lotti.some((l) => l.assegnato_a === S.sessione.user.id))) return false;
+  try { if (sessionStorage.getItem('orto-push-chiesto')) return false; } catch { /* si chiede lo stesso */ }
+  const st = prova || await PUSH.stato().catch(() => 'vecchio');
+  if (!['spente', 'installa', 'negate'].includes(st)) return false;
+  if (st === 'negate') { try { if (Date.now() - Number(localStorage.getItem('orto-push-negate') || 0) < 7 * 86400000) return false; localStorage.setItem('orto-push-negate', String(Date.now())); } catch { return false; } }
   if (document.querySelector('.velo') || parametri().parti.length) return false;
+  try { sessionStorage.setItem('orto-push-chiesto', '1'); } catch { /* pazienza */ }
   const d = document.createElement('div'); d.className = 'velo';
   d.innerHTML = `<div class="card dialogo"><div class="riga-tit"><h2>🔔 Attiva le notifiche</h2><button type="button" class="icona-btn piccolo" data-chiudi aria-label="Chiudi">✕</button></div>
-    <p>Così ricevi sul telefono, anche a sito chiuso:</p>
-    <ul class="elenco piccolo"><li>l'avviso del mattino con i lavori da fare;</li><li>l'allerta se domani sono previsti gelo, vento o pioggia forte;</li><li>gli avvisi di chi gestisce il terreno.</li></ul>
+    <p><strong>Servono a tutti quelli che hanno un lotto.</strong> Ricevi sul telefono, anche a sito chiuso:</p>
+    <ul class="elenco piccolo"><li>l'avviso del mattino con i lavori da fare;</li><li>l'allerta se domani sono previsti gelo, vento o pioggia forte;</li><li>gli avvisi di chi gestisce il terreno (per esempio se l'acqua è chiusa).</li></ul>
     ${st === 'installa' ? `${PUSH_TESTI.installa}<button class="btn grande secondario" data-chiudi>Ho capito</button>`
-      : '<button class="btn grande" data-attiva>🔔 Attiva adesso</button><button class="btn grande secondario" data-chiudi>Non ora</button><p class="muted piccolo">Il telefono ti chiederà il permesso: tocca "Consenti". Le spegni quando vuoi da Altro → Notifiche.</p>'}</div>`;
-  const chiudi = () => { try { localStorage.setItem('orto-push-chiesto', String(Date.now())); } catch { /* pazienza */ } d.remove(); setTimeout(popupEventi, 300); };
+      : st === 'negate' ? `${PUSH_TESTI.negate}<button class="btn grande secondario" data-chiudi>Ho capito</button>`
+      : '<button class="btn grande" data-attiva>🔔 Attiva adesso</button><p class="muted piccolo">Il telefono ti chiederà il permesso: tocca "Consenti". Non serve installare niente.</p><button class="btn secondario" data-chiudi>Non ora</button><p class="muted piccolo">Se scegli "Non ora" te lo richiedo al prossimo ingresso. Le spegni quando vuoi da Altro → Notifiche.</p>'}</div>`;
+  const chiudi = () => { d.remove(); setTimeout(popupEventi, 300); };
   d.onclick = async (e) => {
     if (e.target.closest('[data-attiva]')) { e.target.closest('[data-attiva]').disabled = true; await attivaPushConMessaggio(); return chiudi(); }
     if (e.target === d || e.target.closest('[data-chiudi]')) chiudi(); };
   document.body.appendChild(d); return true;
 }
+const dopoNovita = () => proponiNotifiche().then((mostrato) => { if (!mostrato) popupEventi(); }).catch(() => popupEventi());
 function viewNotifiche() {
   const lotti = lottiVisibili().filter((l) => canaleDi(l.id));
   if (!lotti.length) return layout('Notifiche', '<div class="card evidenza">Le notifiche si attivano quando hai un lotto assegnato e il database è aggiornato.</div>', { indietro: '#/altro', attivo: 'altro' });
@@ -4151,14 +4157,14 @@ function mostraNovita(tutte = false) {
     <p class="muted piccolo centro-testo">${tutte ? 'Qui trovi sempre l\'elenco completo.' : 'Compare una volta sola. L\'elenco completo è in Altro → Novità.'}</p></div>`;
   d.onclick = (e) => { const v = e.target.closest('[data-vai]');
     if (v) { d.remove(); return vai(v.dataset.vai); }
-    if (e.target === d || e.target.closest('[data-chiudi]')) { d.remove(); setTimeout(popupEventi, 300); } };
+    if (e.target === d || e.target.closest('[data-chiudi]')) { d.remove(); setTimeout(tutte ? popupEventi : dopoNovita, 300); } };   // chiuse le novità, subito l'invito alle notifiche
   document.body.appendChild(d); return true;
 }
 // appena entrati: prima le novità (una volta per aggiornamento), poi gli eventi nuovi
 function popupIngresso() {
   if (document.querySelector('.velo') || parametri().parti.length) return;
   if (!db.demo && mostraNovita()) return;
-  proponiNotifiche().then((mostrato) => { if (!mostrato) popupEventi(); }).catch(() => popupEventi());
+  dopoNovita();
 }
 
 // ---------- Eventi: locandine, avviso a tutti gli ortolani, "partecipo" ----------
