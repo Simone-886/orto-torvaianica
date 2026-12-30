@@ -22,7 +22,7 @@ import { PAROLE, paroleIn, linkVideoParola } from './parole.js';
 
 const $app = document.getElementById('app');
 // le icone disegnate prendono il posto delle emoji nei menu, ogni volta che la pagina cambia
-new MutationObserver(() => vesti($app)).observe($app, { childList: true, subtree: true });
+new MutationObserver(() => vesti(document.body)).observe(document.body, { childList: true, subtree: true });   // tutta la pagina: anche i riquadri che si aprono sopra
 const S = {
   sessione: null, profilo: null, offline: false, lotti: [], mappa: [], lottoSel: localStorage.getItem('orto-lotto') || 'tutti', sezione: localStorage.getItem('orto-sezione') || '',
   dati: null, meteo: null, recupero: false, installa: null,
@@ -4042,6 +4042,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [151, '🔔', 'Invito ad attivare le notifiche', 'Chi ha un lotto e non ha ancora attivato le notifiche vede l\'invito a ogni ingresso, finché non le attiva. Sistemato anche il tasto "Aggiorna adesso", che dopo l\'ultima versione continuava a chiedere di aggiornare.', '#/notifiche'],
   [149, '🔔', 'Notifiche senza altre app', 'Le notifiche ora arrivano direttamente dal sito: basta toccare "Attiva" in Altro → Notifiche (sull\'iPhone il sito deve essere sulla schermata Home). Ricevi l\'avviso del mattino, i promemoria, l\'allerta meteo della sera prima e gli avvisi di chi gestisce il terreno. L\'app ntfy resta come alternativa.', '#/notifiche'],
   [148, '🔔', 'Notifica di prova che ti dice dove si ferma', 'In Notifiche, dopo "Manda una notifica di prova" il sito controlla se il messaggio è arrivato al servizio e ti dice dove guardare se sul telefono non compare. Nei Peperoncini: i molto piccanti si seminano prima, da gennaio a metà febbraio.', '#/notifiche'],
   [147, '🍂', 'L\'area del compost, per tutti', 'In "Compost, concimi e semi" c\'è la pianta dell\'area del compost del terreno: il recinto di bancali contro il muro, largo 4,80 m e profondo 2,40 m, diviso in tre parti. Con le regole su cosa portare e come aggiungerlo.', '#/terra?apri=compost'],
