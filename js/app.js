@@ -3,6 +3,7 @@
 // =====================================================================
 import * as db from './db.js';
 import { vesti, icona } from './icone.js';
+import * as NT from './ntfy.js';
 import { CONFIG } from './config.js';
 import { caricaMeteo, caricaMeteoLuogo, caricaClima, climaInMemoria, caricaVentoOrario, descriviCodice } from './meteo.js';
 import * as R from './regole.js';
@@ -2948,6 +2949,7 @@ async function viewPeperoncini() {
       <p class="ad-modo ${adesso[0]}"><strong>${esc(adesso[1])}</strong></p>
       <dl class="ad-dl">
         <dt>🌰 Seme</dt><dd>${esc(R.periodo(c.semina))}, in semenzaio al caldo${modo('seme')}</dd>
+        <dt>🔥 Molto piccanti</dt><dd>Habanero e simili (piccantezza da 8 in su) crescono lenti: <strong>seme da gennaio a metà febbraio</strong>, al caldo, a 25–28 gradi (meglio con un tappetino riscaldante). Possono metterci 2–4 settimane a spuntare.</dd>
         <dt>🌱 Piantina</dt><dd>${esc(R.periodo(c.trapianto))}, in campo quando il caldo è stabile e le notti non sono più fredde${modo('piantina')}</dd>
         <dt>🧺 Raccolta</dt><dd>${esc(R.periodo(c.raccolta))}</dd>
       </dl>
@@ -2956,7 +2958,7 @@ async function viewPeperoncini() {
     <div class="card piccolo"><ul class="elenco"><li>A 40 cm uno dall'altro. In vaso serve un diametro di 20–40 cm.</li><li>Almeno 6 ore di sole al giorno e acqua solo quando la terra in superficie è asciutta.</li><li>Tutore quando superano i 35 cm.</li><li>Con i più piccanti usa i guanti: semi e filamenti interni sono le parti che bruciano di più.</li><li>Per metterli nel lotto: aggiungi un <strong>Peperoncino piccante</strong> e scegli la varietà.</li></ul></div>
     <h2>🌶️ Le varietà (${pic.length})</h2>
     ${fasce.map(([nome, da, a]) => { const l = pic.filter((x) => grado(x) >= da && grado(x) <= a).sort((x, y) => grado(x) - grado(y)); return l.length ? `<details class="card"><summary>${esc(nome)} · ${l.length}</summary>${l.map((x) => rigaCatalogo(x, `<span class="pill">${'🌶️'.repeat(Math.ceil(grado(x) / 3))} ${grado(x)}/9</span>`)).join('')}</details>` : ''; }).join('')}
-    <p class="muted piccolo">I periodi sono quelli del sito per il litorale laziale, con le date di Orto Mio. Varietà e piccantezza dal catalogo Orto Mio "Piante da orto", riassunti.</p>`,
+    <p class="muted piccolo">I periodi sono quelli del sito per il litorale laziale, con le date di Orto Mio. Varietà e piccantezza dal catalogo Orto Mio "Piante da orto", riassunti. La semina anticipata dei molto piccanti è un'indicazione generale, non di Orto Mio.</p>`,
     { attivo: 'adesso', senzaLotto: true });
 }
 
@@ -3894,9 +3896,11 @@ function viewNotifiche() {
       <p class="muted piccolo">Per ricevere gli avvisi anche a sito chiuso serve l'app gratuita <strong>ntfy</strong>. Si fa una volta sola:</p>
       <ol class="passi-lista"><li>Installa <strong>ntfy</strong> dal Play Store o dall'App Store.</li>
         <li>Nell'app premi ＋ e incolla il nome del canale qui sotto.</li>
-        <li>Torna qui e premi "Attiva su questo telefono".</li></ol>
+        <li>Torna qui e premi "Attiva su questo telefono".</li>
+        <li>Premi "Manda una notifica di prova": il sito ti dice se è partita e, se non la vedi, dove guardare.</li></ol>
       ${lotti.map((l) => `<div class="etichetta">Canale${lotti.length > 1 ? ' · ' + esc(l.nome) : ''}</div><input readonly value="${esc(canaleDi(l.id))}" data-canale>
-        <div class="riga-btn"><button class="btn secondario piccolo-btn" data-copia="${l.id}">Copia il nome</button><button class="btn secondario piccolo-btn" data-prova="${l.id}">Manda una notifica di prova</button></div>`).join('')}
+        <div class="riga-btn"><button class="btn secondario piccolo-btn" data-copia="${l.id}">Copia il nome</button><button class="btn secondario piccolo-btn" data-prova="${l.id}">Manda una notifica di prova</button></div>
+        <div data-esito-prova="${l.id}" aria-live="polite"></div>`).join('')}
       <p class="muted piccolo">Il nome del canale è segreto: chi lo conosce riceve i tuoi avvisi. Nei messaggi ci sono solo i lavori dell'orto, mai nomi o telefoni.</p>
       <button class="btn grande ${on ? 'secondario' : ''}" id="nAttiva">${on ? 'Spegni le notifiche su questo telefono' : '🔔 Attiva su questo telefono'}</button></div>
     <div class="card"><h2>⏰ A che ora vuoi l'avviso</h2>
@@ -3913,7 +3917,19 @@ function viewNotifiche() {
         : 'L\'avviso del mattino viene preparato quando apri il sito, per i tre giorni dopo. Se non apri il sito per più di tre giorni, gli avvisi del mattino si fermano finché non lo riapri.'}</p></div>`, { indietro: '#/altro', attivo: 'altro' });
   $app.querySelectorAll('[data-copia]').forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(canaleDi(Number(b.dataset.copia))); toast('Nome copiato ✓'); } catch { toast('Tieni premuto sul nome per copiarlo'); } }));
   $app.querySelectorAll('[data-prova]').forEach((b) => (b.onclick = async () => { const ok = await mandaNotifica(canaleDi(Number(b.dataset.prova)), { titolo: 'Orto Torvaianica', testo: 'Notifica di prova: se la leggi, funziona tutto.' });
-    toast(ok ? 'Inviata: guarda il telefono' : 'Non riesco a inviarla: serve la rete', ok ? '' : 'errore'); }));
+    const box = $app.querySelector(`[data-esito-prova="${b.dataset.prova}"]`); const canale = canaleDi(Number(b.dataset.prova));
+    if (!ok) { toast('Non riesco a inviarla: serve la rete', 'errore'); if (box) box.innerHTML = ''; return; }
+    toast('Inviata: controllo se è arrivata…'); b.disabled = true;
+    if (box) box.innerHTML = '<p class="muted piccolo">Controllo se il messaggio è arrivato al servizio…</p>';
+    await new Promise((r) => setTimeout(r, 2500));
+    const esito = NT.canaleValido(canale) ? await NT.arrivata(canale) : false; b.disabled = false;
+    if (!box) return;
+    const telefono = `<ol class="passi-lista"><li>Apri l'app <strong>ntfy</strong>: il messaggio di prova deve essere nella lista del canale.</li>
+      <li><strong>Se nell'app non c'è il canale</strong>, o il messaggio non compare: premi ＋ e incolla di nuovo il nome con "Copia il nome". Deve essere uguale lettera per lettera, senza spazi.</li>
+      <li><strong>Se nell'app il messaggio c'è ma non è comparso l'avviso:</strong> sull'iPhone vai in Impostazioni → Notifiche → ntfy e accendi "Consenti notifiche". Controlla anche che non sia attiva una modalità "Non disturbare" o "Full immersion".</li></ol>`;
+    box.innerHTML = esito === true ? `<div class="consiglio"><strong>✅ Il messaggio è partito ed è arrivato al servizio ntfy.</strong> Se sul telefono non l'hai visto, il problema è nel telefono:</div>${telefono}`
+      : esito === false ? `<div class="consiglio attenzione"><strong>🔴 Il messaggio non è arrivato al servizio ntfy.</strong> ${NT.canaleValido(canale) ? 'Controlla la connessione e riprova tra un minuto. Se succede ancora, dillo a chi gestisce il sito.' : 'Il nome del canale non è valido: dillo a chi gestisce il sito.'}</div>`
+      : `<div class="consiglio"><strong>Inviata.</strong> Da qui non riesco a verificare se è arrivata. Se sul telefono non la vedi:</div>${telefono}`; }));
   document.getElementById('nOraSalva').onclick = async (e) => { const h = Number(document.getElementById('nOra').value); e.target.disabled = true;
     try { localStorage.setItem('orto-avviso-ora', String(h)); } catch { /* pazienza */ }
     const miei = S.lotti.filter((l) => l.assegnato_a === S.sessione.user.id && canaleDi(l.id)); let nelDb = miei.length > 0;
@@ -3925,6 +3941,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [148, '🔔', 'Notifica di prova che ti dice dove si ferma', 'In Notifiche, dopo "Manda una notifica di prova" il sito controlla se il messaggio è arrivato al servizio e ti dice dove guardare se sul telefono non compare. Nei Peperoncini: i molto piccanti si seminano prima, da gennaio a metà febbraio.', '#/notifiche'],
   [147, '🍂', 'L\'area del compost, per tutti', 'In "Compost, concimi e semi" c\'è la pianta dell\'area del compost del terreno: il recinto di bancali contro il muro, largo 4,80 m e profondo 2,40 m, diviso in tre parti. Con le regole su cosa portare e come aggiungerlo.', '#/terra?apri=compost'],
   [146, '🔍', 'Compost: va bene o no?', 'In "Compost, concimi e semi", nella parte del compost, c\'è un pulsante nuovo: rispondi a sette domande guardando e toccando il cumulo e il sito ti dice se va bene, cosa correggere subito e cosa è a posto.', '#/terra?apri=compost'],
   [145, '🎨', 'Titoli interi e date dentro la scheda', 'Nelle pagine interne la scelta del lotto è scesa sotto la barra verde, così il titolo si legge tutto. Sull\'iPhone i campi con la data non escono più dal bordo della scheda.', '#/terra'],
