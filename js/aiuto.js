@@ -234,9 +234,9 @@ const T = {
     dopo: ['Bagna abbondante subito, poi ogni 7–10 giorni nella prima estate.', 'Tieni pulito dalle erbe un cerchio di mezzo metro attorno al tronco.', 'Controlla il legaccio ogni tanto: non deve strozzare il fusto.'],
     pronto: 'Le prime olive dopo 3–5 anni. Si raccolgono tra ottobre e novembre, quando cambiano colore da verde a violaceo.' },
   sovescio: { m: 'spaglio', prof: '', file: 0,
-    serve: 'Miscuglio di semi (favino e orzo), circa 15–20 g per metro quadrato.', terra: 'Basta una zappatura leggera sulle parcelle libere, in autunno.',
+    serve: 'Miscuglio di semi (favino, veccia e avena), circa 15–20 g per metro quadrato.', terra: 'Basta una passata leggera sulle parti libere, da ottobre a fine gennaio.',
     dopo: ['Non serve altro fino a primavera.'],
-    pronto: 'Non si raccoglie: a inizio fioritura si falcia e si interra.' },
+    pronto: 'Non si raccoglie: ai primi boccioli ancora chiusi si falcia e si interra. Poi un mese di riposo.' },
 };
 
 const cm = (n) => (n >= 100 ? `${String(n / 100).replace('.', ',')} m` : `${n} cm`);

@@ -78,7 +78,7 @@ const DA_EMOJI = {
 // nella pagina "Altro" il colore segue il gruppo della voce, non l'emoji
 const DA_PAGINA = {
   '#/adesso': ['germoglio', 'blu'], '#/risparmiare': ['etichetta', 'verde'], '#/vendita': ['cesta', 'arancio'],
-  '#/guida': ['libro', 'viola'], '#/uso': ['bussola', 'viola'], '#/acqua': ['goccia', 'verde'], '#/terra?apri=scorte': ['seme', 'verde'],
+  '#/guida': ['libro', 'viola'], '#/uso': ['bussola', 'viola'], '#/acqua': ['goccia', 'verde'], '#/terra?apri=scorte': ['seme', 'verde'], '#/terra?apri=sovescio': ['foglia', 'verde'],
 };
 
 const DOVE = 'nav.tab a > span, .barra .logo, .barra .aggiorna-btn, .barra [aria-label="Indietro"], .cerca-finta > span, .cerca-barra > span, .menu .voce > span:first-child, .voce.ad-link > span:first-child, .sezioni button > span, .ordini-nuovi.riga > span:first-child, .att-ic, .azione > span';

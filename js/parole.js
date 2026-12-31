@@ -39,7 +39,7 @@ export const PAROLE = [
   { parola: 'Compost', re: /compost/i, semplice: 'terriccio fatto con gli scarti dell\'orto',
     spiega: 'Scarti vegetali lasciati decomporre per mesi fino a diventare un terriccio scuro: è il concime più semplice. Deve essere "maturo", cioè senza più odore né pezzi riconoscibili.', video: 'compost come si fa e come si usa' },
   { parola: 'Sovescio', re: /sovesci/i, semplice: 'piante seminate per nutrire la terra',
-    spiega: 'Si seminano piante (per esempio favino e orzo) che non si raccolgono: a primavera si tagliano e si interrano, e diventano concime.', video: 'sovescio orto come si fa' },
+    spiega: 'Si seminano piante (per esempio favino, veccia e avena) che non si raccolgono: a primavera si tagliano e si interrano, e diventano concime.', video: 'sovescio orto come si fa' },
   { parola: 'Rotazione', re: /rotazion/i, semplice: 'non mettere la stessa pianta nello stesso posto',
     spiega: 'Ogni anno si cambia posto alle colture: mettere sempre pomodori nello stesso filare stanca il terreno e porta malattie.', video: 'rotazione colture orto' },
   { parola: 'Pianta innestata', re: /innest/i, semplice: 'piantina "montata" su radici più forti',

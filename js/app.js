@@ -339,7 +339,7 @@ function viewComeSiUsa() {
 const senzaAccenti = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const idVoce = (pre, s) => pre + '-' + senzaAccenti(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const taglia = (s, n) => { const t = String(s || ''); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
-const SOLO_ORTO = ['#/terra?apri=compost', '#/acqua', '#/terra?apri=scorte', '#/guida/vicini', '#/adesso', '#/risparmiare', '#/terra', '#/vendita', '#/cassette', '#/dove', '#/eventi', '#/consigli', '#/sole', '#/piantato'];
+const SOLO_ORTO = ['#/terra?apri=compost', '#/terra?apri=sovescio', '#/acqua', '#/terra?apri=scorte', '#/guida/vicini', '#/adesso', '#/risparmiare', '#/terra', '#/vendita', '#/cassette', '#/dove', '#/eventi', '#/consigli', '#/sole', '#/piantato'];
 // le pagine e le parole con cui uno le cerca: [icona, titolo, due parole, indirizzo, parole in più]
 const CERCA_PAGINE = [
   ['🏠', 'Oggi', 'Il meteo, le cose da fare e cosa puoi piantare questa settimana', '#/', 'home inizio lavori da fare'],
@@ -373,6 +373,7 @@ const CERCA_PAGINE = [
   ['🔤', 'Guida: le parole dell\'orto', 'Le parole spiegate semplici', '#/guida/parole', 'significato vuol dire glossario'],
   ['💡', 'Consigli', 'Terreno, colture, rame, irrigazione', '#/consigli', 'consiglio terreno rame'],
   ['💧', 'Acqua e irrigazione', 'Come arriva l\'acqua al lotto, quando c\'è e cosa collegare al rubinetto', '#/acqua', 'acqua irrigazione rubinetto pompa pozzo riduttore pressione filtro centralina orari turni goccia tubo'],
+  ['🌾', 'Sovescio', 'Piante seminate per nutrire la terra: cosa seminare, quanti semi, quando tagliare e interrare', '#/terra?apri=sovescio', 'sovescio favino veccia avena orzo senape concime verde azoto interrare sfalcio falciare terreno stanco fertilita miscuglio'],
   ['🌰', 'Scorte di semi', 'I semi che hai in casa: quanti, di che anno, quando seminarli', '#/terra?apri=scorte', 'semi bustine scorta scorte semenza sementi scadenza vecchi germinano'],
   ['✨', 'Novità', 'Cosa è cambiato nel sito con gli ultimi aggiornamenti', '#novita', 'aggiornamenti versione cambiato nuovo'],
   ['👤', 'Il mio profilo', 'Nome, password, uscire dal sito', '#/profilo', 'password nome email esci uscire account cambiare'],
@@ -843,9 +844,10 @@ async function viewOggi() {
         <div class="prom-azioni">
           ${p.tipo === 'impianto' ? `<button class="btn piccolo-btn" data-piantata="${p.colturaId}">🌱 Fatto oggi</button><button class="link" data-go="#/coltura/${p.colturaId}">Apri</button>`
             : p.tipo === 'raccolta' ? `<button class="btn piccolo-btn" data-go="#/raccolto?coltura=${p.colturaId}">🧺 Segna kg</button>`
-            : p.lottoId && R.TIPI_ATTIVITA[p.tipo] && p.tipo !== 'nota' ? `<button class="btn piccolo-btn" data-fatto="${esc(p.chiave)}">✓ Fatto oggi</button>`
+            : p.lottoId && R.TIPI_ATTIVITA[p.tipo] && (p.tipo !== 'nota' || p.ricorrenzaId) ? `<button class="btn piccolo-btn" data-fatto="${esc(p.chiave)}">✓ Fatto oggi</button>`
             : p.colturaId ? `<button class="btn piccolo-btn" data-go="#/coltura/${p.colturaId}">Apri</button>` : ''}
           ${(() => { const cc = p.colturaId && d.colture.find((x) => x.id === p.colturaId); return cc && G.GUIDA[cc.specie] ? `<button class="link" data-go="#/guida/${cc.specie}${SEZIONE_GUIDA[p.tipo] ? '?apri=' + SEZIONE_GUIDA[p.tipo] : ''}">📖 Come si fa</button>` : ''; })()}
+          ${p.ricorrenzaId && T.eSovescio((d.ricorrenze || []).find((x) => x.id === p.ricorrenzaId) || {}) ? '<button class="link" data-go="#/terra?apri=sovescio">📖 Come si fa</button>' : ''}
           <button class="link" data-ricorda="${esc(p.chiave)}">🔔 Ricordamelo</button>
           <button class="link" data-ignora="${esc(p.chiave)}">Nascondi</button>
         </div>
@@ -950,7 +952,7 @@ async function viewOggi() {
     const r = await conErrore(() => db.inserisciOCoda('attivita', riga));
     if (r) {
       if (r.inCoda) { ignora(p.chiave); toast('Salvato sul telefono: verrà inviato appena c\'è rete'); } else toast('Registrato ✓');
-      if (!r.inCoda) S.dati.attivita.unshift(r);
+      if (!r.inCoda) { S.dati.attivita.unshift(r); if (p.ricorrenzaId) await dopoSovescio((d.ricorrenze || []).find((x) => x.id === p.ricorrenzaId), r.data); }
       viewOggi();
     } else b.disabled = false;
   }));
@@ -3530,9 +3532,9 @@ function viewRicorrenze() {
     <div class="card"><p>Qui imposti i lavori che vuoi fare tu a intervalli fissi, per esempio <strong>concime liquido ogni 15 giorni</strong>. Compaiono in "Oggi" quando è il momento e nel calendario della stagione.</p></div>
     ${lista.length ? lista.map((x) => { const s = R.scadenzaRicorrenza(x, S.dati.attivita, oggi()); const t = R.TIPI_ATTIVITA[x.tipo];
       return `<div class="card ric ${x.attiva === false ? 'spenta' : ''}">
-        <div class="riga-tit"><strong>${t.icona} ${esc(x.titolo)}</strong><button class="link" data-go="#/ricorrenza/${x.id}">Modifica</button></div>
+        <div class="riga-tit"><strong>${T.eSovescio(x) ? '🌾' : t.icona} ${esc(x.titolo)}</strong>${T.eSovescio(x) ? '<button class="link" data-go="#/terra?apri=sovescio">Apri</button>' : `<button class="link" data-go="#/ricorrenza/${x.id}">Modifica</button>`}</div>
         ${x.prodotto ? `<div>${esc(x.prodotto)}</div>` : ''}
-        <div class="muted piccolo">${esc(R.cadenza(x.ogni_giorni))} · ${doveRicorrenza(x)}${lv.length > 1 ? ' · ' + esc(nomeL(x.lotto_id)) : ''}${x.note ? ' · ' + esc(x.note) : ''}</div>
+        <div class="muted piccolo">${esc(R.unaVolta(x) ? 'Una volta sola' : R.cadenza(x.ogni_giorni))} · ${doveRicorrenza(x)}${lv.length > 1 ? ' · ' + esc(nomeL(x.lotto_id)) : ''}${x.note ? ' · ' + esc(R.notaLeggibile(x.note)) : ''}</div>
         <div class="piccolo">${x.attiva === false ? '⏸ In pausa' : !s ? 'Terminata' : s.ritardo > 0 ? `<span class="avviso-testo">Da fare da ${s.ritardo} giorni</span>` : s.ritardo === 0 ? '<strong>Da fare oggi</strong>' : `Prossima volta: ${fData(s.data)}`}
           ${s && s.ultima ? ` · ultima: ${fData(s.ultima)}` : ''}</div>
         ${x.attiva !== false && s ? `<div class="riga-btn"><button class="btn piccolo-btn" data-ric-fatto="${x.id}">✓ Fatto oggi</button></div>` : ''}
@@ -3544,7 +3546,7 @@ function viewRicorrenze() {
     const riga = { tipo: x.tipo, data: oggi(), lotto_id: x.lotto_id, ricorrenza_id: x.id, note: `${x.titolo}${x.prodotto ? ' · ' + x.prodotto : ''}` };
     if (x.coltura_id) riga.coltura_id = x.coltura_id; else if (x.filare_id) riga.filare_id = x.filare_id;
     const r = await conErrore(() => db.inserisciOCoda('attivita', riga));
-    if (r) { if (!r.inCoda) S.dati.attivita.unshift(r); toast(r.inCoda ? 'Salvato sul telefono: verrà inviato appena c\'è rete' : 'Registrato ✓'); viewRicorrenze(); } else b.disabled = false;
+    if (r) { if (!r.inCoda) { S.dati.attivita.unshift(r); await dopoSovescio(x, r.data); } toast(r.inCoda ? 'Salvato sul telefono: verrà inviato appena c\'è rete' : 'Registrato ✓'); viewRicorrenze(); } else b.disabled = false;
   }));
 }
 
@@ -4042,6 +4044,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [152, '🌾', 'Sovescio: il concime verde', 'In "Compost, concimi e semi" c\'è la voce nuova Sovescio: cosa seminare, quanti semi servono per i tuoi metri, quando tagliare e come interrare. Se segni il tuo sovescio, anche con una data futura, il sito ti ricorda la semina, il taglio e la fine del mese di riposo.', '#/terra?apri=sovescio'],
   [151, '🔔', 'Invito ad attivare le notifiche', 'Chi ha un lotto e non ha ancora attivato le notifiche vede l\'invito a ogni ingresso, finché non le attiva. Sistemato anche il tasto "Aggiorna adesso", che dopo l\'ultima versione continuava a chiedere di aggiornare.', '#/notifiche'],
   [149, '🔔', 'Notifiche senza altre app', 'Le notifiche ora arrivano direttamente dal sito: basta toccare "Attiva" in Altro → Notifiche (sull\'iPhone il sito deve essere sulla schermata Home). Ricevi l\'avviso del mattino, i promemoria, l\'allerta meteo della sera prima e gli avvisi di chi gestisce il terreno. L\'app ntfy resta come alternativa.', '#/notifiche'],
   [148, '🔔', 'Notifica di prova che ti dice dove si ferma', 'In Notifiche, dopo "Manda una notifica di prova" il sito controlla se il messaggio è arrivato al servizio e ti dice dove guardare se sul telefono non compare. Nei Peperoncini: i molto piccanti si seminano prima, da gennaio a metà febbraio.', '#/notifiche'],
@@ -4670,6 +4673,20 @@ function viewConsigli() {
 // ---------------------------------------------------------------------
 // COMPOST, PACCIAMATURA, CONCIMI E SEMI
 // ---------------------------------------------------------------------
+// Sovescio: quando un passo è fatto, prepara il successivo.
+// Semina fatta → le date del taglio si ricalcolano dal giorno vero. Interrato → nasce il promemoria di fine riposo.
+async function dopoSovescio(ric, data) {
+  if (!ric || !T.eSovescio(ric)) return;
+  const tutte = S.dati.ricorrenze || (S.dati.ricorrenze = []);
+  const di = (p) => tutte.find((x) => x.lotto_id === ric.lotto_id && x.titolo === ric.titolo && T.eSovescio(x) && T.passoSovescio(x) === p);
+  try {
+    const tg = di('taglio');
+    if (T.passoSovescio(ric) === 'semina' && tg) { const n = T.rigaTaglioSovescio(tg.lotto_id, tg.titolo, data, T.leggiSovescio(tg).m2);
+      Object.assign(tg, await db.aggiorna('ricorrenze', tg.id, { note: n.note, dal: n.dal, al: n.al })); }
+    if (T.passoSovescio(ric) === 'taglio' && !di('riposo')) tutte.push(await db.inserisci('ricorrenze', T.rigaRiposoSovescio(ric.lotto_id, ric.titolo, data)));
+  } catch { /* il passo resta registrato: le date si leggono comunque alla voce Sovescio */ }
+}
+
 // L'area del compost del terreno di Torvaianica: dov'è, quanto misura e come si usa. Vale per tutti i coltivatori.
 // Misure prese sul posto il 30 dicembre 2026: 4,80 m lungo il muro, 2,40 m di profondità, muro alto circa 77 cm.
 function areaCompost() {
@@ -4747,9 +4764,26 @@ function viewTerra(q) {
       <button class="link" data-via-semina="${s.id}">Elimina</button></div>`;
   };
   const semOrd = Object.keys(T.SEMENZAIO).sort((a, b) => R.infoColtura(a).nome.localeCompare(R.infoColtura(b).nome));
+  // prima quelli in corso, e tra questi il più recente
+  const sov = T.sovesci((S.dati.ricorrenze || []).filter((x) => ids.has(x.lotto_id))).map((g) => ({ g, s: T.statoSovescio(g, S.dati.attivita, og) }))
+    .sort((a, b) => (a.s.fase === 'chiuso') - (b.s.fase === 'chiuso') || (a.s.programmata < b.s.programmata ? 1 : -1)).map((x) => x.g);
+  const sovAperti = sov.filter((g) => T.statoSovescio(g, S.dati.attivita, og).fase !== 'chiuso').length;
+  const semiSovescio = (m2) => T.doseSovescio(m2).voci.map((v) => `${T.scriviGrammi(v.grammi)} di ${v.nome.toLowerCase()}`).join(', ');
+  const schedaSovescio = (g) => { const s = T.statoSovescio(g, S.dati.attivita, og);
+    const passo = s.fase === 'da-seminare' && g.semina ? `<button class="btn piccolo-btn" data-so-fatto="${g.semina.id}">🌱 Ho seminato</button>`
+      : s.fase === 'cresce' || s.fase === 'da-tagliare' ? `<button class="btn piccolo-btn ${s.fase === 'cresce' ? 'secondario' : ''}" data-so-fatto="${g.taglio.id}">✂️ Ho tagliato e interrato</button>`
+        : s.fase === 'pronto' && g.riposo ? `<button class="btn piccolo-btn" data-so-fatto="${g.riposo.id}">✓ Ho ripiantato: chiudi</button>` : '';
+    return `<div class="t-scheda so-scheda ${s.fase === 'chiuso' ? 'spenta' : ''}">
+      <div class="riga-tit"><strong>🌾 ${esc(g.nome)}</strong><span class="pill ${s.fase === 'chiuso' ? 'grigia' : s.fase === 'da-tagliare' || s.fase === 'pronto' ? 'mia' : ''}">${T.FASI_SOVESCIO[s.fase]}</span></div>
+      <div class="piccolo">${s.seminato ? `Seminato il ${fData(s.seminato)} · ${s.giorni} giorni fa` : `Semina in programma per il ${fData(s.programmata)}`}${s.m2 ? ` · ${String(s.m2).replace('.', ',')} m²` : ''}</div>
+      ${s.fase === 'da-seminare' && s.m2 ? `<div class="piccolo">Semi da comprare: circa ${semiSovescio(s.m2)}.</div>` : ''}
+      ${s.interrato ? `<div class="piccolo">Interrato il ${fData(s.interrato)} · ${s.fase === 'riposa' ? `si può piantare dal <strong>${fData(s.pronto)}</strong>` : `riposo finito il ${fData(s.pronto)}`}</div>`
+        : `<div class="piccolo">Taglio: quando vedi i <strong>primi boccioli ancora chiusi</strong>. A occhio tra il ${fData(s.finestra.da)} e il ${fData(s.finestra.a)}.</div>`}
+      ${passo ? `<div class="so-passo"><label>Quando<input type="date" value="${og}" max="${og}" ${s.seminato ? `min="${s.seminato}"` : ''} data-so-quando></label>${passo}</div>` : ''}
+      <button class="link" data-via-sovescio="${esc(g.chiave)}">Elimina</button></div>`; };
 
   layout('Compost, concimi e semi', `
-    <div class="card"><p>Qui prepari quello che serve al terreno e alle piante: il <strong>compost</strong>, la <strong>paglia</strong>, il <strong>concime</strong> e le <strong>piantine dai semi</strong>. Tocca una riga per aprirla.</p>${scegliLotto}
+    <div class="card"><p>Qui prepari quello che serve al terreno e alle piante: il <strong>compost</strong>, la <strong>paglia</strong>, il <strong>concime</strong>, il <strong>sovescio</strong> e le <strong>piantine dai semi</strong>. Tocca una riga per aprirla.</p>${scegliLotto}
       <p class="muted piccolo">Dosi e tempi sono stime da manuale, adattate alla costa laziale: servono per orientarsi, poi conta quello che vedi in campo.</p></div>
 
     <details class="card tendina" id="tCompost" ${apri === 'compost' ? 'open' : ''}><summary>🍂 Compost <span class="muted piccolo">${cumuli.filter((x) => x.attiva !== false).length ? cumuli.filter((x) => x.attiva !== false).length + ' in corso' : 'crea un cumulo'}</span></summary>
@@ -4812,6 +4846,37 @@ function viewTerra(q) {
         return `<p class="piccolo">${c.icona} <strong>${esc(c.nome)}:</strong> ${esc(T.etichettaFame(f))}. ${esc(T.COPERTURA[f >= 1 ? 1 : f >= 0.5 ? 0.5 : f > 0 ? 0.3 : 0])}</p>`; }).join('')}` : ''}
       <div class="riga-btn"><button class="btn piccolo-btn secondario" data-go="#/ricorrenza/nuova">🔁 Promemoria concime</button><button class="btn piccolo-btn secondario" data-go="#/registra?tipo=concimazione">✓ Segna concime dato</button></div>
       <p class="piccolo">Se il terreno è sabbioso il concime scappa con l'acqua: meglio poco e spesso. Quando fave e piselli finiscono, taglia le piante e interrale: lasciano azoto per chi viene dopo.</p>
+    </details>
+
+    <details class="card tendina" id="tSovescio" ${apri === 'sovescio' ? 'open' : ''}><summary>🌾 Sovescio <span class="muted piccolo">${sovAperti ? sovAperti + ' in corso' : 'il concime verde'}</span></summary>
+      <p class="piccolo">Semini delle piante apposta e <strong>non le raccogli</strong>: le tagli e le interri. La terra guadagna sostanza, tiene più acqua e si lavora meglio. Rende di più proprio nei terreni difficili, molto sabbiosi o molto argillosi.</p>
+      ${sov.length ? sov.map(schedaSovescio).join('') : '<p class="muted">Nessun sovescio segnato.</p>'}
+      <form id="fSovescio" class="t-form">
+        <div class="etichetta">Nuovo sovescio</div>
+        <label>Dove lo fai<input id="soDove" maxlength="40" placeholder="es. due filari, metà invernale" required></label>
+        <div class="t-due"><label>Metri quadri<input type="number" id="soM2" inputmode="decimal" min="1" max="5000" step="any" value="20" required></label>
+          <label>Quando semini<input type="date" id="soData" value="${og}" min="${R.aggiungiGiorni(og, -200)}" max="${R.aggiungiGiorni(og, 365)}" required></label></div>
+        <div class="consiglio" id="soRis"></div>
+        <button class="btn grande" type="submit">＋ Segna il sovescio</button>
+        <p class="muted piccolo">Puoi mettere anche una data futura: ti ricordo la semina, poi il taglio e la fine del riposo, in "Oggi" e nel calendario.</p>
+      </form>
+      <h3>Cosa seminare</h3>
+      <p class="piccolo">Un miscuglio di tre semi, sparsi insieme. In agraria chiedi <strong>"miscuglio da sovescio autunno-inverno"</strong>: spesso è già pronto, e allora vale la dose scritta sul sacco.</p>
+      <ul class="piccolo">${T.MISCUGLIO_SOVESCIO.map((v) => `<li><strong>${esc(v.nome)}.</strong> ${esc(v.cosa)}</li>`).join('')}
+        <li><strong>Senape o rafano</strong> al posto dell'avena, se il terreno ha avuto nematodi o marciumi delle radici: aiutano a ripulirlo.</li></ul>
+      <h3>Quando</h3>
+      <p class="piccolo"><strong>Da ottobre a fine gennaio.</strong> D'inverno ci pensa la pioggia e le erbacce danno poco fastidio. Si può fare anche in primavera, ma va seminato più fitto perché nasce insieme alle erbacce.</p>
+      <h3>Come si fa</h3>
+      <ol class="piccolo so-passi"><li><strong>Semina.</strong> Terreno non fradicio. Passata leggera di motozappa, rastrello per pareggiare, semi a spaglio, di nuovo rastrello per coprirli di 3–4 cm. D'inverno non si irriga.</li>
+        <li><strong>Taglio prima della fioritura.</strong> Quando vedi i primi boccioli, ancora chiusi. In quel momento la pianta è tenera e non ha ancora speso l'azoto per fare fiori e semi.</li>
+        <li><strong>Due giorni a terra.</strong> Il tagliato perde un po' d'acqua. Se è lungo, spezzalo.</li>
+        <li><strong>Interramento a 10–15 cm.</strong> Non più sotto: per trasformarsi gli serve aria, soprattutto nell'argilla.</li>
+        <li><strong>Un mese di riposo.</strong> Poi pianti o semini.</li></ol>
+      <h3>Dove, e cosa ci metti dopo</h3>
+      <ul class="piccolo"><li><strong>Metà estiva:</strong> semini entro gennaio, interri entro i primi di maggio, pianti pomodori e zucchine a giugno.</li>
+        <li><strong>Metà invernale:</strong> dopo l'interramento mancano mesi ai cavoli di fine agosto. Non lasciare la terra nuda: mettici una coltura estiva (zucchine, fagiolini) oppure coprila con erba tagliata e fatta seccare.</li>
+        <li><strong>Per provare:</strong> fallo solo su uno o due filari e a fine stagione confrontali con quelli accanto.</li></ul>
+      <p class="muted piccolo">Regole riprese dal video "Il sovescio: come si fa e quali sono i vantaggi" del canale Plant Nutrition Alchemy, scritte con parole nostre. Dosi e date sono stime per la costa laziale: conta quello che vedi sulle piante. <a href="https://www.youtube.com/watch?v=cQsqzyzyYMc" target="_blank" rel="noopener">Guarda il video</a></p>
     </details>
 
     <details class="card tendina" id="tScorte" ${apri === 'scorte' ? 'open' : ''}><summary>🌰 Scorte di semi <span class="muted piccolo">${scorte.length ? (scorte.length === 1 ? '1 bustina segnata' : scorte.length + ' bustine segnate') : 'i semi che hai in casa'}</span></summary>
@@ -4881,12 +4946,48 @@ function viewTerra(q) {
   document.getElementById('seSpecie').onchange = inf; inf();
 
   const ricarica = (sez) => { invalida(); vai(`#/terra?apri=${sez}${lotti.length > 1 ? '&lotto=' + lotto.id : ''}`); };
+  // Sovescio: semi che servono e date previste, poi il salvataggio
+  const sovRis = () => { const m2 = num('soM2'); const data = document.getElementById('soData').value; const el = document.getElementById('soRis');
+    if (!(m2 >= 1) || !data) { el.innerHTML = 'Scrivi i metri quadri e la data della semina.'; return; }
+    const f = T.finestraTaglio(data); const mese = Number(data.slice(5, 7)); const d = T.doseSovescio(m2);
+    el.innerHTML = `<strong>Semi:</strong> circa ${semiSovescio(m2)} (${T.scriviGrammi(d.totale)} in tutto).<br>
+      <strong>Taglio:</strong> ai primi boccioli chiusi, a occhio tra il ${fData(f.da)} e il ${fData(f.a)}.<br>
+      <strong>Si ripianta:</strong> un mese dopo l'interramento, più o meno dal ${fData(R.aggiungiGiorni(f.da, T.RIPOSO_SOVESCIO + 2))}.
+      ${mese >= 5 && mese <= 8 ? '<br>⚠️ Tra maggio e agosto qui fa troppo caldo e secco: senza acqua nasce male. Meglio da ottobre a gennaio.' : ''}`; };
+  document.getElementById('soM2').oninput = sovRis; document.getElementById('soData').onchange = sovRis; sovRis();
+  document.getElementById('fSovescio').onsubmit = async (e) => {
+    e.preventDefault();
+    const dove = document.getElementById('soDove').value.trim().replace(/·/g, ' '); const m2 = Math.round(num('soM2') * 10) / 10; const data = document.getElementById('soData').value;
+    if (!dove || !(m2 >= 1) || !data) { toast('Scrivi dove lo fai, i metri quadri e la data', 'errore'); return; }
+    const presi = new Set((S.dati.ricorrenze || []).filter((x) => x.lotto_id === lotto.id && T.eSovescio(x)).map((x) => x.titolo));
+    let titolo = `${T.PREFISSO_SOVESCIO} · ${dove}`.slice(0, 60); let n = 2;
+    while (presi.has(titolo)) titolo = `${`${T.PREFISSO_SOVESCIO} · ${dove}`.slice(0, 55)} (${n++})`;
+    const righe = [T.rigaTaglioSovescio(lotto.id, titolo, data, m2)]; if (data > og) righe.push(T.rigaSeminaSovescio(lotto.id, titolo, data, m2));
+    e.submitter.disabled = true;
+    let fatte = 0; for (const riga of righe) { if (await conErrore(() => db.inserisci('ricorrenze', riga))) fatte++; else break; }
+    if (fatte) { toast(data > og ? 'Segnato ✓ Ti ricordo la semina' : 'Sovescio segnato ✓'); ricarica('sovescio'); } else e.submitter.disabled = false;
+  };
+  $app.querySelectorAll('[data-so-fatto]').forEach((b) => (b.onclick = async () => {
+    const ric = (S.dati.ricorrenze || []).find((y) => String(y.id) === b.dataset.soFatto); if (!ric) return;
+    const q = b.closest('.t-scheda').querySelector('[data-so-quando]'); const data = q && q.value && q.value <= og ? q.value : og;
+    b.disabled = true;
+    const r = await conErrore(() => db.inserisciOCoda('attivita', { tipo: 'nota', data, lotto_id: ric.lotto_id, ricorrenza_id: ric.id, note: `${ric.titolo} · ${ric.prodotto}` }));
+    if (!r) { b.disabled = false; return; }
+    if (r.inCoda) { toast('Salvato sul telefono: verrà inviato appena c\'è rete'); return; }
+    await dopoSovescio(ric, data); toast('Segnato ✓'); ricarica('sovescio');
+  }));
+  $app.querySelectorAll('[data-via-sovescio]').forEach((b) => (b.onclick = async () => {
+    const g = sov.find((x) => x.chiave === b.dataset.viaSovescio); if (!g) return;
+    if (!(await chiedi('Eliminare questo sovescio dall\'elenco? Non riceverai più i suoi promemoria. Quello che hai già segnato resta nel registro.', 'Elimina'))) return;
+    for (const x of [g.semina, g.taglio, g.riposo].filter(Boolean)) await conErrore(() => db.elimina('ricorrenze', x.id));
+    toast('Eliminato'); ricarica('sovescio');
+  }));
   document.getElementById('fCumulo').onsubmit = async (e) => {
     e.preventDefault();
     const nome = document.getElementById('cuNome').value.trim(); const data = document.getElementById('cuData').value;
     const r3 = T.resaCumulo(num('cuL'), num('cuP'), num('cuH'));
     const riga = { lotto_id: lotto.id, tipo: 'manutenzione', titolo: `${T.PREFISSO_COMPOST} · ${nome || 'cumulo'}`.slice(0, 60), prodotto: 'Rivoltare il cumulo',
-      note: `Avviato il ${data} · circa ${r3.m3.toFixed(1).replace('.', ',')} m³`, ogni_giorni: T.OGNI_GIRO, dal: R.aggiungiGiorni(data, T.OGNI_GIRO), al: null, meta: null, filare_id: null, coltura_id: null };
+      note: `Avviato il ${data} · circa ${r3.m3.toFixed(1).replace('.', ',')} m³`, ogni_giorni: T.OGNI_GIRO, dal: R.aggiungiGiorni(data, T.OGNI_GIRO), al: null, sostituisce: false, meta: null, filare_id: null, coltura_id: null };
     e.submitter.disabled = true;
     const r = await conErrore(() => db.inserisci('ricorrenze', riga));
     if (r) { toast('Cumulo creato ✓'); ricarica('compost'); } else e.submitter.disabled = false;
@@ -5474,6 +5575,7 @@ function viewAltro(q) {
       <a class="card voce" href="#/diario"><span>📷</span>Diario con le foto<small>${ol ? 'Le foto dell\'oliveto, con la data' : 'Foto datate di lotto, filari e colture, e i tuoi tempi veri di raccolta'}</small></a>
       ${no(`<a class="card voce" href="#/risparmiare"><span>💶</span>Risparmiare<small>Dove si spende di più in un orto e come spendere meno, guardando anche quello che hai piantato</small></a>`)}
       ${no(`<a class="card voce" href="#/terra"><span>🍂</span>Compost, concimi e semi<small>Crea il cumulo, calcola paglia e concime per i tuoi metri, segui le piantine dal seme</small></a>`)}
+      ${no(`<a class="card voce" href="#/terra?apri=sovescio"><span>🌾</span>Sovescio<small>Piante seminate per nutrire la terra: quanti semi servono, quando tagliare e interrare</small></a>`)}
       <a class="card voce" href="#/ricorrenze"><span>🔁</span>Le mie attività ricorrenti<small>Concime, trattamenti e altro, con la cadenza che scegli tu</small></a>
       ${soloFuori() || sezione() === 'oliveto' ? '' : '<a class="card voce" href="#/acqua"><span>💧</span>Acqua e irrigazione<small>Come arriva l\'acqua al lotto e cosa collegare al rubinetto</small></a>'}
       ${no(`<a class="card voce" href="#/terra?apri=scorte"><span>🌰</span>Scorte di semi<small>I semi che hai in casa: quanti, di che anno, quando seminarli</small></a>`)}

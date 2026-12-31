@@ -204,3 +204,73 @@ export function riassuntoCumulo(r, esito) {
   const righe = DOMANDE_CUMULO.map((d) => `- ${d.domanda} ${(d.scelte.find((s) => s[0] === r[d.id]) || ['', '?'])[1]}`);
   return ['Controllo del mio cumulo di compost', ...righe, `Esito del sito: ${esito.titolo}.`].join('\n');
 }
+
+// ---- Sovescio: piante seminate apposta per essere tagliate e interrate ----
+// Regole (taglio in pre-fioritura, due giorni a terra, 10–15 cm, un mese di riposo) riprese dal video
+// "Il sovescio: come si fa e quali sono i vantaggi" di Plant Nutrition Alchemy. Dosi e date sono stime nostre.
+export const PREFISSO_SOVESCIO = 'Sovescio';
+export const PASSI_SOVESCIO = { semina: 'Semina', taglio: 'Taglio e interramento', riposo: 'Riposo finito: si può piantare' };
+export const RIPOSO_SOVESCIO = 30;   // giorni tra l'interramento e la nuova coltura
+export const eSovescio = (ric) => String(ric.titolo || '').startsWith(PREFISSO_SOVESCIO + ' · ') && Object.values(PASSI_SOVESCIO).includes(ric.prodotto);
+export const passoSovescio = (ric) => Object.keys(PASSI_SOVESCIO).find((k) => PASSI_SOVESCIO[k] === ric.prodotto) || null;
+// Grammi per metro quadro nel miscuglio: favino a metà dose, veccia e avena a un quarto, più un 20% perché a spaglio una parte si perde
+export const MISCUGLIO_SOVESCIO = [
+  { id: 'favino', nome: 'Favino', g: 12, cosa: 'È la base: una leguminosa che prende l\'azoto dall\'aria e lo lascia nel terreno.' },
+  { id: 'veccia', nome: 'Veccia', g: 3, cosa: 'Altra leguminosa: si allarga, copre la terra e toglie spazio alle erbacce.' },
+  { id: 'avena', nome: 'Avena', g: 3.5, cosa: 'Fa da sostegno alle altre due e lascia una sostanza che dura di più nel terreno. Al suo posto va bene anche l\'orzo.' },
+];
+export function doseSovescio(m2) {
+  const giro = (g) => (g >= 100 ? Math.round(g / 10) * 10 : Math.max(5, Math.round(g / 5) * 5));
+  const voci = MISCUGLIO_SOVESCIO.map((v) => ({ ...v, grammi: giro(v.g * m2) }));
+  return { voci, totale: voci.reduce((s, v) => s + v.grammi, 0) };
+}
+export const scriviGrammi = (g) => (g >= 1000 ? `${String(Math.round(g / 100) / 10).replace('.', ',')} kg` : `${g} g`);
+// Quando arriva la pre-fioritura (boccioli formati ma chiusi), secondo il mese di semina. È una stima: conta quello che si vede sulle piante.
+export function finestraTaglio(semina) {
+  const m = Number(semina.slice(5, 7));
+  if (m >= 9 && m <= 11) { const anno = Number(semina.slice(0, 4)) + 1; return { da: `${anno}-03-15`, a: `${anno}-04-20` }; }
+  if (m === 12 || m <= 2) return { da: aggiungiGiorni(semina, 90), a: aggiungiGiorni(semina, 120) };
+  return { da: aggiungiGiorni(semina, 50), a: aggiungiGiorni(semina, 75) };
+}
+const baseSovescio = (lottoId, titolo) => ({ lotto_id: lottoId, tipo: 'nota', titolo, ogni_giorni: 365, sostituisce: false, meta: null, filare_id: null, coltura_id: null });
+const scriviM2 = (m2) => String(m2).replace('.', ',');
+export function rigaSeminaSovescio(lottoId, titolo, semina, m2) {
+  const d = doseSovescio(m2);
+  return { ...baseSovescio(lottoId, titolo), prodotto: PASSI_SOVESCIO.semina, dal: aggiungiGiorni(semina, -3), al: aggiungiGiorni(semina, 45),
+    note: `In programma per il ${semina} · ${scriviM2(m2)} m² · Servono circa ${d.voci.map((v) => `${scriviGrammi(v.grammi)} di ${v.nome.toLowerCase()}`).join(', ')}. Terreno non fradicio, passata leggera, semi a spaglio e rastrello per coprirli.` };
+}
+export function rigaTaglioSovescio(lottoId, titolo, semina, m2) {
+  const f = finestraTaglio(semina);
+  return { ...baseSovescio(lottoId, titolo), prodotto: PASSI_SOVESCIO.taglio, dal: f.da, al: aggiungiGiorni(f.a, 30),
+    note: `Semina: ${semina} · ${scriviM2(m2)} m² · Taglia ai primi boccioli ancora chiusi, lascia due giorni a terra e interra a 10–15 cm. Segna fatto quando hai interrato.` };
+}
+export function rigaRiposoSovescio(lottoId, titolo, interrato) {
+  const pronto = aggiungiGiorni(interrato, RIPOSO_SOVESCIO);
+  return { ...baseSovescio(lottoId, titolo), prodotto: PASSI_SOVESCIO.riposo, dal: pronto, al: aggiungiGiorni(pronto, 45),
+    note: `Interrato il ${interrato} · Il terreno ha riposato un mese: ora puoi piantare o seminare.` };
+}
+export function leggiSovescio(ricTaglio) {
+  const n = String(ricTaglio.note || '');
+  return { semina: (n.match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || ricTaglio.dal, m2: Number(((n.match(/([\d.,]+) m²/) || [])[1] || '0').replace(',', '.')) || 0 };
+}
+/** I sovesci di un elenco di ricorrenze, ognuno con i suoi passi. @returns [{ chiave, lotto_id, titolo, nome, semina, taglio, riposo }] */
+export function sovesci(ricorrenze) {
+  const gruppi = new Map();
+  for (const x of ricorrenze) { if (!eSovescio(x)) continue;
+    const k = `${x.lotto_id}|${x.titolo}`; if (!gruppi.has(k)) gruppi.set(k, { chiave: k, lotto_id: x.lotto_id, titolo: x.titolo, nome: x.titolo.slice(PREFISSO_SOVESCIO.length + 3) });
+    gruppi.get(k)[passoSovescio(x)] = x; }
+  return [...gruppi.values()].filter((g) => g.taglio);
+}
+const fattoIl = (ric, attivita) => (ric ? attivita.filter((a) => a.ricorrenza_id === ric.id).map((a) => a.data).sort().pop() || null : null);
+/** A che punto è un sovescio. fase: da-seminare, cresce, da-tagliare, riposa, pronto, chiuso */
+export function statoSovescio(g, attivita, oggi) {
+  const info = leggiSovescio(g.taglio);
+  const seminato = g.semina ? fattoIl(g.semina, attivita) : (info.semina <= oggi ? info.semina : null);   // senza il promemoria della semina vale la data scritta, appena arriva
+  const interrato = fattoIl(g.taglio, attivita);
+  const finestra = finestraTaglio(seminato || info.semina);
+  const pronto = interrato ? aggiungiGiorni(interrato, RIPOSO_SOVESCIO) : null;
+  const chiuso = !!(g.riposo && fattoIl(g.riposo, attivita));
+  const fase = chiuso ? 'chiuso' : interrato ? (oggi >= pronto ? 'pronto' : 'riposa') : !seminato ? 'da-seminare' : oggi >= finestra.da ? 'da-tagliare' : 'cresce';
+  return { ...info, seminato, programmata: info.semina, interrato, finestra, pronto, fase, giorni: seminato ? Math.max(0, giorniTra(seminato, oggi)) : 0 };
+}
+export const FASI_SOVESCIO = { 'da-seminare': 'da seminare', cresce: 'sta crescendo', 'da-tagliare': 'guarda i boccioli', riposa: 'il terreno riposa', pronto: 'si può piantare', chiuso: 'finito' };

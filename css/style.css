@@ -1263,3 +1263,11 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .area-compost ul { margin: 6px 0 8px; padding-left: 20px; }
 .area-compost li + li { margin-top: 5px; }
 .consiglio.attenzione { background: color-mix(in srgb, var(--rosso) 9%, var(--carta)); color: var(--testo); border: 1.5px solid color-mix(in srgb, var(--rosso) 40%, transparent); }
+
+/* v152: sovescio */
+.so-passo { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-top: 6px; }
+.so-passo label { margin: 0; font-size: .85rem; flex: 0 1 150px; }
+.so-passo input[type="date"] { min-height: 40px; padding: 6px 10px; }
+.so-passo .btn { flex: 1 1 170px; }
+ol.so-passi { padding-left: 20px; display: grid; gap: 6px; }
+#tSovescio h3 { margin-top: 16px; }

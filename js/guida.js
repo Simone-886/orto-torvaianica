@@ -409,9 +409,10 @@ export const TECNICHE = [
         'Fallo con pianta asciutta, altrimenti marcisce.'] },
     { id: 'sfalcio', video: 'sovescio sfalcio interramento', nome: 'Sovescio: sfalcio e interramento',
       cosa: 'Il sovescio non si raccoglie: si taglia e si interra per nutrire il terreno.',
-      come: ['Falcia a inizio fioritura, quando le piante sono più ricche.',
+      come: ['Falcia prima della fioritura, quando vedi i primi boccioli ancora chiusi: la pianta è tenera e non ha ancora speso l\'azoto per fare fiori e semi.',
         'Trincia o taglia a pezzi, lascia appassire due giorni sul terreno.',
-        'Interra nei primi 10–15 cm e aspetta due o tre settimane prima di piantare.'] },
+        'Interra nei primi 10–15 cm, non più sotto: per trasformarsi gli serve aria.',
+        'Aspetta circa un mese prima di piantare. Dosi dei semi, date e promemoria sono in "Compost, concimi e semi", alla voce Sovescio.'] },
     { id: 'diradamento', video: 'diradamento frutti melone anguria', nome: 'Diradamento dei frutti',
       cosa: 'Meno frutti, ma più grossi e maturi.',
       come: ['Melone: 3–4 frutti per pianta. Anguria: 2–3. Zucca grande: 2–3.',
@@ -642,9 +643,9 @@ export const GUIDA = {
     attenzione: ['Mai potare prima delle gelate o con il legno bagnato.', 'Ristagni d\'acqua: l\'olivo li soffre più della siccità.'] },
   sovescio: {
     tecniche: ['sfalcio'],
-    impianto: ['Semina a spaglio in autunno sulle parcelle libere, interrando appena con il rastrello.'],
-    taglio: ['In primavera, a inizio fioritura, falcia, lascia appassire due giorni e interra a 10–15 cm.'],
-    attenzione: ['Aspetta due o tre settimane prima di trapiantare sopra.'] },
+    impianto: ['Semina a spaglio da ottobre a fine gennaio sulle parti libere, coprendo i semi con il rastrello (3–4 cm).', 'Miscuglio classico: favino, veccia e avena. In agraria si trova già pronto.'],
+    taglio: ['In primavera, ai primi boccioli ancora chiusi, falcia, lascia appassire due giorni e interra a 10–15 cm.'],
+    attenzione: ['Aspetta circa un mese prima di piantare sopra.', 'Non interrare più sotto di 15 cm: senza aria non si trasforma, soprattutto nell\'argilla.'] },
 };
 
 GUIDA.peperoncino = { tecniche: [], impianto: ['Trapianto a caldo stabile, come il peperone.', 'Colletto a filo terra, senza interrare il fusto.', 'In vaso: 15% di sabbia grossa o perlite nel terriccio e cocci sul fondo.'], pronto: 'Frutto del suo colore finale e ben sodo; molti si usano anche verdi.' };

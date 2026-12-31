@@ -338,11 +338,13 @@ export const COLTURE = {
       'La menta si allarga dappertutto: tienila in un vaso interrato o in un angolo tutto suo.'],
   },
   sovescio: {
-    nome: 'Sovescio (favino e orzo)', icona: '🌾', famiglia: 'sovescio',
-    semina: [10, 11], trapianto: [], raccolta: [], giorni: [150, 200], rame: false,
-    regole: [{ tipo: 'sarchiatura', da: 120, a: 220, ogni: 365, mesi: [3, 4],
-      testo: 'Tagliare e interrare il sovescio, 2–3 settimane prima dei trapianti di primavera.' }],
-    consigli: ['Sulle metà estive lasciate vuote d\'inverno: migliora il terreno e lascia azoto gratis per pomodori e meloni.'],
+    nome: 'Sovescio (favino, veccia e avena)', icona: '🌾', famiglia: 'sovescio',
+    semina: [10, 11, 12, 1], trapianto: [], raccolta: [], giorni: [150, 200], rame: false,
+    regole: [{ tipo: 'sarchiatura', da: 90, a: 220, ogni: 365, mesi: [3, 4, 5],
+      testo: 'Tagliare il sovescio ai primi boccioli ancora chiusi, lasciarlo due giorni a terra e interrarlo a 10–15 cm. Poi un mese di riposo prima di piantare.' }],
+    consigli: ['Sulle metà estive lasciate vuote d\'inverno: migliora il terreno e lascia azoto gratis per pomodori e meloni.',
+      'Il miscuglio classico: favino e veccia portano azoto, avena (o orzo) dà una sostanza che dura. In agraria si trova già mescolato.',
+      'Sulla costa laziale si può seminare fino a fine gennaio. Dosi, date e promemoria sono in "Compost, concimi e semi", alla voce Sovescio.'],
   },
 };
 
@@ -683,6 +685,11 @@ const meseDi = (iso) => Number(iso.slice(5, 7));
 // =====================================================================
 export const CADENZE = [[7, 'Ogni settimana'], [10, 'Ogni 10 giorni'], [15, 'Ogni 15 giorni'], [30, 'Ogni mese']];
 export const cadenza = (g) => (CADENZE.find((x) => x[0] === g) || [])[1] || (g === 1 ? 'Ogni giorno' : `Ogni ${g} giorni`);
+// Un lavoro "da fare una volta sola": la finestra tra inizio e fine è più corta della cadenza (es. i passi del sovescio)
+export const unaVolta = (ric) => !!ric.al && giorniTra(ric.dal, ric.al) < ric.ogni_giorni;
+// Le date scritte nelle note in forma 2027-01-10 si leggono come "10 gen"
+export const notaLeggibile = (nota) => String(nota || '').replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => formatoData(d));
+const testoRicorrenza = (ric) => [unaVolta(ric) ? '' : cadenza(ric.ogni_giorni), notaLeggibile(ric.note)].filter(Boolean).join(' · ');
 export const PRESET_RICORRENZE = [
   { titolo: 'Concime liquido', tipo: 'concimazione', ogni: 15, segnaposto: 'es. concime liquido per orto, 1 tappo ogni 10 litri' },
   { titolo: 'Concime granulare', tipo: 'concimazione', ogni: 30, segnaposto: 'es. pellettato organico, una manciata per pianta' },
@@ -881,7 +888,7 @@ export function calcolaPromemoria({ lotti = [], colture = [], attivita = [], met
     if (!s || s.ritardo < 0) continue;
     out.push({ chiave: `ric:${ric.id}`, tipo: ric.tipo, livello: s.ritardo > Math.max(2, ric.ogni_giorni / 2) ? 'alta' : 'media',
       titolo: `${ric.titolo}${ric.prodotto ? ' · ' + ric.prodotto : ''}`,
-      testo: `${cadenza(ric.ogni_giorni)}${ric.note ? ' · ' + ric.note : ''}${s.ritardo > 0 ? ` (da ${s.ritardo} g)` : ''}`,
+      testo: `${testoRicorrenza(ric)}${s.ritardo > 0 && !unaVolta(ric) ? ` (da ${s.ritardo} g)` : ''}`,
       lottoId: ric.lotto_id, filareId: ric.filare_id || null, colturaId: ric.coltura_id || null, ricorrenzaId: ric.id,
       nota: `${ric.titolo}${ric.prodotto ? ' · ' + ric.prodotto : ''}`, lottoNome: nomeLotto(ric.lotto_id) });
   }
@@ -1103,7 +1110,7 @@ function eventiRicorrenze(ricorrenze, attivita, oggi, limite) {
     const s = scadenzaRicorrenza(ric, attivita, oggi); if (!s) continue;
     let d = s.data < oggi ? oggi : s.data; let n = 0;
     while (d <= limite && (!ric.al || d <= ric.al) && n < 400) {
-      out.push({ data: d, tipo: ric.tipo, testo: `${cadenza(ric.ogni_giorni)}${ric.note ? ' · ' + ric.note : ''}`, coltura: null, ricorrenza: ric,
+      out.push({ data: d, tipo: ric.tipo, testo: testoRicorrenza(ric), coltura: null, ricorrenza: ric,
         etichetta: `${ric.titolo}${ric.prodotto ? ' (' + ric.prodotto + ')' : ''}`, previsto: false });
       d = aggiungiGiorni(d, ric.ogni_giorni); n++;
     }
