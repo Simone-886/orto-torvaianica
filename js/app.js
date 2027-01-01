@@ -180,7 +180,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
     ${!indietro && dueSezioni() ? `<div class="due-sez" role="tablist" aria-label="Cosa vuoi guardare">
       <button type="button" role="tab" data-sez="orto" class="${sezione() === 'orto' ? 'on' : ''}" aria-selected="${sezione() === 'orto'}">🥬 Orto</button>
       <button type="button" role="tab" data-sez="oliveto" class="${sezione() === 'oliveto' ? 'on' : ''}" aria-selected="${sezione() === 'oliveto'}">🫒 Oliveto</button></div>` : ''}
-    <main>${!indietro && attivo && attivo !== 'altro' ? '<button type="button" class="cerca-finta" data-cerca-vai aria-label="Cerca nel sito"><span aria-hidden="true">🔍</span> Cerca nel sito…</button>' : ''}${corpo}</main>
+    <main>${!indietro && attivo && attivo !== 'altro' ? '<button type="button" class="cerca-finta" data-cerca-vai aria-label="Cerca nel sito"><span aria-hidden="true">🔍</span> Cerca nel sito…</button>' : ''}${indietro ? linguette() : ''}${corpo}</main>
     <nav class="tab">
       <a href="#/" class="${attivo === 'oggi' ? 'on' : ''}"><span>🏠</span>Oggi</a>
       <a href="#/lotto" class="${attivo === 'lotto' ? 'on' : ''}"><span>🌿</span>Lotto</a>
@@ -4082,6 +4082,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [156, '🗂️', 'Altro è più corto', 'Da 27 riquadri a 18, con descrizioni di poche parole. Compost, sovescio, concimi e semi sono in "Terra e semi"; prenotazioni e cassette in "Vendita"; meteo e sole insieme; guida, vicini e consigli in "Guida e consigli": dentro ci si sposta con le linguette in cima. In alto trovi le quattro voci che apri più spesso. Novità e Privacy sono in fondo alla pagina.', '#/altro'],
   [155, '✨', 'La pagina Oggi è più corta', 'Gli avvisi del meteo sono insieme, subito sotto il meteo. Ogni lavoro ha un tasto solo in vista e gli altri dietro "Altro". Se un lavoro riguarda più colture c\'è "Fatto per tutte". Le spiegazioni delle parole si aprono toccando "cosa vuol dire". Si vedono i primi cinque lavori, gli altri con un tocco.', '#/'],
   [154, '🧹', 'Due ritocchi alla pagina Oggi', 'I ritardi ora sono scritti per intero ("da 30 giorni" invece di "da 30 g", che sembrava grammi). E l\'avviso delle richieste da approvare non compare più due volte.', '#/'],
   [153, '🌦️', 'Il meteo ti avvisa da solo', 'Vento forte, gelata, pioggia e caldo forte ora arrivano come notifica senza toccare niente: il sito controlla due volte al giorno, verso le 7 e verso le 18, e guarda fino a due giorni avanti. Per questi avvisi il tasto "Ricordamelo" non c\'è più: serve solo avere le notifiche attive.', '#/notifiche'],
@@ -5598,52 +5599,63 @@ async function viewBilancio(q) {
 // ---------------------------------------------------------------------
 // ALTRO, PROFILO
 // ---------------------------------------------------------------------
+// Pagine "sorelle": nel menu Altro sono un riquadro solo, e dentro ci si sposta con le linguette in cima
+const FAMIGLIE = [
+  [['#/vendita', 'Prenotazioni'], ['#/cassette', 'Cassette']],
+  [['#/meteo', 'Meteo'], ['#/sole', 'Sole e ombre']],
+  [['#/guida', 'Ortaggi'], ['#/guida/vicini', 'Buoni vicini'], ['#/consigli', 'Consigli'], ['#/uso', 'Usare il sito']],
+];
+function linguette() {
+  if (sezione() === 'oliveto' || soloFuori()) return '';
+  const qui = '#/' + parametri().parti.join('/'); const f = FAMIGLIE.find((x) => x.some((v) => v[0] === qui));
+  return f ? `<nav class="sorelle" aria-label="Pagine vicine">${f.map((v) => `<a href="${v[0]}" class="${v[0] === qui ? 'on' : ''}"${v[0] === qui ? ' aria-current="page"' : ''}>${esc(v[1])}</a>`).join('')}</nav>` : '';
+}
+// Le voci di Altro che uno apre più spesso: si contano sul telefono, per metterle in cima
+const usate = () => { try { return JSON.parse(localStorage.getItem('orto-usate') || '{}'); } catch { return {}; } };
+const contaUso = (href) => { try { const u = usate(); u[href] = (u[href] || 0) + 1; localStorage.setItem('orto-usate', JSON.stringify(u)); } catch { /* pazienza */ } };
+
 function viewAltro(q) {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone;
-  const ol = sezione() === 'oliveto'; const no = (h) => (ol ? '' : h);
+  const ol = sezione() === 'oliveto'; const orto = !ol; const terreno = orto && !soloFuori(); const adm = isAdmin() && orto;
+  const haOliveto = S.lotti.some((x) => eOliveto(x) && (isAdmin() || x.assegnato_a === S.sessione.user.id));
+  // gruppo, icona, nome, descrizione (quattro o cinque parole), indirizzo, si vede?
+  const voci = [
+    ['Gestione del terreno', '🛠️', 'Amministrazione', 'Lotti, persone, richieste', '#/admin', adm],
+    ['Gestione del terreno', '💶', 'Bilancio', 'Quote e spese del terreno', '#/bilancio', adm],
+    ['Ogni giorno', '🌱', 'Cosa piantare adesso', 'Semi e piantine del periodo', '#/adesso', orto],
+    ['Ogni giorno', '🌦️', terreno ? 'Meteo e sole' : 'Meteo', terreno ? 'Previsioni, luce e ombre' : 'Ultimi 7 giorni e prossimi 7', '#/meteo', true],
+    ['Ogni giorno', '🔔', 'Notifiche', 'Avvisi sul telefono', '#/notifiche', true],
+    [ol ? 'Il mio oliveto' : 'Il mio orto', '📊', ol ? 'Le olive raccolte' : 'I miei raccolti', 'Chili, grafici e foto', '#/raccolti', true],
+    [ol ? 'Il mio oliveto' : 'Il mio orto', '📷', 'Diario con le foto', 'Foto con la data', '#/diario', true],
+    ['Il mio orto', '🍂', 'Terra e semi', 'Compost, sovescio, concime, semi', '#/terra', orto],
+    ['Il mio orto', '💧', 'Acqua e irrigazione', 'Dal rubinetto ai filari', '#/acqua', terreno],
+    [ol ? 'Il mio oliveto' : 'Il mio orto', '🔁', 'Lavori ripetuti', 'Concime e trattamenti a cadenza', '#/ricorrenze', true],
+    ['Il mio orto', '💶', 'Risparmiare', 'Dove spendere meno', '#/risparmiare', orto],
+    ['Vendere e incontrarsi', '🧺', 'Vendita', 'Prenotazioni e cassette', '#/vendita', orto],
+    ['Vendere e incontrarsi', '🎪', 'Eventi', 'Fiere e mercatini vicini', '#/eventi', orto],
+    ['Vendere e incontrarsi', '📍', 'Dove siamo', 'Indirizzo e strada', '#/dove', orto],
+    ['Imparare', '📖', orto ? 'Guida e consigli' : 'Guida', orto ? 'Ortaggi, vicini, consigli' : 'Come si coltiva', '#/guida', true],
+    ['Imparare', '🧭', 'Come si usa il sito', 'Tutto in poche righe', '#/uso', ol],
+    ['Olive e altri posti', '🫒', 'Aggiungi un oliveto', 'In un altro posto', '#/posto/nuovo', true],
+    ['Olive e altri posti', '📥', 'Popola i dati', 'Quello che sai dell\'oliveto', '#/popola', haOliveto],
+    ['Io e il sito', '👤', 'Il mio profilo', 'Nome, password, uscita', '#/profilo', true],
+    ['Io e il sito', '✍️', 'Correggimi', isAdmin() ? 'Correzioni da leggere' : 'Segnala un errore', '#/correggi', true],
+  ].filter((v) => v[5]);
+  const gruppi = [...new Set(voci.map((v) => v[0]))];
+  // in cima le quattro più aperte da questo telefono; finché non si sa, quelle che servono più spesso
+  const conta = usate(); const solite = ['#/adesso', '#/raccolti', '#/terra', '#/meteo'];
+  const piu = [...voci].filter((v) => conta[v[4]] || solite.includes(v[4])).sort((a, b) => (conta[b[4]] || 0) - (conta[a[4]] || 0) || solite.indexOf(a[4]) - solite.indexOf(b[4])).slice(0, 4);
   layout('Altro', `
     ${barraCerca((q && q.get('q')) || '')}<div class="menu" id="cercaEsito"></div>
     <div class="menu" id="menuAltro">
-      ${isAdmin() && !ol ? '<h2 class="sez menu-tit">🛠️ Gestione del terreno</h2>' : ''}
-      ${isAdmin() && !ol ? '<a class="card voce" href="#/admin"><span>🛠️</span>Amministrazione<small>Tutti i lotti, assegnazioni, raccolti, CSV</small></a>' : ''}
-      ${isAdmin() && !ol ? '<a class="card voce" href="#/bilancio"><span>💶</span>Bilancio<small>Quote, anticipi e spese del terreno: lo vedi solo tu</small></a>' : ''}
-      <h2 class="sez menu-tit">📅 Cosa fare e quando</h2>
-      ${no(`<a class="card voce" href="#/adesso"><span>🌱</span>Cosa piantare adesso<small>Semi, piantine e innesti adatti al periodo e al meteo, senza programmare l'orto</small></a>`)}
-      <a class="card voce" href="#/meteo"><span>🌦️</span>Meteo<small>Ultimi 7 giorni e prossimi 7</small></a>
-      <a class="card voce" href="#/notifiche"><span>🔔</span>Notifiche<small>Ricevi sul telefono le cose da fare e il "Ricordamelo", anche a sito chiuso</small></a>
-      <h2 class="sez menu-tit">${ol ? '🫒 Il mio oliveto' : '🌿 Il mio orto'}</h2>
-      <a class="card voce" href="#/raccolti"><span>📊</span>${ol ? 'Le olive raccolte' : 'I miei raccolti'}<small>Grafici per mese e per prodotto, elenco e foto della bilancia</small></a>
-      <a class="card voce" href="#/diario"><span>📷</span>Diario con le foto<small>${ol ? 'Le foto dell\'oliveto, con la data' : 'Foto datate di lotto, filari e colture, e i tuoi tempi veri di raccolta'}</small></a>
-      ${no(`<a class="card voce" href="#/risparmiare"><span>💶</span>Risparmiare<small>Dove si spende di più in un orto e come spendere meno, guardando anche quello che hai piantato</small></a>`)}
-      ${no(`<a class="card voce" href="#/terra"><span>🍂</span>Compost, concimi e semi<small>Crea il cumulo, calcola paglia e concime per i tuoi metri, segui le piantine dal seme</small></a>`)}
-      ${no(`<a class="card voce" href="#/terra?apri=sovescio"><span>🌾</span>Sovescio<small>Piante seminate per nutrire la terra: quanti semi servono, quando tagliare e interrare</small></a>`)}
-      <a class="card voce" href="#/ricorrenze"><span>🔁</span>Le mie attività ricorrenti<small>Concime, trattamenti e altro, con la cadenza che scegli tu</small></a>
-      ${soloFuori() || sezione() === 'oliveto' ? '' : '<a class="card voce" href="#/acqua"><span>💧</span>Acqua e irrigazione<small>Come arriva l\'acqua al lotto e cosa collegare al rubinetto</small></a>'}
-      ${no(`<a class="card voce" href="#/terra?apri=scorte"><span>🌰</span>Scorte di semi<small>I semi che hai in casa: quanti, di che anno, quando seminarli</small></a>`)}
-      ${soloFuori() || sezione() === 'oliveto' ? '' : '<a class="card voce" href="#/sole"><span>☀️</span>Sole sul terreno<small>Come si muovono luce e ombre, ora per ora</small></a>'}
-      ${no(`<h2 class="sez menu-tit">🧺 Vendere e incontrarsi</h2>`)}
-      ${no(`<a class="card voce" href="#/vendita"><span>🧺</span>Prenotazioni<small>Cosa metti a disposizione, il peso massimo della cassetta e le richieste ricevute</small></a>`)}
-      ${no(`<a class="card voce" href="#/cassette"><span>📦</span>Cassette<small>Prepara una cassetta con più prodotti e i pesi da mettere</small></a>`)}
-      ${no(`<a class="card voce" href="#/dove"><span>📍</span>Dove siamo<small>L'indirizzo e la strada per arrivare, con Google Maps</small></a>`)}
-      ${no(`<a class="card voce" href="#/eventi"><span>🎪</span>Eventi<small>Fiere, mercatini e incontri nei dintorni: guarda la locandina e segnala se partecipi</small></a>`)}
-      <h2 class="sez menu-tit">🫒 Olive e altri posti</h2>
-      <a class="card voce" href="#/posto/nuovo"><span>🫒</span>Aggiungi un oliveto<small>In un altro posto: il sito segue meteo, sole, vento e i lavori dell'anno, senza filari</small></a>
-      ${S.lotti.some((x) => eOliveto(x) && (isAdmin() || x.assegnato_a === S.sessione.user.id)) ? `<a class="card voce" href="#/popola"><span>📥</span>Popola i dati<small>Scrivi quello che sai del tuo oliveto (terreno, analisi, varietà): il sito ne tiene conto</small></a>` : ''}
-      <h2 class="sez menu-tit">📖 Imparare</h2>
-      <a class="card voce" href="#/uso"><span>🧭</span>Come si usa il sito<small>Tutto quello che c'è, in poche righe, con il tasto per andarci</small></a>
-      <a class="card voce" href="#/guida"><span>📖</span>Guida agli ortaggi<small>Come si pianta, sostegni, tagli, problemi e le parole spiegate semplici</small></a>
-      ${no(`<a class="card voce" href="#/guida/vicini"><span>🤝</span>Buoni e cattivi vicini<small>Chi sta bene accanto a chi, e chi è meglio tenere lontano</small></a>`)}
-      ${no(`<a class="card voce" href="#/consigli"><span>💡</span>Consigli<small>Terreno, colture, rame, irrigazione</small></a>`)}
-      <a class="card voce" href="#" id="vediNovita"><span>✨</span>Novità<small>Cosa è cambiato nel sito con gli ultimi aggiornamenti</small></a>
-      <h2 class="sez menu-tit">👤 Io e il sito</h2>
-      <a class="card voce" href="#/profilo"><span>👤</span>Il mio profilo<small>${esc(S.profilo?.email || '')}</small></a>
-      <a class="card voce" href="#/correggi"><span>✍️</span>Ho sbagliato qualcosa? Correggimi<small>${isAdmin() ? 'Le correzioni che arrivano da chi coltiva: leggile e segnale come recepite' : 'Se un consiglio o una data non tornano, scrivilo: serve a migliorare il sito'}</small></a>
-      <a class="card voce" href="privacy.html"><span>🔒</span>Privacy</a>
-      ${S.installa ? '<button class="card voce" id="installa"><span>📲</span>Installa sulla schermata home</button>' : ''}
-      ${ios ? '<div class="card voce"><span>📲</span>Per installare su iPhone<small>Safari → tasto Condividi → "Aggiungi alla schermata Home"</small></div>' : ''}
+      ${piu.length >= 3 ? `<nav class="piu-usate" aria-label="Le più usate"><span>Le più usate</span>${piu.map((v) => `<a href="${v[4]}">${esc(v[2])}</a>`).join('')}</nav>` : ''}
+      ${gruppi.map((g) => `<h2 class="sez menu-tit">${esc(g)}</h2>${voci.filter((v) => v[0] === g).map((v, k, tutte) => `<a class="card voce${tutte.length % 2 && k === tutte.length - 1 ? ' larga' : ''}" href="${v[4]}"><span>${v[1]}</span><span class="voce-testo">${esc(v[2])}<small>${esc(v[3])}</small></span></a>`).join('')}`).join('')}
     </div>
-    <p class="muted piccolo centro-testo">Versione ${NOVITA_ULTIMA} del sito · <button type="button" class="link" data-aggiorna-sito>🔄 Aggiorna adesso</button></p>`, { attivo: 'altro' });
+    ${S.installa ? '<button class="btn secondario grande" id="installa">📲 Installa sulla schermata Home</button>' : ''}
+    ${ios ? '<p class="muted piccolo centro-testo">📲 Per installare su iPhone: Safari → tasto Condividi → "Aggiungi alla schermata Home"</p>' : ''}
+    <p class="muted piccolo centro-testo piede-altro">Versione ${NOVITA_ULTIMA} · <button type="button" class="link" id="vediNovita">✨ Novità</button> · <a class="link" href="privacy.html">🔒 Privacy</a> · <button type="button" class="link" data-aggiorna-sito>🔄 Aggiorna adesso</button></p>`, { attivo: 'altro' });
   attivaCerca({ base: '#/altro', menu: 'menuAltro' });
+  $app.querySelectorAll('#menuAltro a[href^="#/"]').forEach((a) => a.addEventListener('click', () => contaUso(a.getAttribute('href'))));
   document.getElementById('vediNovita').onclick = (e) => { e.preventDefault(); mostraNovita(true); };
   const bi = document.getElementById('installa');
   if (bi) bi.onclick = async () => { S.installa.prompt(); await S.installa.userChoice; S.installa = null; viewAltro(q); };

@@ -1304,3 +1304,21 @@ ol.so-passi { padding-left: 20px; display: grid; gap: 6px; }
 .altri-lavori > summary::-webkit-details-marker { display: none; }
 .altri-lavori[open] > summary { display: none; }
 details.proposte > summary { font-size: 1.05rem; }
+
+/* v156: Altro più corto — riquadri bassi con icona a sinistra, linguette tra pagine sorelle */
+#menuAltro .voce { flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; min-height: 64px; }
+#menuAltro .voce .voce-testo { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-weight: 700; line-height: 1.2; font-size: .95rem; }
+#menuAltro .voce small { margin-top: 0; font-weight: 400; display: block; -webkit-line-clamp: unset; overflow: visible; }
+#menuAltro .voce > span:first-child { flex: none; }
+.piu-usate { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.piu-usate::-webkit-scrollbar { display: none; }
+.piu-usate > span { flex: none; font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
+.piu-usate a { flex: none; text-decoration: none; background: var(--verde-chiaro); color: var(--verde-scuro); border-radius: 999px; padding: 10px 14px; min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; font-size: .9rem; }
+.piede-altro { margin-top: 18px; line-height: 2.2; }
+.sorelle { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 12px; padding: 4px; background: var(--verde-chiaro); border-radius: 999px; scrollbar-width: none; }
+.sorelle::-webkit-scrollbar { display: none; }
+.sorelle a { flex: 1 0 auto; text-align: center; text-decoration: none; color: var(--verde-scuro); font-weight: 600; font-size: .9rem; padding: 10px 14px; min-height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.sorelle a.on { background: var(--carta); box-shadow: var(--ombra, 0 1px 3px rgba(0,0,0,.12)); color: var(--testo); }
+#menuAltro { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 899px) { #menuAltro .voce.larga { grid-column: 1 / -1; } }
+@media (min-width: 900px) { #menuAltro { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
