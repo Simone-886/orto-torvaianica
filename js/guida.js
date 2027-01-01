@@ -38,6 +38,29 @@ export const DISEGNI = {
     ${[36, 58, 80, 102, 124].map((x) => `<line x1="${x}" y1="18" x2="${x}" y2="84" ${F}/>`).join('')}
     <path d="M48 84 C40 66 60 54 52 36" ${P}/><path d="M92 84 C100 66 82 52 92 30" ${P}/>
     ${foglia(44, 60)}${foglia(58, 44)}${foglia(98, 62)}${foglia(86, 42)}`),
+  reteInclinata: (() => {
+    // vista di lato: la rete è il lato sinistro della capanna, i cetrioli pendono sotto, la lattuga sta all'ombra
+    const su = (t) => [44 + 50 * t, 96 - 81 * t]; // punto lungo il palo con la rete
+    const frutti = [0.36, 0.5, 0.64, 0.78].map((t) => { const [x, y] = su(t); return `<line x1="${x + 2}" y1="${y + 1}" x2="${x + 6}" y2="${y + 6}" stroke="#2f7d32" stroke-width="1.2"/><rect x="${x + 3.6}" y="${y + 5}" width="5" height="${t < 0.45 ? 12 : 14}" rx="2.5" fill="#2f7d32"/>`; }).join('');
+    const foglie = [0.2, 0.34, 0.48, 0.62, 0.76, 0.9].map((t, i) => { const [x, y] = su(t); return `<ellipse cx="${x - 8}" cy="${y - 3}" rx="6" ry="3.4" fill="${i % 2 ? '#4caf50' : '#3f9a45'}" transform="rotate(-58 ${x - 8} ${y - 3})"/>`; }).join('');
+    const maglie = [0.12, 0.26, 0.4, 0.54, 0.68, 0.82].map((t) => { const [x, y] = su(t); return `<line x1="${x - 5.5}" y1="${y - 3.2}" x2="${x - 0.5}" y2="${y - 0.3}" stroke="#777" stroke-width="1"/>`; }).join('');
+    const cespo = (x) => `<ellipse cx="${x}" cy="90" rx="8" ry="4.6" fill="#8fce5f"/><ellipse cx="${x - 3}" cy="88.5" rx="4.5" ry="3" fill="#b5e08a"/><ellipse cx="${x + 3.5}" cy="89" rx="4" ry="2.8" fill="#a6d878"/>`;
+    return `<svg viewBox="0 0 160 112" class="disegno" role="img" aria-hidden="true">
+    <polygon points="52,96 89.5,22 112,96" fill="#2f7d32" opacity="0.1"/>
+    <circle cx="17" cy="17" r="6" fill="#f2b632"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<line x1="${17 + 8.5 * Math.cos(a * Math.PI / 180)}" y1="${17 + 8.5 * Math.sin(a * Math.PI / 180)}" x2="${17 + 11.5 * Math.cos(a * Math.PI / 180)}" y2="${17 + 11.5 * Math.sin(a * Math.PI / 180)}" stroke="#f2b632" stroke-width="1.6" stroke-linecap="round"/>`).join('')}
+    <line x1="124" y1="96" x2="86" y2="15" ${T}/><line x1="44" y1="96" x2="94" y2="15" ${T}/>
+    <circle cx="90" cy="17.5" r="3.6" fill="#8a5a2b"/>
+    <line x1="39" y1="93" x2="88" y2="13.6" stroke="#777" stroke-width="1.1"/>${maglie}
+    <path d="M40 96 C44 84 50 76 55 66 C61 56 66 46 72 37 C77 29 81 23 85 17" ${P}/>
+    ${foglie}${frutti}
+    ${cespo(84)}${cespo(103)}
+    <line x1="4" y1="96" x2="156" y2="96" stroke="#b08a5a" stroke-width="3" stroke-linecap="round"/>
+    <line x1="146" y1="96" x2="146" y2="17" stroke="#999" stroke-width="1" stroke-dasharray="2 3"/><text x="150" y="58" font-size="7.5" fill="#555" text-anchor="middle" transform="rotate(90 150 58)">circa 1,7 m</text>
+    <text x="30" y="52" font-size="7.5" fill="#555" text-anchor="middle">rete</text>
+    <text x="110" y="42" font-size="7.5" fill="#2f7d32">cetrioli</text><text x="110" y="50" font-size="7.5" fill="#2f7d32">sotto</text>
+    <text x="40" y="107" font-size="7.5" fill="#555" text-anchor="middle">si pianta qui</text>
+    <text x="100" y="107" font-size="7.5" fill="#555" text-anchor="middle">lattuga all'ombra</text></svg>`;
+  })(),
   recinto: svg(`
     <line x1="50" y1="84" x2="50" y2="26" ${T}/><line x1="110" y1="84" x2="110" y2="26" ${T}/><line x1="80" y1="84" x2="80" y2="20" ${T}/>
     <ellipse cx="80" cy="44" rx="31" ry="6" ${F}/><ellipse cx="80" cy="64" rx="31" ry="6" ${F}/>
@@ -272,6 +295,19 @@ export const TECNICHE = [
         'Le piante con i viticci si attaccano da sole: basta indirizzarle all\'inizio.'],
       pro: 'Nessuna legatura.',
       contro: 'A fine coltura è noioso liberarla dai residui.' },
+    { id: 'rete_inclinata', video: 'cetrioli su rete inclinata struttura orto', nome: 'A rete inclinata (cetrioli sospesi)', disegno: 'reteInclinata',
+      cosa: 'Una capanna di cinque pali con la rete tesa su un lato solo. La pianta sale sopra la rete e i cetrioli pendono sotto; nello spazio in ombra, sotto la rete, ci sta una fila di lattuga.',
+      adatto: 'Cetrioli. Anche fagiolini rampicanti e zucchine rampicanti.',
+      come: ['Servono cinque pali da 2,10–2,40 m (plastificati o canne robuste) e una rete per rampicanti alta 2 m, con maglia di almeno 10 cm, meglio 15: nella maglia stretta i frutti si incastrano e la mano non passa.',
+        'Pianta due coppie di pali a 2 m una dall\'altra, interrate 40 cm e incrociate a circa 1,7 m da terra. Appoggia il quinto palo sui due incroci e lega stretto.',
+        'Tendi la rete su un lato solo, dal palo in alto fino a terra. In basso fermala con picchetti o con un filo, perché non sventoli.',
+        'Metti le piante al piede della rete, una ogni 50 cm: in 2 m ce ne stanno 4. I primi tralci si legano alla rete con un legaccio lento, poi salgono da soli.',
+        'Montala lungo il filare, così il vento di mare la prende di taglio, e aggiungi un tirante legato a un picchetto: in piena estate la rete coperta di foglie pesa e fa vela.',
+        'Se puoi scegliere, tieni il lato basso verso ponente: sotto arriva il sole del mattino e nel pomeriggio c\'è ombra.',
+        'Trapianta la lattuga lì sotto quando la rete comincia a coprirsi di foglie. Le serve un suo tubo a goccia, oppure l\'acqua a mano.',
+        'Finché sono piccoli, gira verso il basso i frutti che crescono dentro la maglia. Raccogli ogni due giorni.'],
+      pro: 'Cetrioli dritti e puliti, raccolti stando in piedi; più aria tra le foglie; lo stesso spazio dà anche la lattuga.',
+      contro: 'Va montata bene prima del trapianto: una rete carica spinge forte sui pali quando tira vento.' },
     { id: 'recinto', video: 'sostegno peperoni melanzane canne spago', nome: 'A recinto (tre canne e spago)', disegno: 'recinto',
       cosa: 'Tre o quattro canne attorno alla pianta, con due giri di spago che la contengono.',
       adatto: 'Peperoni, melanzane, pomodori a cespuglio (determinati), fave.',
@@ -478,7 +514,7 @@ export const GUIDA = {
   cetriolo: {
     tecniche: ['cetriolo_verticale'],
     impianto: ['Semina a postarelle o trapianto di piantine giovani.', 'In verticale occupa poco spazio e i frutti restano dritti e puliti.'],
-    sostegno: [['rete', 'La soluzione più comoda: si attacca da solo con i viticci.'], ['spago', 'Come in serra, girando la cima attorno allo spago.'], ['capanna', 'Va bene con canne ravvicinate.']],
+    sostegno: [['rete', 'La soluzione più comoda: si attacca da solo con i viticci.'], ['rete_inclinata', 'I cetrioli pendono sotto la rete e si raccolgono in piedi; sotto, all\'ombra, ci sta la lattuga.'], ['spago', 'Come in serra, girando la cima attorno allo spago.'], ['capanna', 'Va bene con canne ravvicinate.']],
     legatura: ['All\'inizio indirizza i tralci verso il sostegno con un legaccio lento; poi fanno da soli.'],
     taglio: ['Togli i germogli laterali e i fiori fino a 40–50 cm da terra.', 'Più in alto accorcia i laterali dopo due foglie.', 'Cima il fusto quando arriva in cima al sostegno.'] },
   melone: {
