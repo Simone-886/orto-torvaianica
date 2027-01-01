@@ -1371,3 +1371,4 @@ details > summary.btn, .card > details > summary, details.card > summary { min-h
 .c-voce[open] > summary::after { content: ' ⌄'; }
 .c-fam > summary .muted { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
 .sorelle a { padding: 10px 8px; }
+.mese-card .sett .sett-det > summary, .mese-card .sett-det > summary { padding-top: 12px; padding-bottom: 12px; min-height: 44px; }

@@ -4093,6 +4093,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [160, '👆', 'Calendario: righe più facili da toccare', 'Nel calendario le righe con il giorno ("venerdì 1 gennaio · cosa fare") sono più alte: si aprono al primo tocco.', '#/calendario'],
   [159, '📚', 'Pagine lunghe accorciate', '"Cosa piantare adesso" mostra subito solo quello che si può mettere in questi giorni: "tra poco" e "non è periodo" si aprono con un tocco. In "Consigli" c\'è una casella per cercare e le colture sono raggruppate per famiglia.', '#/adesso'],
   [158, '🔍', 'Più spazio in cima alle pagine', 'La barra "Cerca" è diventata una lente in alto a sinistra: la pagina comincia subito. I tasti piccoli ora sono più alti, più facili da toccare. Il nome del lotto compare una volta sola.', '#/'],
   [157, '🗓️', 'Calendario più pulito', 'In cima restano tre scelte: Da fare, Piantare, Anno. Erbe aromatiche e peperoncini sono dentro Anno. Stagione, 30 giorni, Semine e la scelta della metà del lotto stanno nel tasto "Filtri". "Come si fa" è un rigo con i link, non più quattro tasti per ogni lavoro.', '#/calendario'],
