@@ -2852,7 +2852,9 @@ async function viewAdesso(q) {
     return `<a class="card ad-voce" href="#/adesso/${v.specie}" style="border-left:6px solid ${R.COLORE_ORTAGGIO[v.specie] || 'var(--verde)'}"><div class="riga-tit"><strong>${immagine(v.specie, 'img-coltura media') || c.icona} ${esc(c.nome)}</strong><span class="piccolo ad-apri">come si fa ›</span></div>
       ${v.modi.map((m) => riga(v.specie, m)).join('')}
       <div class="chips ad-chips"><span class="chip">💧 ${ac.serveOra === false ? 'ora basta la pioggia' : ac.serveOra ? 'ora va annaffiata' : fr.nome.toLowerCase()}</span><span class="chip">⬛ telo: ${te.livello === 'si' ? 'sì' : te.livello === 'utile' ? 'facoltativo' : 'no'}</span></div></a>`; };
-  const gruppo = (tit, sotto, lista) => (lista.length ? `<h2 class="sez">${tit} <span class="badge">${lista.length}</span></h2>${sotto ? `<p class="muted piccolo">${sotto}</p>` : ''}${lista.map(scheda).join('')}` : '');
+  const gruppo = (tit, sotto, lista, chiuso = false) => (!lista.length ? '' : chiuso
+    ? `<details class="ad-gruppo"><summary>${tit} <span class="badge">${lista.length}</span></summary>${sotto ? `<p class="muted piccolo">${sotto}</p>` : ''}${lista.map(scheda).join('')}</details>`
+    : `<h2 class="sez">${tit} <span class="badge">${lista.length}</span></h2>${sotto ? `<p class="muted piccolo">${sotto}</p>` : ''}${lista.map(scheda).join('')}`);
   let testa = '';
   if (!mese) {
     const pross = meteo ? meteo.giorni.filter((g) => g.data >= oggi()).slice(0, 5) : [];
@@ -2877,9 +2879,9 @@ async function viewAdesso(q) {
       <select id="adMese">${R.MESI.map((n, i) => `<option value="${i + 1}" ${(mese || mOggi) === i + 1 ? 'selected' : ''}>${n}${i + 1 === mOggi ? ' (adesso)' : ''}</option>`).join('')}</select></label>
     ${niente ? '<div class="card vuoto">In questo periodo non c\'è niente da mettere.</div>' : ''}
     ${gruppo(mese ? '🗓️ Si mette in questo mese' : '✅ Si può mettere in questi giorni', '', r.adesso)}
-    ${gruppo('⏳ È il periodo, ma il meteo dice di aspettare', 'Ricontrollo ogni giorno con le previsioni nuove.', r.aspetta)}
-    ${gruppo('🔜 Tra poco', 'Nelle prossime sei settimane.', r.traPoco)}
-    ${!mese && r.dopo.length ? `<details class="card"><summary>Non è periodo (${r.dopo.length})</summary>${r.dopo.map((v) => { const c = R.COLTURE[v.specie]; return `<a class="ad-dopo" href="#/adesso/${v.specie}">${immagine(v.specie, 'img-coltura mini') || c.icona} ${esc(c.nome)} <span class="muted piccolo">dal ${corta(v.da)} ›</span></a>`; }).join('')}</details>` : ''}
+    ${gruppo('⏳ È il periodo, ma il meteo dice di aspettare', 'Ricontrollo ogni giorno con le previsioni nuove.', r.aspetta, r.adesso.length > 0)}
+    ${gruppo('🔜 Tra poco', 'Nelle prossime sei settimane.', r.traPoco, true)}
+    ${!mese && r.dopo.length ? `<details class="ad-gruppo"><summary>💤 Non è periodo <span class="badge">${r.dopo.length}</span></summary>${r.dopo.map((v) => { const c = R.COLTURE[v.specie]; return `<a class="ad-dopo" href="#/adesso/${v.specie}">${immagine(v.specie, 'img-coltura mini') || c.icona} ${esc(c.nome)} <span class="muted piccolo">dal ${corta(v.da)} ›</span></a>`; }).join('')}</details>` : ''}
     <p class="muted piccolo">Periodi e soglie sono indicazioni generali per la costa laziale: guarda sempre anche il terreno e le piantine che hai.</p>
     ${S.lotti && S.lotti.length ? '<button class="btn secondario grande" data-go="#/piantato">🌱 Ho seminato o piantato</button>' : ''}`,
     { attivo: 'adesso', senzaLotto: true });
@@ -4091,6 +4093,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [159, '📚', 'Pagine lunghe accorciate', '"Cosa piantare adesso" mostra subito solo quello che si può mettere in questi giorni: "tra poco" e "non è periodo" si aprono con un tocco. In "Consigli" c\'è una casella per cercare e le colture sono raggruppate per famiglia.', '#/adesso'],
   [158, '🔍', 'Più spazio in cima alle pagine', 'La barra "Cerca" è diventata una lente in alto a sinistra: la pagina comincia subito. I tasti piccoli ora sono più alti, più facili da toccare. Il nome del lotto compare una volta sola.', '#/'],
   [157, '🗓️', 'Calendario più pulito', 'In cima restano tre scelte: Da fare, Piantare, Anno. Erbe aromatiche e peperoncini sono dentro Anno. Stagione, 30 giorni, Semine e la scelta della metà del lotto stanno nel tasto "Filtri". "Come si fa" è un rigo con i link, non più quattro tasti per ogni lavoro.', '#/calendario'],
   [156, '🗂️', 'Altro è più corto', 'Da 27 riquadri a 18, con descrizioni di poche parole. Compost, sovescio, concimi e semi sono in "Terra e semi"; prenotazioni e cassette in "Vendita"; meteo e sole insieme; guida, vicini e consigli in "Guida e consigli": dentro ci si sposta con le linguette in cima. In alto trovi le quattro voci che apri più spesso. Novità e Privacy sono in fondo alla pagina.', '#/altro'],
@@ -4710,18 +4713,29 @@ function viewAcqua() {
 }
 
 function viewConsigli() {
-  layout('Consigli', `
-    <h2 class="sez">Il nostro terreno</h2>
-    ${R.CONSIGLI_GENERALI.map((c) => `<details class="card"><summary>${esc(c.titolo)}</summary><p>${esc(c.testo)}</p></details>`).join('')}
-    <h2 class="sez">Per coltura</h2>
-    ${Object.entries(R.COLTURE).map(([k, c]) => `<details class="card"><summary>${c.icona} ${esc(c.nome)} <span class="muted piccolo">${esc(R.FAMIGLIE[c.famiglia].nome)}</span></summary>
+  const perFam = new Map();
+  for (const [k, c] of Object.entries(R.COLTURE)) { if (!perFam.has(c.famiglia)) perFam.set(c.famiglia, []); perFam.get(c.famiglia).push([k, c]); }
+  const voce = ([k, c]) => `<details class="c-voce"><summary>${c.icona} ${esc(c.nome)}</summary>
       <p>${bottoneInfo(k, { testo: 'Scheda completa: quando, dove, meteo' })}</p>
       <p class="piccolo">${c.semina.length ? '<strong>Semina:</strong> ' + c.semina.map((m) => R.MESI[m - 1]).join(', ') + '<br>' : ''}
       ${c.trapianto.length ? '<strong>Trapianto:</strong> ' + c.trapianto.map((m) => R.MESI[m - 1]).join(', ') + '<br>' : ''}
       ${c.raccolta.length ? '<strong>Raccolta:</strong> ' + c.raccolta.map((m) => R.MESI[m - 1]).join(', ') : ''}</p>
       ${c.consigli.map((x) => `<p>💡 ${esc(x)}</p>`).join('')}
-      ${c.rame ? '<p class="piccolo muted">Sensibile alla peronospora: riceve i promemoria per l\'acqua ramata.</p>' : ''}</details>`).join('')}`,
+      ${c.rame ? '<p class="piccolo muted">Sensibile alla peronospora: riceve i promemoria per l\'acqua ramata.</p>' : ''}</details>`;
+  layout('Consigli', `
+    <label class="c-cerca"><span class="sr">Cerca nei consigli</span><input type="search" id="cFiltro" placeholder="Cerca: pomodoro, vento, rame…" autocomplete="off"></label>
+    <p class="muted piccolo" id="cNiente" hidden>Nessun consiglio con queste parole.</p>
+    <details class="card tendina c-fam"><summary>🌍 Il nostro terreno <span class="muted piccolo">${R.CONSIGLI_GENERALI.length} consigli</span></summary>
+      ${R.CONSIGLI_GENERALI.map((c) => `<details class="c-voce"><summary>${esc(c.titolo)}</summary><p>${esc(c.testo)}</p></details>`).join('')}</details>
+    <h2 class="sez">Per coltura</h2>
+    ${[...perFam.entries()].map(([f, lista]) => `<details class="card tendina c-fam"><summary>${esc(R.FAMIGLIE[f].nome)} <span class="muted piccolo">${lista.map(([, c]) => c.nome.split(/ \(| \//)[0].toLowerCase()).join(', ')}</span></summary>${lista.map(voce).join('')}</details>`).join('')}`,
   { indietro: '#/altro', attivo: 'altro' });
+  const senza = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  document.getElementById('cFiltro').oninput = (e) => { const q = senza(e.target.value.trim()); let trovati = 0;
+    $app.querySelectorAll('.c-fam').forEach((fam) => { let qui = 0;
+      fam.querySelectorAll('.c-voce').forEach((v) => { const si = !q || senza(v.textContent).includes(q); v.hidden = !si; if (si) qui++; });
+      fam.hidden = !qui; fam.open = Boolean(q) && qui > 0; trovati += qui; });
+    document.getElementById('cNiente').hidden = trovati > 0; };
 }
 
 // ---------------------------------------------------------------------
@@ -5615,7 +5629,7 @@ async function viewBilancio(q) {
 const FAMIGLIE = [
   [['#/vendita', 'Prenotazioni'], ['#/cassette', 'Cassette']],
   [['#/meteo', 'Meteo'], ['#/sole', 'Sole e ombre']],
-  [['#/guida', 'Ortaggi'], ['#/guida/vicini', 'Buoni vicini'], ['#/consigli', 'Consigli'], ['#/uso', 'Usare il sito']],
+  [['#/guida', 'Ortaggi'], ['#/guida/vicini', 'Vicini'], ['#/consigli', 'Consigli'], ['#/uso', 'Il sito']],
 ];
 function linguette() {
   if (sezione() === 'oliveto' || soloFuori()) return '';

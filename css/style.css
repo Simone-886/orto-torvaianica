@@ -1352,3 +1352,22 @@ details.card > summary, .tendina > summary { padding-top: 6px; padding-bottom: 6
 .parti.basse .parte { min-height: 44px; }
 details > summary.btn, .card > details > summary, details.card > summary { min-height: 40px; }
 @media (max-width: 359px) { .barra .pill { display: none; } }
+
+/* v159: pagine lunghe accorciate */
+.ad-gruppo { margin: 14px 0 0; }
+.ad-gruppo > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.05rem; padding: 12px 14px; min-height: 48px; background: var(--carta); border: 1.5px solid var(--bordo); border-radius: 14px; }
+.ad-gruppo > summary::-webkit-details-marker { display: none; }
+.ad-gruppo > summary::after { content: '▾'; margin-left: auto; color: var(--verde-scuro); }
+.ad-gruppo[open] > summary::after { content: '▴'; }
+.ad-gruppo[open] > summary { margin-bottom: 10px; }
+.ad-gruppo .ad-dopo { display: flex; }
+.c-cerca { display: block; margin: 0 0 12px; }
+.c-cerca input { width: 100%; min-height: 48px; border-radius: 999px; padding: 10px 16px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.c-voce { border-top: 1px solid var(--bordo); }
+.c-voce > summary { cursor: pointer; padding: 12px 0; min-height: 44px; font-weight: 600; list-style: none; }
+.c-voce > summary::-webkit-details-marker { display: none; }
+.c-voce > summary::after { content: ' ›'; color: var(--muted); }
+.c-voce[open] > summary::after { content: ' ⌄'; }
+.c-fam > summary .muted { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+.sorelle a { padding: 10px 8px; }
