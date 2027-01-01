@@ -1274,3 +1274,33 @@ ol.so-passi { padding-left: 20px; display: grid; gap: 6px; }
 
 /* v153: avvisi meteo automatici */
 .da-solo { flex-basis: 100%; margin-top: 2px; }
+
+/* v155: pagina Oggi più corta */
+.avvisi-meteo { border-left: 6px solid var(--rosso); padding: 12px 14px; }
+.avvisi-meteo h2 { margin: 0 0 4px; font-size: 1rem; }
+.am-riga { display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--bordo); }
+.am-riga:first-of-type { border-top: 0; }
+.am-riga > div { flex: 1; min-width: 0; }
+.am-riga p { margin: 2px 0 0; font-size: .9rem; color: var(--muted); }
+.am-via { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; text-decoration: none; color: var(--muted); border-radius: 50%; font-size: 1rem; }
+.am-nota { margin: 6px 0 0; }
+.am-attiva { margin-top: 6px; text-decoration: none; background: var(--verde-chiaro); color: var(--verde-scuro); border-radius: 999px; padding: 8px 14px; min-height: 44px; font-weight: 600; font-size: .9rem; }
+.parole-cosa { margin-top: 6px; }
+.parole-cosa > summary { cursor: pointer; list-style: none; color: var(--verde-scuro); font-size: .85rem; font-weight: 600; padding: 6px 0; min-height: 32px; }
+.parole-cosa > summary::-webkit-details-marker { display: none; }
+.parole-cosa[open] > summary { color: var(--muted); }
+.prom-altro-voci { flex-basis: 100%; display: flex; gap: 8px; flex-wrap: wrap; }
+.prom-altro-voci[hidden] { display: none; }
+.prom-azioni .link[data-altro] { background: transparent; color: var(--muted); border: 1.5px solid var(--bordo); min-height: 44px; padding: 6px 16px; }
+.prom-azioni .link[data-altro][aria-expanded="true"] { background: var(--verde-chiaro); color: var(--verde-scuro); border-color: transparent; }
+.prom-azioni .link { min-height: 44px; }
+.prom-una { margin-top: 8px; }
+.prom-una > summary { cursor: pointer; list-style: none; color: var(--verde-scuro); font-weight: 600; font-size: .9rem; padding: 10px 0 6px; min-height: 40px; }
+.prom-una > summary::-webkit-details-marker { display: none; }
+.prom-una > summary::after { content: ' ▾'; }
+.prom-una[open] > summary::after { content: ' ▴'; }
+.prom-una .prom-righe { margin-top: 0; }
+.altri-lavori > summary { cursor: pointer; list-style: none; text-align: center; background: var(--carta); border: 1.5px solid var(--bordo); border-radius: 999px; padding: 12px 16px; min-height: 48px; font-weight: 700; color: var(--verde-scuro); margin: 4px 0 12px; }
+.altri-lavori > summary::-webkit-details-marker { display: none; }
+.altri-lavori[open] > summary { display: none; }
+details.proposte > summary { font-size: 1.05rem; }

@@ -775,6 +775,7 @@ const giornoBreve = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('it-
 
 // la stessa spiegazione ("Sarchiatura = …") su quattro lavori di fila allunga la pagina: la mostro solo la prima volta
 let gia_spiegate = new Set();
+const oggiAperti = new Set();   // le tendine della pagina Oggi lasciate aperte: restano tali quando la pagina si ridisegna
 const unaVolta = (h) => (!h || gia_spiegate.has(h) ? '' : (gia_spiegate.add(h), h));
 // Gli avvisi del meteo che partono da soli come notifica (li spedisce il programma sul server, mattina e sera)
 const METEO_DA_SOLI = new Set(['meteo:caldo', 'meteo:gelo', 'meteo:vento', 'meteo:sospendi']);
@@ -799,25 +800,59 @@ async function viewOggi() {
   const visibili = prom.filter((p) => !ign.has(p.chiave));
   const multipli = lotti.length > 1;
   // lo stesso lavoro, con la stessa spiegazione, su più colture: una scheda sola con una riga per coltura
+  const meteoAvv = visibili.filter((p) => p.chiave.startsWith('meteo:'));
+  const lavori = visibili.filter((p) => !p.chiave.startsWith('meteo:'));
   const gruppi = []; const perLavoro = new Map();
-  for (const p of visibili) {
+  for (const p of lavori) {
     const parti = p.titolo.split(' · ');
     const k = p.colturaId && parti.length === 2 && (p.tipo === 'raccolta' || (p.lottoId && R.TIPI_ATTIVITA[p.tipo] && p.tipo !== 'nota'))
       ? [p.livello, p.tipo, parti[0], p.testo, p.lottoId].join('|') : null;
     if (k && perLavoro.has(k)) perLavoro.get(k).voci.push(p);
     else { const g = { voci: [p], nome: parti[0] }; gruppi.push(g); if (k) perLavoro.set(k, g); }
   }
-  const cardGruppo = (g, gi) => { const p0 = g.voci[0];
+  // le spiegazioni delle parole stanno dietro un tasto piccolo: si aprono solo se servono
+  const spiega = (t) => { const h = unaVolta(spiegaParole(t)); if (!h) return '';
+    return `<details class="parole-cosa"><summary>❓ ${esc(paroleIn(t, 2).map((x) => x.parola).join(', '))}: cosa vuol dire</summary>${h}</details>`; };
+  // i tasti secondari: uno solo si vede, di più stanno dietro "Altro"
+  const altro = (tasti) => { const t = tasti.filter(Boolean);
+    return t.length <= 1 ? t.join('') : `<button class="link" data-altro aria-expanded="false">Altro</button><div class="prom-altro-voci" hidden>${t.join('')}</div>`; };
+  const aperta = (k) => `data-k="${esc(k)}" ${oggiAperti.has(k) ? 'open' : ''}`;
+  const cardGruppo = (g, gi) => { const p0 = g.voci[0]; const raccolta = p0.tipo === 'raccolta';
     return `<div class="prom ${p0.livello} gruppo">
       <div class="prom-testo"><strong>${esc(g.nome)}</strong> <span class="pill piccolo">${g.voci.length} colture</span>
         ${multipli && p0.lottoNome ? `<span class="pill piccolo">${esc(p0.lottoNome)}</span>` : ''}
-        <p>${esc(p0.testo)}</p>${unaVolta(spiegaParole(g.nome + ' ' + p0.testo))}</div>
+        <p>${esc(p0.testo)}</p>${spiega(g.nome + ' ' + p0.testo)}</div>
+      <div class="prom-azioni">${raccolta ? '' : `<button class="btn piccolo-btn" data-fatto-gruppo="${gi}">✓ Fatto per tutte</button>`}
+        ${altro([`<button class="link" data-ricorda-gruppo="${gi}">🔔 Ricordamelo</button>`, `<button class="link" data-ignora-gruppo="${gi}">Nascondi tutti</button>`])}</div>
+      <details class="prom-una" ${aperta('g:' + p0.tipo + ':' + g.nome + ':' + p0.lottoId)}><summary>${raccolta ? `Segna i kg: vedi le ${g.voci.length} colture` : 'Una per una'}</summary>
       <div class="prom-righe">${g.voci.map((p) => { const cc = d.colture.find((x) => x.id === p.colturaId); const guida = cc && G.GUIDA[cc.specie];
         return `<div class="prom-riga" data-chiave="${esc(p.chiave)}"><span class="pr-nome">${esc(p.titolo.split(' · ')[1])}</span>
           ${guida ? `<button class="link pr-guida" data-go="#/guida/${cc.specie}${SEZIONE_GUIDA[p.tipo] ? '?apri=' + SEZIONE_GUIDA[p.tipo] : ''}" aria-label="Come si fa" title="Come si fa">📖</button>` : ''}
-          ${p.tipo === 'raccolta' ? `<button class="btn piccolo-btn" data-go="#/raccolto?coltura=${p.colturaId}">🧺 Segna kg</button>` : `<button class="btn piccolo-btn" data-fatto="${esc(p.chiave)}">✓ Fatto</button>`}</div>`; }).join('')}</div>
-      <div class="prom-azioni"><button class="link" data-ricorda-gruppo="${gi}">🔔 Ricordamelo</button><button class="link" data-ignora-gruppo="${gi}">Nascondi tutti</button></div>
+          ${p.tipo === 'raccolta' ? `<button class="btn piccolo-btn" data-go="#/raccolto?coltura=${p.colturaId}">🧺 Segna kg</button>` : `<button class="btn piccolo-btn" data-fatto="${esc(p.chiave)}">✓ Fatto</button>`}</div>`; }).join('')}</div></details>
     </div>`; };
+  const cardUna = (p) => { const cc = p.colturaId && d.colture.find((x) => x.id === p.colturaId);
+    const primo = p.tipo === 'impianto' ? `<button class="btn piccolo-btn" data-piantata="${p.colturaId}">🌱 Fatto oggi</button>`
+      : p.tipo === 'raccolta' ? `<button class="btn piccolo-btn" data-go="#/raccolto?coltura=${p.colturaId}">🧺 Segna kg</button>`
+        : p.lottoId && R.TIPI_ATTIVITA[p.tipo] && (p.tipo !== 'nota' || p.ricorrenzaId) ? `<button class="btn piccolo-btn" data-fatto="${esc(p.chiave)}">✓ Fatto oggi</button>`
+          : p.colturaId ? `<button class="btn piccolo-btn" data-go="#/coltura/${p.colturaId}">Apri</button>` : '';
+    return `<div class="prom ${p.livello}" data-chiave="${esc(p.chiave)}">
+        <div class="prom-testo"><strong>${esc(p.titolo)}</strong>
+          ${multipli && p.lottoNome ? `<span class="pill piccolo">${esc(p.lottoNome)}</span>` : ''}
+          <p>${esc(p.testo)}</p>${spiega(p.titolo + ' ' + p.testo)}</div>
+        <div class="prom-azioni">${primo}${altro([
+          p.tipo === 'impianto' ? `<button class="link" data-go="#/coltura/${p.colturaId}">Apri</button>` : '',
+          cc && G.GUIDA[cc.specie] ? `<button class="link" data-go="#/guida/${cc.specie}${SEZIONE_GUIDA[p.tipo] ? '?apri=' + SEZIONE_GUIDA[p.tipo] : ''}">📖 Come si fa</button>` : '',
+          p.ricorrenzaId && T.eSovescio((d.ricorrenze || []).find((x) => x.id === p.ricorrenzaId) || {}) ? '<button class="link" data-go="#/terra?apri=sovescio">📖 Come si fa</button>' : '',
+          `<button class="link" data-ricorda="${esc(p.chiave)}">🔔 Ricordamelo</button>`,
+          `<button class="link" data-ignora="${esc(p.chiave)}">Nascondi</button>`])}
+        </div>
+      </div>`; };
+  const scheda = (g, gi) => (g.voci.length > 1 ? cardGruppo(g, gi) : cardUna(g.voci[0]));
+  const PRIMI = 5;
+  // gli avvisi del meteo stanno insieme, subito sotto il meteo, fuori dall'elenco dei lavori
+  const boxMeteo = meteoAvv.length ? `<div class="card avvisi-meteo"><h2>⚠️ Dal meteo</h2>
+    ${meteoAvv.map((p) => `<div class="am-riga ${p.livello}"><div><strong>${esc(p.titolo)}</strong><p>${esc(p.testo)}</p></div><button class="link am-via" data-ignora="${esc(p.chiave)}" aria-label="Nascondi questo avviso" title="Nascondi">✕</button></div>`).join('')}
+    ${meteoAvv.some((p) => METEO_DA_SOLI.has(p.chiave)) ? (PUSH.quiAttive() ? '<p class="muted piccolo am-nota">🔔 Vento, gelo, pioggia e caldo ti arrivano da soli come notifica.</p>' : '<button class="link am-attiva" data-go="#/notifiche">🔔 Attiva le notifiche: così ti arrivano da soli</button>') : ''}</div>` : '';
   const azioni = ['irrigazione', 'rame', 'potatura', 'concimazione', 'legatura', 'sarchiatura'];
 
   const uid = S.sessione.user.id;
@@ -835,26 +870,13 @@ async function viewOggi() {
       <p>Ti guido passo passo: filari, fori, irrigazione, telo e pacciamatura. Alla fine il sito crea lo schema del lotto.</p>
       <button class="btn grande" data-go="#/configura/${l.id}">🌱 Nuovo orto? Inizia la configurazione guidata</button></div>`).join('')}
     ${sezione() === 'orto' ? schedaMeteoBreve(S.meteo) : ''}
+    ${boxMeteo}
     <div id="oliveti"></div>
     <div class="oggi-colonne"><div class="oggi-a">
-    <h2 class="sez">Da fare ${visibili.length ? `<span class="badge">${visibili.length}</span>` : ''}</h2>
-    ${visibili.length ? gruppi.map((g, gi) => g.voci.length > 1 ? cardGruppo(g, gi) : [g.voci[0]].map((p) => `
-      <div class="prom ${p.livello}" data-chiave="${esc(p.chiave)}">
-        <div class="prom-testo"><strong>${esc(p.titolo)}</strong>
-          ${multipli && p.lottoNome ? `<span class="pill piccolo">${esc(p.lottoNome)}</span>` : ''}
-          <p>${esc(p.testo)}</p>${unaVolta(spiegaParole(p.titolo + ' ' + p.testo))}</div>
-        <div class="prom-azioni">
-          ${p.tipo === 'impianto' ? `<button class="btn piccolo-btn" data-piantata="${p.colturaId}">🌱 Fatto oggi</button><button class="link" data-go="#/coltura/${p.colturaId}">Apri</button>`
-            : p.tipo === 'raccolta' ? `<button class="btn piccolo-btn" data-go="#/raccolto?coltura=${p.colturaId}">🧺 Segna kg</button>`
-            : p.lottoId && R.TIPI_ATTIVITA[p.tipo] && (p.tipo !== 'nota' || p.ricorrenzaId) ? `<button class="btn piccolo-btn" data-fatto="${esc(p.chiave)}">✓ Fatto oggi</button>`
-            : p.colturaId ? `<button class="btn piccolo-btn" data-go="#/coltura/${p.colturaId}">Apri</button>` : ''}
-          ${(() => { const cc = p.colturaId && d.colture.find((x) => x.id === p.colturaId); return cc && G.GUIDA[cc.specie] ? `<button class="link" data-go="#/guida/${cc.specie}${SEZIONE_GUIDA[p.tipo] ? '?apri=' + SEZIONE_GUIDA[p.tipo] : ''}">📖 Come si fa</button>` : ''; })()}
-          ${p.ricorrenzaId && T.eSovescio((d.ricorrenze || []).find((x) => x.id === p.ricorrenzaId) || {}) ? '<button class="link" data-go="#/terra?apri=sovescio">📖 Come si fa</button>' : ''}
-          ${METEO_DA_SOLI.has(p.chiave) ? (PUSH.quiAttive() ? '' : '<button class="link" data-go="#/notifiche">🔔 Attiva le notifiche</button>') : `<button class="link" data-ricorda="${esc(p.chiave)}">🔔 Ricordamelo</button>`}
-          <button class="link" data-ignora="${esc(p.chiave)}">Nascondi</button>
-          ${METEO_DA_SOLI.has(p.chiave) && PUSH.quiAttive() ? '<div class="muted piccolo da-solo">🔔 Arriva da solo come notifica, a tutti: non serve fare niente.</div>' : ''}
-        </div>
-      </div>`).join('')).join('') : '<div class="card vuoto">Niente di urgente oggi. 🌞</div>'}
+    <h2 class="sez">Da fare ${lavori.length ? `<span class="badge">${lavori.length}</span>` : ''}</h2>
+    ${lavori.length ? gruppi.slice(0, PRIMI).map(scheda).join('')
+      + (gruppi.length > PRIMI ? `<details class="altri-lavori" ${aperta('altri')}><summary>Mostra gli altri lavori (${gruppi.slice(PRIMI).reduce((n, g) => n + g.voci.length, 0)})</summary>${gruppi.slice(PRIMI).map((g, k) => scheda(g, k + PRIMI)).join('')}</details>` : '')
+      : '<div class="card vuoto">Niente di urgente oggi. 🌞</div>'}
     </div><div class="oggi-b">
     ${(() => { const lp = lottoProposte(); if (!lp) return ''; const pr = proposteOggi(lp);
       if (!pr.length) { const at = pr.attesa || []; const nomi = at.slice(0, 6).map((x) => R.infoColtura(x.specie).nome.split(/ \(| \//)[0].toLowerCase()).join(', ');
@@ -862,14 +884,14 @@ async function viewOggi() {
           ${at.length ? `<p><strong>Meglio non piantare niente.</strong> Sarebbe il momento di ${esc(nomi)}, ma il meteo non è adatto.</p><p class="piccolo">⏳ ${esc(at[0].motivo)}</p><p class="muted piccolo">Ricontrollo ogni giorno: appena il tempo torna buono te li propongo qui, con il sì e il no.</p>`
             : S.meteo ? '<p class="piccolo">Per questa settimana non ho niente di nuovo da proporti per ' + esc(lp.nome) + ': quello che è di stagione ce l\'hai già, oppure hai già detto di no.</p>'
               : '<p class="piccolo">Sto caricando il meteo: tra un momento ti dico cosa si può piantare.</p>'}</div>`; }
-      return `<div class="card proposte" id="proposte"><h2>🌱 Questa settimana puoi piantare <span class="pill">${esc(lp.nome)}</span></h2>
+      return `<details class="card proposte tendina" id="proposte" ${aperta('proposte')}><summary>🌱 Questa settimana puoi piantare <span class="muted piccolo">${pr.length === 1 ? '1 idea' : Math.min(pr.length, 6) + ' idee'} · ${esc(lp.nome)}</span></summary>
         <p class="muted piccolo">Sono idee in più, oltre a quello che hai già messo: guardo periodo, meteo, temperature e luna. Se dici <strong>sì</strong> lo metto nel piano, in un filare libero. Se dici <strong>no</strong> non te lo propongo più per quest'anno.</p>
         ${pr.slice(0, 6).map((x) => { const c = R.infoColtura(x.specie);
           return `<div class="prop-riga"><div class="imp-testa"><strong>${c.icona} ${esc(c.nome)}</strong><span class="pill">${x.data <= oggi() ? 'da oggi' : 'dal ' + fData(x.data).replace(/ \d{4}$/, '')}</span></div>
             <div class="piccolo">${R.TIPI_IMPIANTO[x.tipo].icona} ${esc(R.etichettaTipo(x.specie, x.tipo))} · ${x.filare ? 'andrebbe in ' + esc(x.filare) + ' (metà ' + x.meta + ')' : 'nella metà ' + x.meta + ' non c\'è un filare libero'}</div>
             ${x.meteo ? `<div class="piccolo">🌤️ ${esc(x.meteo)}</div>` : ''}<div class="piccolo muted">${esc(x.luna.testo)}</div>
             <div class="riga-btn">${x.filareId ? `<button class="btn piccolo-btn" data-prop-si="${x.specie}">✓ Sì, nel piano</button>` : `<button class="btn secondario piccolo-btn" data-go="#/lotto/${lp.id}">Apri il lotto</button>`}<button class="btn secondario piccolo-btn" data-prop-no="${x.specie}">No</button></div></div>`; }).join('')}
-        ${pr.length > 6 ? `<p class="muted piccolo">Ce ne sono altri ${pr.length - 6}: li trovi in "Cosa posso piantare adesso".</p>` : ''}</div>`; })()}
+        ${pr.length > 6 ? `<p class="muted piccolo">Ce ne sono altri ${pr.length - 6}: li trovi in "Cosa posso piantare adesso".</p>` : ''}</details>`; })()}
     ${(() => { const pi = R.prossimiImpianti({ colture: d.colture.filter((c) => ids.has(c.lotto_id)), meteo: S.meteo, oggi: oggi() }); if (!pi.length) return '';
       const col = { ok: '✅', sposta: '⏳', aspetta: '⏳', ignoto: '🗓️' };
       return `<div class="card impianti"><h2>🗓️ Da piantare nei prossimi giorni</h2>
@@ -945,19 +967,32 @@ async function viewOggi() {
     b.disabled = true;
     if (c && await segnaPiantata(c)) render(); else b.disabled = false;
   }));
-  $app.querySelectorAll('[data-fatto]').forEach((b) => (b.onclick = async () => {
-    const p = prom.find((x) => x.chiave === b.dataset.fatto);
-    b.disabled = true;
+  $app.querySelectorAll('details[data-k]').forEach((t) => (t.ontoggle = () => { if (t.open) oggiAperti.add(t.dataset.k); else oggiAperti.delete(t.dataset.k); }));
+  $app.querySelectorAll('[data-altro]').forEach((b) => (b.onclick = () => { const v = b.nextElementSibling; v.hidden = !v.hidden; b.setAttribute('aria-expanded', String(!v.hidden)); }));
+  // segna un lavoro come fatto oggi; torna la riga salvata (o niente se non è riuscito)
+  const segnaFatto = async (p) => {
     const riga = { tipo: p.tipo, data: oggi(), lotto_id: p.lottoId, note: p.nota || p.titolo.split(' · ')[0] };
     if (p.colturaId) riga.coltura_id = p.colturaId;
     else if (p.filareId) riga.filare_id = p.filareId;
     if (p.ricorrenzaId) riga.ricorrenza_id = p.ricorrenzaId;
     const r = await conErrore(() => db.inserisciOCoda('attivita', riga));
-    if (r) {
-      if (r.inCoda) { ignora(p.chiave); toast('Salvato sul telefono: verrà inviato appena c\'è rete'); } else toast('Registrato ✓');
-      if (!r.inCoda) { S.dati.attivita.unshift(r); if (p.ricorrenzaId) await dopoSovescio((d.ricorrenze || []).find((x) => x.id === p.ricorrenzaId), r.data); }
-      viewOggi();
-    } else b.disabled = false;
+    if (!r) return null;
+    if (r.inCoda) ignora(p.chiave);
+    else { S.dati.attivita.unshift(r); if (p.ricorrenzaId) await dopoSovescio((d.ricorrenze || []).find((x) => x.id === p.ricorrenzaId), r.data); }
+    return r;
+  };
+  $app.querySelectorAll('[data-fatto]').forEach((b) => (b.onclick = async () => {
+    const p = prom.find((x) => x.chiave === b.dataset.fatto);
+    b.disabled = true;
+    const r = await segnaFatto(p);
+    if (r) { toast(r.inCoda ? 'Salvato sul telefono: verrà inviato appena c\'è rete' : 'Registrato ✓'); viewOggi(); } else b.disabled = false;
+  }));
+  $app.querySelectorAll('[data-fatto-gruppo]').forEach((b) => (b.onclick = async () => {
+    const g = gruppi[Number(b.dataset.fattoGruppo)]; if (!g) return;
+    b.disabled = true;
+    let fatti = 0, inCoda = false;
+    for (const p of g.voci) { const r = await segnaFatto(p); if (!r) break; fatti++; if (r.inCoda) inCoda = true; }
+    if (fatti) { toast(inCoda ? 'Salvato sul telefono: verrà inviato appena c\'è rete' : `Registrato per ${fatti} colture ✓`); viewOggi(); } else b.disabled = false;
   }));
 }
 
@@ -4047,6 +4082,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [155, '✨', 'La pagina Oggi è più corta', 'Gli avvisi del meteo sono insieme, subito sotto il meteo. Ogni lavoro ha un tasto solo in vista e gli altri dietro "Altro". Se un lavoro riguarda più colture c\'è "Fatto per tutte". Le spiegazioni delle parole si aprono toccando "cosa vuol dire". Si vedono i primi cinque lavori, gli altri con un tocco.', '#/'],
   [154, '🧹', 'Due ritocchi alla pagina Oggi', 'I ritardi ora sono scritti per intero ("da 30 giorni" invece di "da 30 g", che sembrava grammi). E l\'avviso delle richieste da approvare non compare più due volte.', '#/'],
   [153, '🌦️', 'Il meteo ti avvisa da solo', 'Vento forte, gelata, pioggia e caldo forte ora arrivano come notifica senza toccare niente: il sito controlla due volte al giorno, verso le 7 e verso le 18, e guarda fino a due giorni avanti. Per questi avvisi il tasto "Ricordamelo" non c\'è più: serve solo avere le notifiche attive.', '#/notifiche'],
   [152, '🌾', 'Sovescio: il concime verde', 'In "Compost, concimi e semi" c\'è la voce nuova Sovescio: cosa seminare, quanti semi servono per i tuoi metri, quando tagliare e come interrare. Se segni il tuo sovescio, anche con una data futura, il sito ti ricorda la semina, il taglio e la fine del mese di riposo.', '#/terra?apri=sovescio'],
