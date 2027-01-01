@@ -895,9 +895,9 @@ async function viewOggi() {
     </div></div>
   `, { attivo: 'oggi' });
   if (isAdmin() && !S.offline) db.richiesteLotto().then((rs) => { const n = (rs || []).filter((r) => r.stato === 'in_attesa').length; const box = document.getElementById('attesaAdmin');
-    if (n && box) box.insertAdjacentHTML('beforebegin', `<a class="card evidenza ordini-nuovi riga" href="#/admin?vista=persone"><span>🌱</span><strong>${n === 1 ? '1 richiesta di lotto da approvare' : n + ' richieste di lotto da approvare'}</strong></a>`); }).catch(() => {});
+    if (n && box && !document.getElementById('avvRichieste')) box.insertAdjacentHTML('beforebegin', `<a class="card evidenza ordini-nuovi riga" id="avvRichieste" href="#/admin?vista=persone"><span>🌱</span><strong>${n === 1 ? '1 richiesta di lotto da approvare' : n + ' richieste di lotto da approvare'}</strong></a>`); }).catch(() => {});
   if (isAdmin() && !S.offline) db.suggerimenti().then((ss) => { const n = (ss || []).filter((x) => x.stato !== 'fatto' && x.utente_id !== S.sessione.user.id).length; const box = document.getElementById('attesaAdmin');
-    if (n && box) box.insertAdjacentHTML('beforebegin', `<a class="card evidenza ordini-nuovi riga" href="#/correggi"><span>✍️</span><strong>${n === 1 ? '1 appunto o correzione da leggere' : n + ' appunti o correzioni da leggere'}</strong></a>`); }).catch(() => {});
+    if (n && box && !document.getElementById('avvAppunti')) box.insertAdjacentHTML('beforebegin', `<a class="card evidenza ordini-nuovi riga" id="avvAppunti" href="#/correggi"><span>✍️</span><strong>${n === 1 ? '1 appunto o correzione da leggere' : n + ' appunti o correzioni da leggere'}</strong></a>`); }).catch(() => {});
   if (isAdmin() && !S.offline) db.profili().then((ps) => {
     const n = ps.filter((x) => x.stato === 'in_attesa' && x.ruolo !== 'admin').length; const box = document.getElementById('attesaAdmin');
     if (n && box) box.innerHTML = `<a class="card evidenza ordini-nuovi riga" href="#/admin?vista=persone"><span>⏳</span><strong>${n === 1 ? 'Una persona aspetta' : n + ' persone aspettano'} la tua autorizzazione</strong></a>`;
@@ -4047,6 +4047,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [154, '🧹', 'Due ritocchi alla pagina Oggi', 'I ritardi ora sono scritti per intero ("da 30 giorni" invece di "da 30 g", che sembrava grammi). E l\'avviso delle richieste da approvare non compare più due volte.', '#/'],
   [153, '🌦️', 'Il meteo ti avvisa da solo', 'Vento forte, gelata, pioggia e caldo forte ora arrivano come notifica senza toccare niente: il sito controlla due volte al giorno, verso le 7 e verso le 18, e guarda fino a due giorni avanti. Per questi avvisi il tasto "Ricordamelo" non c\'è più: serve solo avere le notifiche attive.', '#/notifiche'],
   [152, '🌾', 'Sovescio: il concime verde', 'In "Compost, concimi e semi" c\'è la voce nuova Sovescio: cosa seminare, quanti semi servono per i tuoi metri, quando tagliare e come interrare. Se segni il tuo sovescio, anche con una data futura, il sito ti ricorda la semina, il taglio e la fine del mese di riposo.', '#/terra?apri=sovescio'],
   [151, '🔔', 'Invito ad attivare le notifiche', 'Chi ha un lotto e non ha ancora attivato le notifiche vede l\'invito a ogni ingresso, finché non le attiva. Sistemato anche il tasto "Aggiorna adesso", che dopo l\'ultima versione continuava a chiedere di aggiornare.', '#/notifiche'],

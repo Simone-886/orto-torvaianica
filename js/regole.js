@@ -847,7 +847,7 @@ export function calcolaPromemoria({ lotti = [], colture = [], attivita = [], met
         chiave, tipo: r.tipo,
         livello: s.ultima && s.ritardo > Math.max(3, r.ogni / 2) ? 'alta' : 'media',
         titolo: `${TIPI_ATTIVITA[r.tipo].label} · ${etichettaColtura(c)}`,
-        testo: r.testo + (!s.ultima && s.ritardo > r.ogni ? ' (non ancora registrata)' : s.ritardo > 0 ? ` (da ${s.ritardo} g)` : ''),
+        testo: r.testo + (!s.ultima && s.ritardo > r.ogni ? ' (mai segnato finora)' : s.ritardo > 0 ? ` (da ${s.ritardo} ${s.ritardo === 1 ? 'giorno' : 'giorni'})` : ''),
         lottoId: c.lotto_id, colturaId: c.id, lottoNome: nomeLotto(c.lotto_id),
       });
     }
@@ -888,7 +888,7 @@ export function calcolaPromemoria({ lotti = [], colture = [], attivita = [], met
     if (!s || s.ritardo < 0) continue;
     out.push({ chiave: `ric:${ric.id}`, tipo: ric.tipo, livello: s.ritardo > Math.max(2, ric.ogni_giorni / 2) ? 'alta' : 'media',
       titolo: `${ric.titolo}${ric.prodotto ? ' · ' + ric.prodotto : ''}`,
-      testo: `${testoRicorrenza(ric)}${s.ritardo > 0 && !unaVolta(ric) ? ` (da ${s.ritardo} g)` : ''}`,
+      testo: `${testoRicorrenza(ric)}${s.ritardo > 0 && !unaVolta(ric) ? ` (da ${s.ritardo} ${s.ritardo === 1 ? 'giorno' : 'giorni'})` : ''}`,
       lottoId: ric.lotto_id, filareId: ric.filare_id || null, colturaId: ric.coltura_id || null, ricorrenzaId: ric.id,
       nota: `${ric.titolo}${ric.prodotto ? ' · ' + ric.prodotto : ''}`, lottoNome: nomeLotto(ric.lotto_id) });
   }
