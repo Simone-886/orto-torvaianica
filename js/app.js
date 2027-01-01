@@ -159,13 +159,13 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
       ${mieiSel.map((l) => `<option value="${l.id}" ${String(S.lottoSel) === String(l.id) || (mieiSel.length === 1 && S.lottoSel === 'tutti') ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
       ${altroScelto ? `<option value="${altroScelto.id}" selected>${esc(altroScelto.nome)} (di un altro)</option>` : ''}
       ${isAdmin() && S.lottoSel === 'terreno' ? '<option value="terreno" selected>🛠️ Tutto il terreno</option>' : ''}
-    </select>` : (mieiSel[0] && !indietro ? `<span class="pill">${esc(mieiSel[0].nome)}</span>` : ''); // nelle pagine interne il nome del lotto toglierebbe spazio al titolo
+    </select>` : (mieiSel[0] && !indietro && titolo !== mieiSel[0].nome ? `<span class="pill">${esc(mieiSel[0].nome)}</span>` : ''); // nelle pagine interne il nome del lotto toglierebbe spazio al titolo
   const nCoda = db.coda().length;
   // nelle pagine interne la scelta del lotto va sotto la barra: di fianco al titolo lo tagliava ("Comp…")
   const selSotto = Boolean(indietro) && sel.includes('<select');
   $app.innerHTML = `
     <header class="barra">
-      ${indietro ? `<button class="icona-btn" data-go="${indietro}" aria-label="Indietro">←</button>` : '<span class="logo">🌱</span>'}
+      ${indietro ? `<button class="icona-btn" data-go="${indietro}" aria-label="Indietro">←</button>` : attivo && attivo !== 'altro' ? '<button type="button" class="icona-btn cerca-testa" data-cerca-vai aria-label="Cerca nel sito" title="Cerca nel sito">🔍</button>' : '<span class="logo">🌱</span>'}
       <h1 class="${titolo.length > 19 ? 'lungo' : ''}">${esc(titolo)}</h1>
       ${selSotto ? '' : sel}
       <button type="button" class="icona-btn aggiorna-btn" data-aggiorna-sito aria-label="Aggiorna il sito all'ultima versione" title="Aggiorna il sito">🔄</button>
@@ -180,7 +180,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
     ${!indietro && dueSezioni() ? `<div class="due-sez" role="tablist" aria-label="Cosa vuoi guardare">
       <button type="button" role="tab" data-sez="orto" class="${sezione() === 'orto' ? 'on' : ''}" aria-selected="${sezione() === 'orto'}">🥬 Orto</button>
       <button type="button" role="tab" data-sez="oliveto" class="${sezione() === 'oliveto' ? 'on' : ''}" aria-selected="${sezione() === 'oliveto'}">🫒 Oliveto</button></div>` : ''}
-    <main>${!indietro && attivo && attivo !== 'altro' ? '<button type="button" class="cerca-finta" data-cerca-vai aria-label="Cerca nel sito"><span aria-hidden="true">🔍</span> Cerca nel sito…</button>' : ''}${indietro ? linguette() : ''}${corpo}</main>
+    <main>${indietro ? linguette() : ''}${corpo}</main>
     <nav class="tab">
       <a href="#/" class="${attivo === 'oggi' ? 'on' : ''}"><span>🏠</span>Oggi</a>
       <a href="#/lotto" class="${attivo === 'lotto' ? 'on' : ''}"><span>🌿</span>Lotto</a>
@@ -2399,7 +2399,7 @@ function viewLotto(id, q = new URLSearchParams()) {
       <p>Imposta filari, irrigazione, telo e pacciamatura: il sito crea lo schema del lotto.</p>
       <button class="btn grande" data-go="#/configura/${l.id}">Configura il lotto</button></div>` : ''}
     <div class="card info-lotto">
-      <div><strong>${l.superficie_m2 || '–'} m²</strong><span class="muted piccolo">${esc(l.descrizione || '')}</span></div>
+      <div><strong>${l.superficie_m2 || '–'} m²</strong><span class="muted piccolo">${esc((l.descrizione || '').replace(/attacco\s+(A\d+)/i, 'rubinetto dell\'acqua $1'))}</span></div>
       <div><strong>${kg(kgAnno)} kg</strong><span class="muted piccolo">raccolti nel ${anno}</span></div>
       ${isAdmin() ? `<div><span class="muted piccolo">Assegnato a</span> ${esc(chiDi(l) || 'nessuno')}</div>` : ''}
       ${l.configurato ? `<div class="largo"><span class="muted piccolo">${esc(conf.join(' · ') || 'Configurato')}</span>
@@ -4091,6 +4091,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [158, '🔍', 'Più spazio in cima alle pagine', 'La barra "Cerca" è diventata una lente in alto a sinistra: la pagina comincia subito. I tasti piccoli ora sono più alti, più facili da toccare. Il nome del lotto compare una volta sola.', '#/'],
   [157, '🗓️', 'Calendario più pulito', 'In cima restano tre scelte: Da fare, Piantare, Anno. Erbe aromatiche e peperoncini sono dentro Anno. Stagione, 30 giorni, Semine e la scelta della metà del lotto stanno nel tasto "Filtri". "Come si fa" è un rigo con i link, non più quattro tasti per ogni lavoro.', '#/calendario'],
   [156, '🗂️', 'Altro è più corto', 'Da 27 riquadri a 18, con descrizioni di poche parole. Compost, sovescio, concimi e semi sono in "Terra e semi"; prenotazioni e cassette in "Vendita"; meteo e sole insieme; guida, vicini e consigli in "Guida e consigli": dentro ci si sposta con le linguette in cima. In alto trovi le quattro voci che apri più spesso. Novità e Privacy sono in fondo alla pagina.', '#/altro'],
   [155, '✨', 'La pagina Oggi è più corta', 'Gli avvisi del meteo sono insieme, subito sotto il meteo. Ogni lavoro ha un tasto solo in vista e gli altri dietro "Altro". Se un lavoro riguarda più colture c\'è "Fatto per tutte". Le spiegazioni delle parole si aprono toccando "cosa vuol dire". Si vedono i primi cinque lavori, gli altri con un tocco.', '#/'],
