@@ -339,6 +339,16 @@ export async function pushDisiscrivi(endpoint) { return ok(await sb.rpc('push_di
 /** Mette in coda una notifica per me. quando = Date (o niente per subito). Torna il numero del messaggio. */
 export async function pushAccoda(titolo, testo, dove = '#/', quando = null) { return ok(await sb.rpc('push_accoda', { p_titolo: titolo, p_testo: testo, p_dove: dove, ...(quando ? { p_quando: quando.toISOString() } : {}) })); }
 export async function pushEsito(id) { const { data, error } = await sb.from('push_coda').select('inviata,esito').eq('id', id).maybeSingle(); if (error) return null; return data; }
+/** Gli avvisi che mi sono stati spediti negli ultimi giorni (il programma li tiene 15 giorni). Ognuno legge solo i suoi. */
+export async function pushRicevute() {
+  if (demo) { const stamattina = new Date(); stamattina.setHours(7, 0, 0, 0); const fa = (min) => new Date(stamattina.getTime() - min * 60000).toISOString();   // orari fermi: il pallino "nuovo" si spegne dopo la lettura
+    return [{ id: 3, tipo: 'meteo', titolo: 'Meteo a Torvaianica', testo: '• Vento forte: domani raffiche fino a 68 km/h, domenica raffiche fino a 79 km/h. Controlla tutori, legature e picchetti del telo.\n• Pioggia in arrivo: domani circa 9 mm. Puoi sospendere l\'irrigazione per un giorno o due.', dove: '#/meteo?avvisi=v0102,v0103,p0102', inviata: fa(0) },
+      { id: 2, tipo: 'mattino', titolo: 'Orto: 2 cose da fare oggi', testo: 'Zappare e togliere le erbacce (4 colture)\nControllo impianto', dove: '#/', inviata: fa(60 * 26) },
+      { id: 1, tipo: 'tutti', titolo: 'Sabato si taglia l\'erba lungo il muro', testo: 'Chi può dia una mano dalle 9.', dove: '#/', inviata: fa(60 * 24 * 5) }]; }
+  if (!sb) return [];
+  const { data, error } = await sb.from('push_coda').select('id,tipo,titolo,testo,dove,inviata').not('inviata', 'is', null).order('inviata', { ascending: false }).limit(40);
+  return error ? [] : data || [];
+}
 // Sveglia il programma che spedisce: sia passando dal database, sia chiamandolo direttamente con il mio accesso.
 export async function pushSveglia() {
   try { await sb.rpc('push_spedisci'); } catch { /* ci pensa il timer */ }

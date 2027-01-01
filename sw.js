@@ -1,6 +1,6 @@
 // Service worker: il sito si apre anche senza rete (dati e meteo restano quelli dell'ultima apertura)
 // Quando modifichi i file del sito, aumenta il numero di VERSIONE.
-const VERSIONE = 'orto-v160';
+const VERSIONE = 'orto-v161';
 const FILE = [
   './', './index.html', './privacy.html', './manifest.webmanifest', './css/style.css',
   './img/irrigazione-vena.jpg', './img/irrigazione-ala.jpg', './js/app.js', './js/db.js', './js/regole.js', './js/meteo.js', './js/sole.js', './js/scena3d.js', './js/guida.js', './js/aiuto.js', './js/parole.js', './js/demo.js', './js/varieta.js', './js/ortomio.js', './js/catalogo.js', './js/terra.js', './js/problemi.js', './js/immagini.js', './js/config.js', './js/icone.js', './js/ntfy.js', './js/push.js',
@@ -53,8 +53,8 @@ self.addEventListener('push', (e) => {
 // Tocco sulla notifica: apro il sito alla pagina giusta (o porto davanti quello già aperto)
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const dove = String((e.notification.data && e.notification.data.u) || '#/');
-  const url = new URL('./' + (dove.startsWith('#') ? dove : '#/'), self.registration.scope).href;
+  // toccando una notifica si arriva all'elenco degli avvisi ricevuti: lì c'è il testo intero e il tasto per la pagina giusta
+  const url = new URL('./#/avvisi', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((aperti) => {
     for (const c of aperti) {
       if (c.url.startsWith(self.registration.scope) && 'focus' in c) { if ('navigate' in c) c.navigate(url).catch(() => {}); return c.focus(); }

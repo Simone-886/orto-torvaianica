@@ -1372,3 +1372,14 @@ details > summary.btn, .card > details > summary, details.card > summary { min-h
 .c-fam > summary .muted { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
 .sorelle a { padding: 10px 8px; }
 .mese-card .sett .sett-det > summary, .mese-card .sett-det > summary { padding-top: 12px; padding-bottom: 12px; min-height: 44px; }
+
+/* v161: campanello e avvisi ricevuti */
+.barra .campana-btn { flex: none; min-width: 44px; min-height: 44px; position: relative; }
+.barra .campana-btn.ha-ic { display: grid; place-items: center; font-size: 1.35rem; }
+.barra .campana-btn.nuovi::after { content: ''; position: absolute; top: 7px; right: 7px; width: 11px; height: 11px; border-radius: 50%; background: #e5484d; border: 2px solid #2a6034; }
+.avviso-ric p { margin: 6px 0 0; }
+.avviso-ric.nuovo { border-left: 6px solid var(--verde); }
+.avviso-ric .link { margin-top: 8px; padding: 8px 0; min-height: 40px; font-weight: 600; }
+.am-fare { margin-top: 6px; font-size: .88rem; color: var(--muted); line-height: 1.9; }
+.am-fare .link { padding: 6px 2px; font-weight: 600; min-height: 0; }
+.am-riga .parole-cosa > summary { padding: 6px 0; }

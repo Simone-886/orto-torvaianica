@@ -153,7 +153,7 @@ const invalida = () => { if (S.dati) S.dati.t = 0; };
 function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = false } = {}) {
   if (titolo === 'Oggi') setTimeout(popupIngresso, 400);
   const mieiSel = lottiMiei(); const altroScelto = S.lotti.find((l) => String(l.id) === String(S.lottoSel) && !mieiSel.includes(l));
-  const sel = senzaLotto || ['Guida', 'Amministrazione', 'Bilancio', 'Il mio profilo', 'Notifiche', 'Cerca'].includes(titolo) ? '' : mieiSel.length > 1 || altroScelto || (isAdmin() && S.lottoSel === 'terreno') ? `
+  const sel = senzaLotto || ['Guida', 'Amministrazione', 'Bilancio', 'Il mio profilo', 'Notifiche', 'Avvisi ricevuti', 'Cerca'].includes(titolo) ? '' : mieiSel.length > 1 || altroScelto || (isAdmin() && S.lottoSel === 'terreno') ? `
     <select id="selLotto" aria-label="Quale lotto vuoi vedere">
       ${mieiSel.length > 1 ? `<option value="tutti" ${S.lottoSel === 'tutti' ? 'selected' : ''}>Tutti i miei lotti</option>` : ''}
       ${mieiSel.map((l) => `<option value="${l.id}" ${String(S.lottoSel) === String(l.id) || (mieiSel.length === 1 && S.lottoSel === 'tutti') ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
@@ -169,7 +169,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
       <h1 class="${titolo.length > 19 ? 'lungo' : ''}">${esc(titolo)}</h1>
       ${selSotto ? '' : sel}
       <button type="button" class="icona-btn aggiorna-btn" data-aggiorna-sito aria-label="Aggiorna il sito all'ultima versione" title="Aggiorna il sito">🔄</button>
-      <button type="button" class="icona-btn versione-btn" data-versione aria-label="Che versione ho" title="Che versione ho">?</button>
+      <button type="button" class="icona-btn campana-btn ${avvisiNuovi() ? 'nuovi' : ''}" data-go="#/avvisi" aria-label="Avvisi ricevuti" title="Avvisi ricevuti">🔔</button>
     </header>
     ${selSotto ? `<div class="sotto-barra"><span>Stai guardando</span>${sel}</div>` : ''}
     ${nCoda ? `<div class="avviso-coda">📶 ${nCoda} registrazion${nCoda === 1 ? 'e' : 'i'} in attesa di rete <button class="link" id="btnCoda">Invia ora</button></div>` : ''}
@@ -194,6 +194,7 @@ function layout(titolo, corpo, { indietro = null, attivo = '', senzaLotto = fals
   const bc = document.getElementById('btnCoda');
   if (bc) bc.onclick = async () => { const n = await db.svuotaCoda(); toast(n ? `Inviate ${n} registrazioni` : 'Ancora nessuna rete'); invalida(); render(); };
   window.scrollTo(0, 0);
+  caricaAvvisi();   // al massimo ogni minuto e mezzo: accende il pallino sul campanello se è arrivato qualcosa
 }
 
 document.addEventListener('click', (e) => { if (e.target.closest('#esciDemo')) db.auth.esci(); if (e.target.closest('[data-giro]')) { e.preventDefault(); mostraGiro(0); } });
@@ -586,6 +587,7 @@ async function render() {
     if (a === 'cassette') return viewCassette();
     if (a === 'vendita') return viewVendita();
     if (a === 'notifiche') return viewNotifiche();
+    if (a === 'avvisi') return viewAvvisi();
     if (a === 'piantato') return viewPiantato();
     if (a === 'adesso') return b ? viewAdessoSpecie(b) : (q.get('vista') === 'aromi' ? viewAromi(q) : q.get('vista') === 'peperoncini' ? viewPeperoncini() : viewAdesso(q));
     if (a === 'scegli') return viewScegli(b, q);
@@ -779,6 +781,11 @@ const oggiAperti = new Set();   // le tendine della pagina Oggi lasciate aperte:
 const unaVolta = (h) => (!h || gia_spiegate.has(h) ? '' : (gia_spiegate.add(h), h));
 // Gli avvisi del meteo che partono da soli come notifica (li spedisce il programma sul server, mattina e sera)
 const METEO_DA_SOLI = new Set(['meteo:caldo', 'meteo:gelo', 'meteo:vento', 'meteo:sospendi']);
+// Sotto ogni avviso del meteo: dove leggere come si fa quel lavoro
+const COSA_FARE_METEO = {
+  'meteo:vento': [['#/guida/tecniche?apri=tec-otto', 'legare le piante'], ['#/guida/tecniche?apri=tec-tutore', 'mettere i tutori'], ['#/guida/tecniche?apri=tec-dove', 'dove e ogni quanto']],
+  'meteo:caldo': [['#/acqua', 'acqua e irrigazione']], 'meteo:sospendi': [['#/acqua', 'acqua e irrigazione']], 'meteo:acqua': [['#/acqua', 'acqua e irrigazione']],
+};
 async function viewOggi() {
   gia_spiegate = new Set();
   const d = S.dati;
@@ -851,7 +858,9 @@ async function viewOggi() {
   const PRIMI = 5;
   // gli avvisi del meteo stanno insieme, subito sotto il meteo, fuori dall'elenco dei lavori
   const boxMeteo = meteoAvv.length ? `<div class="card avvisi-meteo"><h2>⚠️ Dal meteo</h2>
-    ${meteoAvv.map((p) => `<div class="am-riga ${p.livello}"><div><strong>${esc(p.titolo)}</strong><p>${esc(p.testo)}</p></div><button class="link am-via" data-ignora="${esc(p.chiave)}" aria-label="Nascondi questo avviso" title="Nascondi">✕</button></div>`).join('')}
+    ${meteoAvv.map((p) => `<div class="am-riga ${p.livello}"><div><strong>${esc(p.titolo)}</strong><p>${esc(p.testo)}</p>
+      ${(COSA_FARE_METEO[p.chiave] || []).filter((x) => x[0] !== '#/acqua' || (sezione() === 'orto' && !soloFuori())).length ? `<div class="am-fare">📖 Come si fa: ${COSA_FARE_METEO[p.chiave].filter((x) => x[0] !== '#/acqua' || (sezione() === 'orto' && !soloFuori())).map((x) => `<button type="button" class="link" data-go="${x[0]}">${esc(x[1])}</button>`).join(' · ')}</div>` : ''}
+      ${spiega(p.titolo + ' ' + p.testo)}</div><button class="link am-via" data-ignora="${esc(p.chiave)}" aria-label="Nascondi questo avviso" title="Nascondi">✕</button></div>`).join('')}
     ${meteoAvv.some((p) => METEO_DA_SOLI.has(p.chiave)) ? (PUSH.quiAttive() ? '<p class="muted piccolo am-nota">🔔 Vento, gelo, pioggia e caldo ti arrivano da soli come notifica.</p>' : '<button class="link am-attiva" data-go="#/notifiche">🔔 Attiva le notifiche: così ti arrivano da soli</button>') : ''}</div>` : '';
   const azioni = ['irrigazione', 'rame', 'potatura', 'concimazione', 'legatura', 'sarchiatura'];
 
@@ -4011,6 +4020,42 @@ async function proponiNotifiche() {
   document.body.appendChild(d); return true;
 }
 const dopoNovita = () => proponiNotifiche().then((mostrato) => { if (!mostrato) popupEventi(); }).catch(() => popupEventi());
+// ---------- Avvisi ricevuti: quello che il sito mi ha spedito, da rileggere con calma (campanello in alto) ----------
+const avvisiVisti = () => { try { return localStorage.getItem('orto-avvisi-visti') || ''; } catch { return ''; } };
+const avvisiNuovi = () => Boolean(S.avvisi && S.avvisi.lista[0] && S.avvisi.lista[0].inviata > avvisiVisti());
+const segnaCampana = () => document.querySelectorAll('.campana-btn').forEach((b) => b.classList.toggle('nuovi', avvisiNuovi()));
+async function caricaAvvisi(forza = false) {
+  if (!S.sessione || S.offline) return (S.avvisi && S.avvisi.lista) || [];
+  if (!forza && S.avvisi && Date.now() - S.avvisi.quando < 90000) return S.avvisi.lista;
+  S.avvisi = { lista: (S.avvisi && S.avvisi.lista) || [], quando: Date.now() };   // segno subito l'ora: due pagine di fila non chiedono due volte
+  try { S.avvisi.lista = await db.pushRicevute(); } catch { /* resta l'elenco di prima */ }
+  segnaCampana();
+  return S.avvisi.lista;
+}
+const TIPI_AVVISO = { meteo: ['🌦️', 'Meteo'], mattino: ['☀️', 'Avviso del mattino'], mio: ['🔔', 'Promemoria'], tutti: ['📣', 'Da chi gestisce il terreno'], ordine: ['🧺', 'Prenotazione'], richiesta: ['🌱', 'Richiesta di lotto'] };
+function quandoArrivato(iso) {
+  const d = new Date(iso); const ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const giorno = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); const diff = Math.round((giorno(new Date()) - giorno(d)) / 86400000);
+  return diff === 0 ? `oggi alle ${ora}` : diff === 1 ? `ieri alle ${ora}` : `${d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}, ${ora}`;
+}
+async function viewAvvisi() {
+  const disegna = (lista, carico) => { const visti = avvisiVisti();
+    layout('Avvisi ricevuti', `
+      ${lista.length ? lista.map((m) => { const t = TIPI_AVVISO[m.tipo] || ['🔔', 'Avviso']; const dove = String(m.dove || '#/').split('?avvisi=')[0];
+        return `<div class="card avviso-ric ${m.inviata > visti ? 'nuovo' : ''}"><div class="riga-tit"><strong>${t[0]} ${esc(m.titolo)}</strong>${m.inviata > visti ? '<span class="pill mia">nuovo</span>' : ''}</div>
+          <div class="muted piccolo">${esc(t[1])} · ${esc(quandoArrivato(m.inviata))}</div>
+          ${String(m.testo || '').split('\n').filter(Boolean).map((r) => `<p>${esc(r)}</p>`).join('')}
+          ${dove && dove !== '#/' ? `<button class="link" data-go="${esc(dove)}">Apri la pagina ›</button>` : ''}</div>`; }).join('')
+        : `<div class="card vuoto">${carico ? 'Carico gli avvisi…' : 'Nessun avviso negli ultimi 15 giorni.'}</div>`}
+      <p class="muted piccolo">Qui trovi quello che il sito ti ha mandato negli ultimi 15 giorni: meteo, avviso del mattino, promemoria e avvisi di chi gestisce il terreno. Li vedi anche se sul telefono non hai attivato le notifiche.</p>
+      <button class="btn secondario grande" data-go="#/notifiche">🔔 Impostazioni delle notifiche</button>`, { indietro: '#/', attivo: 'oggi' }); };
+  disegna((S.avvisi && S.avvisi.lista) || [], true);
+  const lista = await caricaAvvisi(true);
+  if (parametri().parti[0] !== 'avvisi') return;
+  disegna(lista, false);
+  if (lista[0]) { try { localStorage.setItem('orto-avvisi-visti', lista[0].inviata); } catch { /* pazienza */ } segnaCampana(); }
+}
+
 function viewNotifiche() {
   const lotti = lottiVisibili().filter((l) => canaleDi(l.id));
   if (!lotti.length) return layout('Notifiche', '<div class="card evidenza">Le notifiche si attivano quando hai un lotto assegnato e il database è aggiornato.</div>', { indietro: '#/altro', attivo: 'altro' });
@@ -4093,6 +4138,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [161, '🔔', 'Il campanello: rileggi gli avvisi', 'In alto a destra c\'è un campanello: lì trovi tutto quello che il sito ti ha mandato negli ultimi 15 giorni, con il testo intero. Ha un pallino rosso quando c\'è qualcosa di nuovo, e toccando una notifica sul telefono arrivi lì. Sotto ogni avviso del meteo ci sono i link a come si fa (legare, mettere i tutori). La versione del sito ora si guarda in fondo ad Altro.', '#/avvisi'],
   [160, '👆', 'Calendario: righe più facili da toccare', 'Nel calendario le righe con il giorno ("venerdì 1 gennaio · cosa fare") sono più alte: si aprono al primo tocco.', '#/calendario'],
   [159, '📚', 'Pagine lunghe accorciate', '"Cosa piantare adesso" mostra subito solo quello che si può mettere in questi giorni: "tra poco" e "non è periodo" si aprono con un tocco. In "Consigli" c\'è una casella per cercare e le colture sono raggruppate per famiglia.', '#/adesso'],
   [158, '🔍', 'Più spazio in cima alle pagine', 'La barra "Cerca" è diventata una lente in alto a sinistra: la pagina comincia subito. I tasti piccoli ora sono più alti, più facili da toccare. Il nome del lotto compare una volta sola.', '#/'],
@@ -5680,7 +5726,7 @@ function viewAltro(q) {
     </div>
     ${S.installa ? '<button class="btn secondario grande" id="installa">📲 Installa sulla schermata Home</button>' : ''}
     ${ios ? '<p class="muted piccolo centro-testo">📲 Per installare su iPhone: Safari → tasto Condividi → "Aggiungi alla schermata Home"</p>' : ''}
-    <p class="muted piccolo centro-testo piede-altro">Versione ${NOVITA_ULTIMA} · <button type="button" class="link" id="vediNovita">✨ Novità</button> · <a class="link" href="privacy.html">🔒 Privacy</a> · <button type="button" class="link" data-aggiorna-sito>🔄 Aggiorna adesso</button></p>`, { attivo: 'altro' });
+    <p class="muted piccolo centro-testo piede-altro"><button type="button" class="link" data-versione>Versione ${NOVITA_ULTIMA}</button> · <button type="button" class="link" id="vediNovita">✨ Novità</button> · <a class="link" href="privacy.html">🔒 Privacy</a> · <button type="button" class="link" data-aggiorna-sito>🔄 Aggiorna adesso</button></p>`, { attivo: 'altro' });
   attivaCerca({ base: '#/altro', menu: 'menuAltro' });
   $app.querySelectorAll('#menuAltro a[href^="#/"]').forEach((a) => a.addEventListener('click', () => contaUso(a.getAttribute('href'))));
   document.getElementById('vediNovita').onclick = (e) => { e.preventDefault(); mostraNovita(true); };

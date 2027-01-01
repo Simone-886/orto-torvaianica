@@ -81,7 +81,7 @@ const DA_PAGINA = {
   '#/guida': ['libro', 'viola'], '#/uso': ['bussola', 'viola'], '#/acqua': ['goccia', 'verde'], '#/terra?apri=scorte': ['seme', 'verde'], '#/terra?apri=sovescio': ['foglia', 'verde'],
 };
 
-const DOVE = 'nav.tab a > span, .barra .logo, .barra .aggiorna-btn, .barra [aria-label="Indietro"], .barra .cerca-testa, .cerca-finta > span, .cerca-barra > span, .menu .voce > span:first-child, .voce.ad-link > span:first-child, .sezioni button > span, .ordini-nuovi.riga > span:first-child, .att-ic, .azione > span';
+const DOVE = 'nav.tab a > span, .barra .logo, .barra .aggiorna-btn, .barra [aria-label="Indietro"], .barra .cerca-testa, .barra .campana-btn, .cerca-finta > span, .cerca-barra > span, .menu .voce > span:first-child, .voce.ad-link > span:first-child, .sezioni button > span, .ordini-nuovi.riga > span:first-child, .att-ic, .azione > span';
 
 // Sostituisce le emoji "di servizio" con le icone disegnate, dentro l'elemento dato. Si può richiamare quante volte si vuole.
 export function vesti(radice) {
