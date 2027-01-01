@@ -855,6 +855,11 @@ async function viewOggi() {
         </div>
       </div>`; };
   const scheda = (g, gi) => (g.voci.length > 1 ? cardGruppo(g, gi) : cardUna(g.voci[0]));
+  // "Hai poco tempo?": le tre cose che contano di più oggi. Prima gli avvisi seri del meteo, poi i lavori nell'ordine di urgenza.
+  const peso = { alta: 0, media: 1, info: 2 };
+  const contano = [...meteoAvv.filter((p) => p.livello === 'alta').map((p) => p.titolo.split(':')[0] + ': ' + p.testo.split(/[.(]/)[0].trim().toLowerCase()),
+    ...[...gruppi].sort((a, b) => (peso[a.voci[0].livello] ?? 1) - (peso[b.voci[0].livello] ?? 1)).map((g) => (g.voci.length > 1 ? `${g.nome} (${g.voci.length} colture)` : g.voci[0].titolo))];
+  const pocoTempo = contano.length > 3 ? `<div class="card poco-tempo"><strong>⏱️ Hai poco tempo? Bastano queste 3</strong><ol>${contano.slice(0, 3).map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : '';
   const PRIMI = 5;
   // gli avvisi del meteo stanno insieme, subito sotto il meteo, fuori dall'elenco dei lavori
   const boxMeteo = meteoAvv.length ? `<div class="card avvisi-meteo"><h2>⚠️ Dal meteo</h2>
@@ -883,6 +888,7 @@ async function viewOggi() {
     <div id="oliveti"></div>
     <div class="oggi-colonne"><div class="oggi-a">
     <h2 class="sez">Da fare ${lavori.length ? `<span class="badge">${lavori.length}</span>` : ''}</h2>
+    ${pocoTempo}
     ${lavori.length ? gruppi.slice(0, PRIMI).map(scheda).join('')
       + (gruppi.length > PRIMI ? `<details class="altri-lavori" ${aperta('altri')}><summary>Mostra gli altri lavori (${gruppi.slice(PRIMI).reduce((n, g) => n + g.voci.length, 0)})</summary>${gruppi.slice(PRIMI).map((g, k) => scheda(g, k + PRIMI)).join('')}</details>` : '')
       : '<div class="card vuoto">Niente di urgente oggi. 🌞</div>'}
@@ -3027,7 +3033,7 @@ function annoOrtaggio(specie) {
   const fila = (nome, lista, cls, stile) => (lista.length ? `<tr><th>${nome}</th>${Array.from({ length: 12 }, (_, i) => `<td class="${i + 1 === mOggi ? 'ora' : ''}">${lista.includes(i + 1) ? `<i class="${cls}" style="${stile}"></i>` : ''}</td>`).join('')}</tr>` : '');
   return `<div class="anno-box"><table class="anno uno">
     <thead><tr><th></th>${R.MESI.map((n, i) => `<td class="${i + 1 === mOggi ? 'ora' : ''}">${n[0].toUpperCase()}</td>`).join('')}</tr></thead>
-    <tbody>${fila('🌰 Seme', c.semina, 's', `--c:${col}`)}${fila('🌱 Piantina', c.trapianto, 'p', `background:${col}`)}${fila('🧺 Raccolta', c.raccolta, 'r', '')}</tbody></table></div>`;
+    <tbody>${fila('<span class="tre-punto tre-s"></span>Seme', c.semina, 's', `--c:${col}`)}${fila('<span class="tre-punto tre-p"></span>Piantina', c.trapianto, 'p', `background:${col}`)}${fila('<span class="tre-punto tre-r"></span>Raccolta', c.raccolta, 'r', '')}</tbody></table></div>`;
 }
 
 // Calendario dell'anno: una riga per ortaggio, con il suo colore
@@ -3049,12 +3055,38 @@ function viewAdessoAnno(q) {
       <span><i class="s" style="--c:var(--verde)"></i> seme</span>
       <span><i class="p" style="background:var(--verde)"></i> piantina in campo</span>
       <span><i class="r"></i> raccolta</span>
-      <div class="muted">${tutti ? '' : `"Di stagione" = si semina o si pianta tra ${R.MESI[vicini[0] - 1]} e ${R.MESI[vicini[2] - 1]}. `}Ogni ortaggio ha il suo colore, la colonna evidenziata è il mese di adesso. Tocca un ortaggio per la sua scheda.</div></div>
+      <div class="muted">${tutti ? '' : `"Di stagione" = si semina o si pianta tra ${R.MESI[vicini[0] - 1]} e ${R.MESI[vicini[2] - 1]}. `}Verde è il seme, arancio la piantina, rosso la raccolta: gli stessi colori in tutto il sito. La striscia accanto al nome è il colore dell'ortaggio, la colonna evidenziata è il mese di adesso. Tocca un ortaggio per la sua scheda.</div></div>
     <div class="anno-box"><table class="anno">
       <thead><tr><th></th>${R.MESI.map((n, i) => `<td class="${i + 1 === mOggi ? 'ora' : ''}">${n[0].toUpperCase()}</td>`).join('')}</tr></thead>
       <tbody>${righe || '<tr><td colspan="13" class="muted" style="padding:12px">Niente da mettere in questo periodo.</td></tr>'}</tbody></table></div>
     <p class="muted piccolo">Periodi indicativi per la costa laziale.</p>`, { attivo: 'adesso', senzaLotto: true });
   attaccaOrtaggio();
+}
+
+// "nov–mar", "gen–mag, ago–ott": i mesi di un elenco scritti corti, a tratti continui (l'anno gira: dicembre e gennaio sono vicini)
+function mesiCorti(lista) {
+  const ci = new Set(lista); if (!ci.size) return ''; if (ci.size === 12) return 'tutto l\'anno';
+  const nome = (m) => R.MESI[m - 1].slice(0, 3); const tratti = [];
+  for (let m = 1; m <= 12; m++) { if (!ci.has(m) || ci.has(m === 1 ? 12 : m - 1)) continue;
+    let fine = m; while (ci.has((fine % 12) + 1)) fine = (fine % 12) + 1;
+    tratti.push(fine === m ? nome(m) : `${nome(m)}–${nome(fine)}`); }
+  return tratti.join(', ');
+}
+// I quattro numeri che servono subito, in cima alla scheda: quando si mette, a che distanza, in quanto è pronto, quanta acqua.
+// Sotto, per chi parte dal seme: temperatura, giorni per nascere e profondità (solo dove il dato c'è).
+function numeriChiave(specie) {
+  const c = R.COLTURE[specie]; if (!c) return '';
+  const pianta = c.trapianto.length > 0; const dist = R.DISTANZE[specie]; const fr = R.frequenzaAcqua(specie); const se = T.SEMENZAIO[specie];
+  const acqua = { 'Turni frequenti': 'Poca e spesso', 'Turni medi': 'Regolare', 'Turni più larghi': 'Di rado, a fondo' }[fr.nome] || fr.nome;
+  const caselle = [
+    [pianta ? 'tre-p' : 'tre-s', pianta ? 'Si pianta' : 'Si semina', mesiCorti(pianta ? c.trapianto : c.semina) || '—'],
+    ['', 'Distanza', specie === 'sovescio' ? 'a spaglio' : dist ? `${dist} cm` : '—'],
+    ['tre-r', c.raccolta.length && c.famiglia !== 'perenni' ? 'Pronto in' : 'Resta in campo', c.famiglia === 'perenni' ? 'più anni' : c.giorni ? `${c.giorni[0]}–${c.giorni[1]} giorni` : '—'],
+    ['', 'Acqua', acqua],
+  ];
+  const num = (x) => String(x).replace('.', ',');
+  return `<div class="numeri-chiave">${caselle.map(([cls, et, val]) => `<div class="nc ${cls}"><span>${esc(et)}</span><strong>${esc(val)}</strong></div>`).join('')}</div>
+    ${se ? `<p class="nc-seme piccolo"><span class="tre-punto tre-s"></span><strong>Dal seme:</strong> germina a ${se.temp[0]}–${se.temp[1]} °C · nasce in ${se.germ[0]}–${se.germ[1]} giorni · profondità ${num(se.prof)} cm</p>` : ''}`;
 }
 
 // Scheda di un ortaggio: come si mette, telo, acqua
@@ -3084,6 +3116,7 @@ async function viewAdessoSpecie(specie) {
   const rAcqua = ac.serveOra === false ? 'In questi giorni basta la pioggia.' : om ? om.acqua[0] : `${fr.nome}.`;
   layout(c.nome, `${scegliOrtaggio(specie)}
     <div class="card ad-riass" style="border-top:6px solid ${col}"><h2>${immagine(specie, 'img-coltura media') || c.icona} ${esc(c.nome)}</h2>
+      ${numeriChiave(specie)}
       ${annoOrtaggio(specie)}
       <p class="ad-modo ${rAdesso[0]}"><strong>${esc(rAdesso[1])}</strong></p>
       <dl class="ad-dl">
@@ -3094,7 +3127,7 @@ async function viewAdessoSpecie(specie) {
         ${c.giorni && c.famiglia !== 'perenni' ? `<dt>⏱️ Raccolta</dt><dd>dopo circa ${R.giorniPrimavera(specie) ? `${R.giorniPrimavera(specie)[0]}–${R.giorniPrimavera(specie)[1]} giorni se la metti in primavera, ${c.giorni[0]}–${c.giorni[1]} in autunno-inverno` : `${c.giorni[0]}–${c.giorni[1]} giorni da quando la metti`}</dd>` : ''}
       </dl></div>
     <details class="card"><summary>🗓️ Quando e come si mette</summary>
-      <p class="piccolo">${c.semina.length ? `🌰 Semina: ${esc(R.periodo(c.semina))}.<br>` : ''}${c.trapianto.length ? `🌱 Trapianto: ${esc(R.periodo(c.trapianto))}.<br>` : ''}${c.raccolta.length ? `🧺 Raccolta: ${esc(R.periodo(c.raccolta))}.` : ''}</p>
+      <p class="piccolo">${c.semina.length ? `<span class="tre-punto tre-s"></span><strong>Semina:</strong> ${esc(R.periodo(c.semina))}.<br>` : ''}${c.trapianto.length ? `<span class="tre-punto tre-p"></span><strong>Trapianto:</strong> ${esc(R.periodo(c.trapianto))}.<br>` : ''}${c.raccolta.length ? `<span class="tre-punto tre-r"></span><strong>Raccolta:</strong> ${esc(R.periodo(c.raccolta))}.` : ''}</p>
       ${om && om.trapianto ? `<p class="piccolo">Piantine Orto Mio: ${esc(om.trapianto)}</p>` : ''}
       ${modi}
       ${om && om.cure ? `<div class="ad-sez"><h3>🧑‍🌾 Consigli pratici</h3><ul class="elenco">${om.cure.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted piccolo">Riassunto da ${esc(om.fonte || 'Orto Mio')}.</p></div>` : ''}</details>
@@ -3553,9 +3586,9 @@ function viewCalendario(q) {
     const voce = (lista, vuoto) => (lista.length ? `<div class="chips">${lista.map((x) => `<span class="chip">${x.icona} ${esc(x.nome)}</span>`).join('')}</div>` : `<p class="muted piccolo">${vuoto}</p>`);
     corpo = `
       <div class="mesi">${R.MESI.map((m, i) => `<button class="${i + 1 === mese ? 'on' : ''}" data-go="#/calendario?vista=mesi&mese=${i + 1}">${m.slice(0, 3)}</button>`).join('')}</div>
-      <div class="card"><h2>🌰 Semina (diretta o in semenzaio)</h2>${voce(lav.semina, 'Niente da seminare.')}</div>
-      <div class="card"><h2>🌱 Trapianto</h2>${voce(lav.trapianto, 'Niente da trapiantare.')}</div>
-      <div class="card"><h2>🧺 Raccolta</h2>${voce(lav.raccolta, 'Poco da raccogliere.')}</div>
+      <div class="card tre-scheda tre-s"><h2>🌰 Semina (diretta o in semenzaio)</h2>${voce(lav.semina, 'Niente da seminare.')}</div>
+      <div class="card tre-scheda tre-p"><h2>🌱 Trapianto</h2>${voce(lav.trapianto, 'Niente da trapiantare.')}</div>
+      <div class="card tre-scheda tre-r"><h2>🧺 Raccolta</h2>${voce(lav.raccolta, 'Poco da raccogliere.')}</div>
       <p class="muted piccolo">Calendario indicativo per la costa a sud di Roma, tutto all'aperto, senza serra.</p>`;
   }
   const nomeVista = { stagione: 'tutta la stagione', prossimi: 'prossimi 30 giorni', mesi: 'semine del mese' }[vista] || 'tutta la stagione';
@@ -4138,6 +4171,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [162, '🎯', 'Schede a colpo d\'occhio', 'In cima a ogni scheda di ortaggio ci sono quattro caselle: quando si mette, a che distanza, in quanto è pronto, quanta acqua. In Oggi, se i lavori sono tanti, compare "Hai poco tempo? Bastano queste 3". Nella guida "Se qualcosa non va" mette su una riga cosa vedi e la prima cosa da fare. E i colori sono gli stessi dappertutto: verde il seme, arancio la piantina, rosso la raccolta.', '#/guida'],
   [161, '🔔', 'Il campanello: rileggi gli avvisi', 'In alto a destra c\'è un campanello: lì trovi tutto quello che il sito ti ha mandato negli ultimi 15 giorni, con il testo intero. Ha un pallino rosso quando c\'è qualcosa di nuovo, e toccando una notifica sul telefono arrivi lì. Sotto ogni avviso del meteo ci sono i link a come si fa (legare, mettere i tutori). La versione del sito ora si guarda in fondo ad Altro.', '#/avvisi'],
   [160, '👆', 'Calendario: righe più facili da toccare', 'Nel calendario le righe con il giorno ("venerdì 1 gennaio · cosa fare") sono più alte: si aprono al primo tocco.', '#/calendario'],
   [159, '📚', 'Pagine lunghe accorciate', '"Cosa piantare adesso" mostra subito solo quello che si può mettere in questi giorni: "tra poco" e "non è periodo" si aprono con un tocco. In "Consigli" c\'è una casella per cercare e le colture sono raggruppate per famiglia.', '#/adesso'],
@@ -4683,6 +4717,7 @@ function viewGuida(cosa, q) {
     const prob = P.problemiDi(cosa);
     layout(c.nome, `
       <div class="testa-coltura">${immagine(cosa, 'img-coltura grande')}<div><h2>${esc(c.nome)}</h2><p class="muted piccolo">${esc(R.FAMIGLIE[c.famiglia]?.nome || '')}</p></div></div>
+      ${numeriChiave(cosa)}
       ${bottoneAiuto(cosa, '🙋 Mai piantata? Ti spiego passo per passo')}
       ${V.tipiDi(cosa).length ? `<h2 class="sez">🏷️ Tipi e varietà: cosa cambia</h2><p class="muted piccolo">Non tutte le varietà si coltivano allo stesso modo. Tocca il tuo tipo.</p>${V.tipiDi(cosa).map((t) => schedaTipo(t, false, cosa)).join('')}` : ''}
       ${lista('🌱 Come si pianta', g.impianto, 'impianto')}
@@ -4694,11 +4729,14 @@ function viewGuida(cosa, q) {
       ${[...(g.tecniche || []), 'igiene'].map((id) => { const v = G.tecnica(id); return v ? schedaTecnica(v) : ''; }).join('')}
       <div class="card" id="sez-acqua"><h2>💧 Quanta acqua</h2><p>${V.ETICHETTA_ACQUA[V.bisognoAcqua(cosa, '').livello]}. ${esc(V.bisognoAcqua(cosa, '').nota)}</p>${V.tipiDi(cosa).some((t) => t.acqua) ? `<ul class="elenco">${V.tipiDi(cosa).filter((t) => t.acqua).map((t) => `<li><strong>${esc(t.nome)}:</strong> ${V.ETICHETTA_ACQUA[t.acqua]}. ${esc(t.acquaNota)}</li>`).join('')}</ul>` : ''}</div>
       ${lista('⚠️ Da ricordare', g.attenzione, 'attenzione')}
-      ${prob.length ? `<h2 class="sez" id="sez-problemi">🩺 Problemi frequenti</h2><p class="muted piccolo">Tocca per vedere come riconoscerlo e cosa fare.</p>${prob.map(schedaProblema).join('')}${NOTA_PRODOTTI}` : ''}
+      ${prob.length ? `<h2 class="sez" id="sez-problemi">🩺 Se qualcosa non va</h2>
+        <div class="card non-va">${prob.slice(0, 6).map((x) => `<button type="button" class="nv-riga" data-nv="prob-${x.id}"><strong>${esc(x.nome)}</strong><span>${esc((x.fare && x.fare[0]) || '')}</span></button>`).join('')}</div>
+        <p class="muted piccolo">A sinistra cosa vedi, a destra la prima cosa da fare. Tocca una riga per la scheda intera.${prob.length > 6 ? ` Qui sotto ci sono tutte e ${prob.length} le schede.` : ''}</p>${prob.map(schedaProblema).join('')}${NOTA_PRODOTTI}` : ''}
       <p>${bottoneInfo(cosa, { testo: 'Quando, dove nel lotto e meteo' })}</p>
       <button class="btn secondario grande" data-go="#/guida/tecniche">Tutte le tecniche</button>`,
     { indietro: '#/guida', attivo: 'altro' });
     // arrivando da un lavoro del calendario o di Oggi: porto subito alla parte giusta
+    $app.querySelectorAll('[data-nv]').forEach((b) => (b.onclick = () => { const el = document.getElementById(b.dataset.nv); if (!el) return; if ('open' in el) el.open = true; else { const d = el.querySelector('details'); if (d) d.open = true; } el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }));
     const sezA = q && q.get('apri') && document.getElementById('sez-' + q.get('apri'));
     if (sezA) { sezA.classList.add('sez-aperta'); setTimeout(() => sezA.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150); }
     return;
@@ -4764,9 +4802,9 @@ function viewConsigli() {
   for (const [k, c] of Object.entries(R.COLTURE)) { if (!perFam.has(c.famiglia)) perFam.set(c.famiglia, []); perFam.get(c.famiglia).push([k, c]); }
   const voce = ([k, c]) => `<details class="c-voce"><summary>${c.icona} ${esc(c.nome)}</summary>
       <p>${bottoneInfo(k, { testo: 'Scheda completa: quando, dove, meteo' })}</p>
-      <p class="piccolo">${c.semina.length ? '<strong>Semina:</strong> ' + c.semina.map((m) => R.MESI[m - 1]).join(', ') + '<br>' : ''}
-      ${c.trapianto.length ? '<strong>Trapianto:</strong> ' + c.trapianto.map((m) => R.MESI[m - 1]).join(', ') + '<br>' : ''}
-      ${c.raccolta.length ? '<strong>Raccolta:</strong> ' + c.raccolta.map((m) => R.MESI[m - 1]).join(', ') : ''}</p>
+      <p class="piccolo">${c.semina.length ? '<span class="tre-punto tre-s"></span><strong>Semina:</strong> ' + mesiCorti(c.semina) + '<br>' : ''}
+      ${c.trapianto.length ? '<span class="tre-punto tre-p"></span><strong>Trapianto:</strong> ' + mesiCorti(c.trapianto) + '<br>' : ''}
+      ${c.raccolta.length ? '<span class="tre-punto tre-r"></span><strong>Raccolta:</strong> ' + mesiCorti(c.raccolta) : ''}</p>
       ${c.consigli.map((x) => `<p>💡 ${esc(x)}</p>`).join('')}
       ${c.rame ? '<p class="piccolo muted">Sensibile alla peronospora: riceve i promemoria per l\'acqua ramata.</p>' : ''}</details>`;
   layout('Consigli', `

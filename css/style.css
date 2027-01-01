@@ -1383,3 +1383,33 @@ details > summary.btn, .card > details > summary, details.card > summary { min-h
 .am-fare { margin-top: 6px; font-size: .88rem; color: var(--muted); line-height: 1.9; }
 .am-fare .link { padding: 6px 2px; font-weight: 600; min-height: 0; }
 .am-riga .parole-cosa > summary { padding: 6px 0; }
+
+/* v162: numeri chiave, "hai poco tempo", "se qualcosa non va", tre colori uguali dappertutto */
+:root { --c-semina: #3f8f4f; --c-trapianto: #cf7d17; --c-raccolta: #c4513d; }
+@media (prefers-color-scheme: dark) { :root { --c-semina: #7fd08e; --c-trapianto: #f0a94e; --c-raccolta: #ff8f7d; } }
+table.anno td i.s, .anno-leg i.s { --c: var(--c-semina) !important; }
+table.anno td i.p, .anno-leg i.p { background: var(--c-trapianto) !important; }
+table.anno td i.r, .anno-leg i.r { background: var(--c-raccolta) !important; height: 6px; }
+table.anno.uno td i.r { height: 12px; }
+@media (prefers-color-scheme: dark) { table.anno td i.p, table.anno td i.s, .anno-leg i.p, .anno-leg i.s { filter: none; } }
+.tre-punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; background: var(--muted); }
+.tre-punto.tre-s { background: var(--c-semina); } .tre-punto.tre-p { background: var(--c-trapianto); } .tre-punto.tre-r { background: var(--c-raccolta); }
+.tre-scheda { border-left: 6px solid var(--bordo); }
+.tre-scheda.tre-s { border-left-color: var(--c-semina); } .tre-scheda.tre-p { border-left-color: var(--c-trapianto); } .tre-scheda.tre-r { border-left-color: var(--c-raccolta); }
+.sett-voce.impianto { border-left: 4px solid var(--c-trapianto); } .sett-voce.raccolta { border-left: 4px solid var(--c-raccolta); }
+.numeri-chiave { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+.numeri-chiave .nc { border: 1.5px solid var(--bordo); border-radius: 10px; padding: 7px 8px; background: var(--carta); min-width: 0; }
+.numeri-chiave .nc span { display: block; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.numeri-chiave .nc strong { display: block; font-size: .95rem; line-height: 1.2; margin-top: 2px; overflow-wrap: anywhere; }
+.numeri-chiave .nc.tre-s { border-top: 4px solid var(--c-semina); } .numeri-chiave .nc.tre-p { border-top: 4px solid var(--c-trapianto); } .numeri-chiave .nc.tre-r { border-top: 4px solid var(--c-raccolta); }
+.numeri-chiave .nc.tre-s span { color: var(--c-semina); } .numeri-chiave .nc.tre-p span { color: var(--c-trapianto); } .numeri-chiave .nc.tre-r span { color: var(--c-raccolta); }
+@media (max-width: 420px) { .numeri-chiave { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.nc-seme { margin: 0 0 10px; color: var(--muted); }
+.nc-seme strong { color: var(--testo); }
+.poco-tempo { background: var(--giallo-chiaro); border: 1.5px solid color-mix(in srgb, var(--giallo) 35%, transparent); padding: 12px 14px; }
+.poco-tempo ol { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 3px; font-size: .95rem; }
+.non-va { padding: 4px 12px; }
+.nv-riga { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--bordo); padding: 10px 0; font: inherit; color: inherit; cursor: pointer; min-height: 44px; align-items: start; }
+.nv-riga:first-child { border-top: 0; }
+.nv-riga strong { color: var(--c-raccolta); font-size: .92rem; line-height: 1.25; }
+.nv-riga span { font-size: .9rem; line-height: 1.3; }
