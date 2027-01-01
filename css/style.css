@@ -1322,3 +1322,18 @@ details.proposte > summary { font-size: 1.05rem; }
 #menuAltro { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 @media (max-width: 899px) { #menuAltro .voce.larga { grid-column: 1 / -1; } }
 @media (min-width: 900px) { #menuAltro { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* v157: calendario più pulito */
+.sezioni.tre { grid-template-columns: repeat(3, 1fr); }
+.sezioni.tre button { font-size: .85rem; padding: 8px 0; min-height: 48px; }
+.schede.sotto-anno { margin-bottom: 12px; }
+.filtri-cal { margin: 0 0 12px; }
+.filtri-cal > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--carta); border: 1.5px solid var(--bordo); border-radius: 999px; padding: 8px 16px; min-height: 44px; font-weight: 700; color: var(--verde-scuro); }
+.filtri-cal > summary::-webkit-details-marker { display: none; }
+.filtri-cal > summary .muted { font-weight: 400; text-align: right; }
+.filtri-cal[open] > summary { border-radius: 16px 16px 0 0; border-bottom: 0; }
+.filtri-cal[open] { background: var(--carta); border: 1.5px solid var(--bordo); border-radius: 16px; padding: 0 12px 10px; }
+.filtri-cal[open] > summary { border: 0; padding: 8px 4px; }
+.filtri-cal .etichetta { margin: 8px 0 6px; }
+.come-si-fa { margin-top: 6px; font-size: .88rem; color: var(--muted); line-height: 1.9; }
+.come-si-fa .link { padding: 6px 2px; min-height: 0; font-weight: 600; }

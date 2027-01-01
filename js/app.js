@@ -2892,12 +2892,16 @@ function rigaFiore(f, solo) {
   return `<div class="vic bene">${f.icona} <strong>${esc(f.nome)}</strong> <span class="pill">${R.ETICHETTA_VICINATO[f.livello]}</span>
     <div class="piccolo">Vicino a: ${esc(con)}.</div><div class="piccolo">${esc(f.testo)}</div><div class="piccolo"><strong>Come:</strong> ${esc(f.come)}</div></div>`;
 }
-const schedeAdesso = (on) => `<div class="sezioni">
+// Tre scelte in cima; aromi e peperoncini sono calendari dell'anno, quindi stanno dentro "Anno"
+const schedeAdesso = (on) => { const anno = ['anno', 'aromi', 'peperoncini'].includes(on);
+  return `<div class="sezioni tre">
   <button class="${on === 'fare' ? 'on' : ''}" data-go="#/calendario"><span>✅</span>Da fare</button>
   <button class="${on === 'adesso' ? 'on' : ''}" data-go="#/adesso"><span>🌱</span>Piantare</button>
-  <button class="${on === 'anno' ? 'on' : ''}" data-go="#/adesso?vista=anno"><span>🗓️</span>Anno</button>
-  <button class="${on === 'aromi' ? 'on' : ''}" data-go="#/adesso?vista=aromi"><span>🌿</span>Aromi</button>
-  <button class="${on === 'peperoncini' ? 'on' : ''}" data-go="#/adesso?vista=peperoncini"><span>🌶️</span>Peperoncini</button></div>`;
+  <button class="${anno ? 'on' : ''}" data-go="#/adesso?vista=anno"><span>🗓️</span>Anno</button></div>
+  ${anno ? `<div class="schede sotto-anno">
+    <button class="${on === 'anno' ? 'on' : ''}" data-go="#/adesso?vista=anno">Ortaggi</button>
+    <button class="${on === 'aromi' ? 'on' : ''}" data-go="#/adesso?vista=aromi">Erbe aromatiche</button>
+    <button class="${on === 'peperoncini' ? 'on' : ''}" data-go="#/adesso?vista=peperoncini">Peperoncini</button></div>` : ''}`; };
 
 // Sezione a parte: le erbe aromatiche (dal catalogo Orto Mio). I peperoncini hanno la loro, qui sotto.
 const rigaCatalogo = (x, extra = '') => `<div class="cat-v"><strong>${esc(x.n)}</strong> ${extra}<div class="piccolo">${esc(x.nota)} <span class="muted">In vendita ${esc(x.disp)}.</span></div></div>`;
@@ -3485,7 +3489,7 @@ function viewCalendario(q) {
   const oliv = sezione() === 'oliveto';
   const vista = oliv && q.get('vista') !== 'prossimi' ? 'stagione' : q.get('vista') || 'stagione';
   const mese = Number(q.get('mese') || oggi().slice(5, 7));
-  let corpo = ''; let settimaneStagione = null; let titoloIcs = 'Orto Torvaianica';
+  let corpo = ''; let settimaneStagione = null; let titoloIcs = 'Orto Torvaianica'; let filtroParte = ''; let scelta = '';
   if (vista === 'stagione') {
     const parte = ['invernale', 'estiva'].includes(q.get('parte')) ? q.get('parte') : 'tutto';
     const lv = lottiVisibili(); const ids = new Set(lv.map((l) => l.id));
@@ -3498,12 +3502,13 @@ function viewCalendario(q) {
     const perMese = new Map();
     sett.forEach((s) => { const k = (s.settimana < oggi() ? oggi() : s.settimana).slice(0, 7); if (!perMese.has(k)) perMese.set(k, []); perMese.get(k).push(s); });
     const giornoMese = (iso) => `${Number(iso.slice(8, 10))} ${R.MESI[Number(iso.slice(5, 7)) - 1].slice(0, 3)}`;
-    corpo = `
-      <div class="parti tre basse" ${oliv ? 'hidden' : ''}>
+    filtroParte = oliv ? '' : `<div class="etichetta">Quale metà del lotto</div><div class="parti tre basse">
         <button class="parte tutto ${parte === 'tutto' ? 'on' : ''}" data-go="#/calendario?vista=stagione">Tutto</button>
         <button class="parte inv ${parte === 'invernale' ? 'on' : ''}" data-go="#/calendario?vista=stagione&parte=invernale">❄️ Invernale</button>
         <button class="parte est ${parte === 'estiva' ? 'on' : ''}" data-go="#/calendario?vista=stagione&parte=estiva">☀️ Estiva</button>
-      </div>
+      </div>`;
+    scelta = parte === 'tutto' ? 'tutto il lotto' : 'metà ' + parte;
+    corpo = `
       ${sett.length ? [...perMese.entries()].map(([k, lista], i) => { const n = lista.reduce((t, x) => t + x.voci.length, 0);
         return `<details class="card tendina mese-card" ${i === 0 ? 'open' : ''}><summary>${R.MESI[Number(k.slice(5)) - 1]} ${k.slice(0, 4)} <span class="muted piccolo">${n} ${n === 1 ? 'lavoro' : 'lavori'}</span></summary>
         ${lista.map((s) => `<div class="sett"><div class="sett-data">${s.settimana <= oggi() ? 'Questa settimana' : `Settimana del ${giornoMese(s.settimana)}`}</div>
@@ -3542,12 +3547,16 @@ function viewCalendario(q) {
       <div class="card"><h2>🧺 Raccolta</h2>${voce(lav.raccolta, 'Poco da raccogliere.')}</div>
       <p class="muted piccolo">Calendario indicativo per la costa a sud di Roma, tutto all'aperto, senza serra.</p>`;
   }
+  const nomeVista = { stagione: 'tutta la stagione', prossimi: 'prossimi 30 giorni', mesi: 'semine del mese' }[vista] || 'tutta la stagione';
   layout('Calendario', `${oliv ? '' : schedeAdesso('fare')}
-    <div class="schede">
-      <button class="${vista === 'stagione' ? 'on' : ''}" data-go="#/calendario">Stagione</button>
-      <button class="${vista === 'prossimi' ? 'on' : ''}" data-go="#/calendario?vista=prossimi">30 giorni</button>
-      ${oliv ? '' : `<button class="${vista === 'mesi' ? 'on' : ''}" data-go="#/calendario?vista=mesi">Semine</button>`}
-    </div>${corpo}`, { attivo: 'calendario' });
+    <details class="filtri-cal"><summary><span>⚙️ Filtri</span><span class="muted piccolo">${esc(nomeVista)}${scelta ? ' · ' + esc(scelta) : ''}</span></summary>
+      <div class="etichetta">Cosa guardare</div>
+      <div class="schede">
+        <button class="${vista === 'stagione' ? 'on' : ''}" data-go="#/calendario">Stagione</button>
+        <button class="${vista === 'prossimi' ? 'on' : ''}" data-go="#/calendario?vista=prossimi">30 giorni</button>
+        ${oliv ? '' : `<button class="${vista === 'mesi' ? 'on' : ''}" data-go="#/calendario?vista=mesi">Semine</button>`}
+      </div>${filtroParte}
+    </details>${corpo}`, { attivo: 'calendario' });
   const bi = document.getElementById('btnIcs');
   if (bi) bi.onclick = () => { scaricaIcs(settimaneStagione, titoloIcs); toast('File scaricato: aprilo per aggiungerlo al calendario'); };
 }
@@ -4082,6 +4091,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [157, '🗓️', 'Calendario più pulito', 'In cima restano tre scelte: Da fare, Piantare, Anno. Erbe aromatiche e peperoncini sono dentro Anno. Stagione, 30 giorni, Semine e la scelta della metà del lotto stanno nel tasto "Filtri". "Come si fa" è un rigo con i link, non più quattro tasti per ogni lavoro.', '#/calendario'],
   [156, '🗂️', 'Altro è più corto', 'Da 27 riquadri a 18, con descrizioni di poche parole. Compost, sovescio, concimi e semi sono in "Terra e semi"; prenotazioni e cassette in "Vendita"; meteo e sole insieme; guida, vicini e consigli in "Guida e consigli": dentro ci si sposta con le linguette in cima. In alto trovi le quattro voci che apri più spesso. Novità e Privacy sono in fondo alla pagina.', '#/altro'],
   [155, '✨', 'La pagina Oggi è più corta', 'Gli avvisi del meteo sono insieme, subito sotto il meteo. Ogni lavoro ha un tasto solo in vista e gli altri dietro "Altro". Se un lavoro riguarda più colture c\'è "Fatto per tutte". Le spiegazioni delle parole si aprono toccando "cosa vuol dire". Si vedono i primi cinque lavori, gli altri con un tocco.', '#/'],
   [154, '🧹', 'Due ritocchi alla pagina Oggi', 'I ritardi ora sono scritti per intero ("da 30 giorni" invece di "da 30 g", che sembrava grammi). E l\'avviso delle richieste da approvare non compare più due volte.', '#/'],
@@ -4547,7 +4557,8 @@ const SEZIONE_GUIDA = { potatura: 'taglio', legatura: 'legatura', impianto: 'imp
 function tastiComeSiFa(tipo, specie) {
   const ss = [...new Set(specie || [])].filter((k) => G.GUIDA[k] && R.COLTURE[k]); if (!ss.length) return '';
   const sez = SEZIONE_GUIDA[tipo];
-  return `<div class="riga-btn come-si-fa">${ss.slice(0, 4).map((k) => `<button type="button" class="btn secondario piccolo-btn" data-go="#/guida/${k}${sez ? '?apri=' + sez : ''}">📖 Come si fa${': ' + esc(R.COLTURE[k].nome.split(/ \(| \//)[0].toLowerCase())}</button>`).join('')}</div>`;
+  // un rigo solo, con un link per coltura: prima erano fino a quattro tasti grandi sotto ogni lavoro
+  return `<div class="come-si-fa">📖 Come si fa: ${ss.slice(0, 4).map((k) => `<button type="button" class="link" data-go="#/guida/${k}${sez ? '?apri=' + sez : ''}">${esc(R.COLTURE[k].nome.split(/ \(| \//)[0].toLowerCase())}</button>`).join(' · ')}</div>`;
 }
 function viewGuida(cosa, q) {
   const schede = (att) => `<div class="schede cinque">
