@@ -1271,3 +1271,6 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .so-passo .btn { flex: 1 1 170px; }
 ol.so-passi { padding-left: 20px; display: grid; gap: 6px; }
 #tSovescio h3 { margin-top: 16px; }
+
+/* v153: avvisi meteo automatici */
+.da-solo { flex-basis: 100%; margin-top: 2px; }

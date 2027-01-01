@@ -776,6 +776,8 @@ const giornoBreve = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('it-
 // la stessa spiegazione ("Sarchiatura = …") su quattro lavori di fila allunga la pagina: la mostro solo la prima volta
 let gia_spiegate = new Set();
 const unaVolta = (h) => (!h || gia_spiegate.has(h) ? '' : (gia_spiegate.add(h), h));
+// Gli avvisi del meteo che partono da soli come notifica (li spedisce il programma sul server, mattina e sera)
+const METEO_DA_SOLI = new Set(['meteo:caldo', 'meteo:gelo', 'meteo:vento', 'meteo:sospendi']);
 async function viewOggi() {
   gia_spiegate = new Set();
   const d = S.dati;
@@ -848,8 +850,9 @@ async function viewOggi() {
             : p.colturaId ? `<button class="btn piccolo-btn" data-go="#/coltura/${p.colturaId}">Apri</button>` : ''}
           ${(() => { const cc = p.colturaId && d.colture.find((x) => x.id === p.colturaId); return cc && G.GUIDA[cc.specie] ? `<button class="link" data-go="#/guida/${cc.specie}${SEZIONE_GUIDA[p.tipo] ? '?apri=' + SEZIONE_GUIDA[p.tipo] : ''}">📖 Come si fa</button>` : ''; })()}
           ${p.ricorrenzaId && T.eSovescio((d.ricorrenze || []).find((x) => x.id === p.ricorrenzaId) || {}) ? '<button class="link" data-go="#/terra?apri=sovescio">📖 Come si fa</button>' : ''}
-          <button class="link" data-ricorda="${esc(p.chiave)}">🔔 Ricordamelo</button>
+          ${METEO_DA_SOLI.has(p.chiave) ? (PUSH.quiAttive() ? '' : '<button class="link" data-go="#/notifiche">🔔 Attiva le notifiche</button>') : `<button class="link" data-ricorda="${esc(p.chiave)}">🔔 Ricordamelo</button>`}
           <button class="link" data-ignora="${esc(p.chiave)}">Nascondi</button>
+          ${METEO_DA_SOLI.has(p.chiave) && PUSH.quiAttive() ? '<div class="muted piccolo da-solo">🔔 Arriva da solo come notifica, a tutti: non serve fare niente.</div>' : ''}
         </div>
       </div>`).join('')).join('') : '<div class="card vuoto">Niente di urgente oggi. 🌞</div>'}
     </div><div class="oggi-b">
@@ -3996,7 +3999,7 @@ function viewNotifiche() {
         <li><strong>Quando piantare:</strong> per le colture del tuo piano l'avviso dice se il meteo è adatto, se conviene aspettare (notti fredde, pioggia forte, vento) e com'è la luna.</li>
         <li><strong>Ricordamelo:</strong> su ogni attività della pagina Oggi c'è il tasto 🔔: scegli tu quando vuoi essere avvisato.</li>
         <li><strong>Prenotazioni:</strong> un avviso appena qualcuno prenota una cassetta.</li>
-        <li><strong>Allerta meteo:</strong> la sera prima, se per domani sono previsti gelo, vento forte, pioggia forte o caldo forte.</li>
+        <li><strong>Avvisi del meteo:</strong> da soli, senza toccare niente. Il sito controlla due volte al giorno, verso le 7 e verso le 18, oggi e i due giorni dopo: se sono previsti gelo, vento forte, pioggia o caldo forte, lo scrive a tutti con il giorno. Ogni avviso arriva una volta sola.</li>
         <li><strong>Avvisi di chi gestisce il terreno:</strong> per le cose che riguardano tutti.</li></ul>
       <p class="consiglio">${(() => { try { return localStorage.getItem('orto-avvisi-auto') === '1'; } catch { return false; } })()
         ? 'Gli avvisi del mattino sono preparati per le <strong>tre settimane</strong> dopo l\'ultima volta che hai aperto il sito: arrivano anche se non lo apri. Si basano su quello che avevi segnato quel giorno, quindi ogni tanto aprilo e segna i lavori fatti.'
@@ -4044,6 +4047,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [153, '🌦️', 'Il meteo ti avvisa da solo', 'Vento forte, gelata, pioggia e caldo forte ora arrivano come notifica senza toccare niente: il sito controlla due volte al giorno, verso le 7 e verso le 18, e guarda fino a due giorni avanti. Per questi avvisi il tasto "Ricordamelo" non c\'è più: serve solo avere le notifiche attive.', '#/notifiche'],
   [152, '🌾', 'Sovescio: il concime verde', 'In "Compost, concimi e semi" c\'è la voce nuova Sovescio: cosa seminare, quanti semi servono per i tuoi metri, quando tagliare e come interrare. Se segni il tuo sovescio, anche con una data futura, il sito ti ricorda la semina, il taglio e la fine del mese di riposo.', '#/terra?apri=sovescio'],
   [151, '🔔', 'Invito ad attivare le notifiche', 'Chi ha un lotto e non ha ancora attivato le notifiche vede l\'invito a ogni ingresso, finché non le attiva. Sistemato anche il tasto "Aggiorna adesso", che dopo l\'ultima versione continuava a chiedere di aggiornare.', '#/notifiche'],
   [149, '🔔', 'Notifiche senza altre app', 'Le notifiche ora arrivano direttamente dal sito: basta toccare "Attiva" in Altro → Notifiche (sull\'iPhone il sito deve essere sulla schermata Home). Ricevi l\'avviso del mattino, i promemoria, l\'allerta meteo della sera prima e gli avvisi di chi gestisce il terreno. L\'app ntfy resta come alternativa.', '#/notifiche'],
