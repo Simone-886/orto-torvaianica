@@ -1413,3 +1413,10 @@ table.anno.uno td i.r { height: 12px; }
 .nv-riga:first-child { border-top: 0; }
 .nv-riga strong { color: var(--c-raccolta); font-size: .92rem; line-height: 1.25; }
 .nv-riga span { font-size: .9rem; line-height: 1.3; }
+
+/* v163: disegni grandi delle piante */
+.img-pianta { width: 104px; height: auto; max-height: 136px; flex: none; display: block; }
+.img-pianta.griglia { width: 100%; max-width: 92px; height: 112px; max-height: none; }
+.griglia-guida a { padding: 10px 6px 12px; justify-content: flex-end; }
+.ad-riass .testa-coltura { margin-bottom: 4px; }
+@media (min-width: 900px) { .img-pianta { width: 130px; max-height: 170px; } }

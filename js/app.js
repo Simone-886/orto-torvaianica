@@ -19,6 +19,7 @@ import { catalogoDi, ETICHETTA_COME } from './catalogo.js';
 import * as T from './terra.js';
 import { creaScena } from './scena3d.js';
 import { PAROLE, paroleIn, linkVideoParola } from './parole.js';
+import { pianta } from './piante.js';
 
 const $app = document.getElementById('app');
 // le icone disegnate prendono il posto delle emoji nei menu, ogni volta che la pagina cambia
@@ -3115,7 +3116,7 @@ async function viewAdessoSpecie(specie) {
     : ['poi', `Non è periodo${primo ? `: si parte dal ${corta(primo)}` : ''}.`];
   const rAcqua = ac.serveOra === false ? 'In questi giorni basta la pioggia.' : om ? om.acqua[0] : `${fr.nome}.`;
   layout(c.nome, `${scegliOrtaggio(specie)}
-    <div class="card ad-riass" style="border-top:6px solid ${col}"><h2>${immagine(specie, 'img-coltura media') || c.icona} ${esc(c.nome)}</h2>
+    <div class="card ad-riass" style="border-top:6px solid ${col}"><div class="testa-coltura">${pianta(specie) || immagine(specie, 'img-coltura grande') || c.icona}<div><h2>${esc(c.nome)}</h2><p class="muted piccolo">${esc(R.FAMIGLIE[c.famiglia]?.nome || '')}</p></div></div>
       ${numeriChiave(specie)}
       ${annoOrtaggio(specie)}
       <p class="ad-modo ${rAdesso[0]}"><strong>${esc(rAdesso[1])}</strong></p>
@@ -4171,6 +4172,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [163, '🎨', 'Disegni nuovi per tutti gli ortaggi', 'Ogni ortaggio ha un disegno nuovo, più ricco: la pianta intera con la terra, i frutti e le foglie vere. Per aglio, cipolla, carota, patata e gli altri che crescono sotto, si vede anche cosa c\'è sotto terra. Li trovi in Altro → Guida e consigli e in cima a ogni scheda.', '#/guida'],
   [162, '🎯', 'Schede a colpo d\'occhio', 'In cima a ogni scheda di ortaggio ci sono quattro caselle: quando si mette, a che distanza, in quanto è pronto, quanta acqua. In Oggi, se i lavori sono tanti, compare "Hai poco tempo? Bastano queste 3". Nella guida "Se qualcosa non va" mette su una riga cosa vedi e la prima cosa da fare. E i colori sono gli stessi dappertutto: verde il seme, arancio la piantina, rosso la raccolta.', '#/guida'],
   [161, '🔔', 'Il campanello: rileggi gli avvisi', 'In alto a destra c\'è un campanello: lì trovi tutto quello che il sito ti ha mandato negli ultimi 15 giorni, con il testo intero. Ha un pallino rosso quando c\'è qualcosa di nuovo, e toccando una notifica sul telefono arrivi lì. Sotto ogni avviso del meteo ci sono i link a come si fa (legare, mettere i tutori). La versione del sito ora si guarda in fondo ad Altro.', '#/avvisi'],
   [160, '👆', 'Calendario: righe più facili da toccare', 'Nel calendario le righe con il giorno ("venerdì 1 gennaio · cosa fare") sono più alte: si aprono al primo tocco.', '#/calendario'],
@@ -4716,7 +4718,7 @@ function viewGuida(cosa, q) {
     const sost = (g.sostegno || []).map(([id, nota]) => { const v = G.tecnica(id); return v ? schedaTecnica(v, nota) : ''; }).join('');
     const prob = P.problemiDi(cosa);
     layout(c.nome, `
-      <div class="testa-coltura">${immagine(cosa, 'img-coltura grande')}<div><h2>${esc(c.nome)}</h2><p class="muted piccolo">${esc(R.FAMIGLIE[c.famiglia]?.nome || '')}</p></div></div>
+      <div class="testa-coltura">${pianta(cosa) || immagine(cosa, 'img-coltura grande')}<div><h2>${esc(c.nome)}</h2><p class="muted piccolo">${esc(R.FAMIGLIE[c.famiglia]?.nome || '')}</p></div></div>
       ${numeriChiave(cosa)}
       ${bottoneAiuto(cosa, '🙋 Mai piantata? Ti spiego passo per passo')}
       ${V.tipiDi(cosa).length ? `<h2 class="sez">🏷️ Tipi e varietà: cosa cambia</h2><p class="muted piccolo">Non tutte le varietà si coltivano allo stesso modo. Tocca il tuo tipo.</p>${V.tipiDi(cosa).map((t) => schedaTipo(t, false, cosa)).join('')}` : ''}
@@ -4745,7 +4747,7 @@ function viewGuida(cosa, q) {
   layout('Guida', `${schede('ortaggi')}
     <p class="muted piccolo">Per ogni ortaggio: come si pianta, quale sostegno usare, come si lega e cosa si taglia.</p>
     <div class="griglia-guida">${Object.entries(R.COLTURE).filter(([k]) => G.GUIDA[k]).map(([k, x]) =>
-      `<a class="card" href="#/guida/${k}">${immagine(k) || `<span class="ic">${x.icona}</span>`}${esc(x.nome)}</a>`).join('')}</div>
+      `<a class="card" href="#/guida/${k}">${pianta(k, 'img-pianta griglia', true) || immagine(k) || `<span class="ic">${x.icona}</span>`}${esc(x.nome)}</a>`).join('')}</div>
     ${chiedi2}`,
   { indietro: '#/altro', attivo: 'altro' });
 }
@@ -5714,11 +5716,12 @@ async function viewBilancio(q) {
 const FAMIGLIE = [
   [['#/vendita', 'Prenotazioni'], ['#/cassette', 'Cassette']],
   [['#/meteo', 'Meteo'], ['#/sole', 'Sole e ombre']],
-  [['#/guida', 'Ortaggi'], ['#/guida/vicini', 'Vicini'], ['#/consigli', 'Consigli'], ['#/uso', 'Il sito']],
+  [['#/guida', 'Guida'], ['#/consigli', 'Consigli'], ['#/uso', 'Usare il sito']],
 ];
 function linguette() {
   if (sezione() === 'oliveto' || soloFuori()) return '';
-  const qui = '#/' + parametri().parti.join('/'); const f = FAMIGLIE.find((x) => x.some((v) => v[0] === qui));
+  const pp = parametri().parti;   // le pagine-elenco della guida (tecniche, problemi, parole, vicini) contano come "Guida"; le schede dei singoli ortaggi no
+  const qui = pp[0] === 'guida' && (pp.length === 1 || ['tecniche', 'problemi', 'parole', 'vicini'].includes(pp[1])) ? '#/guida' : '#/' + pp.join('/'); const f = FAMIGLIE.find((x) => x.some((v) => v[0] === qui));
   return f ? `<nav class="sorelle" aria-label="Pagine vicine">${f.map((v) => `<a href="${v[0]}" class="${v[0] === qui ? 'on' : ''}"${v[0] === qui ? ' aria-current="page"' : ''}>${esc(v[1])}</a>`).join('')}</nav>` : '';
 }
 // Le voci di Altro che uno apre più spesso: si contano sul telefono, per metterle in cima
