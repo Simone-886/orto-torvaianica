@@ -168,6 +168,8 @@ export function noteStorico(s, gruppo) {
     const u10 = P.map((y) => y.ultima10).filter(Boolean); const righe = [];
     if (u10.length) righe.push(`Notti fredde: l'ultima sotto i 10 gradi è arrivata di solito verso ${il(quotaDate(u10, 0.5))}, in 8 anni su 10 entro ${il(quotaDate(u10, 0.8))}, nell'anno peggiore ${il(quotaDate(u10, 1))}.`);
     righe.push(`Pioggia di maggio: ${D[12].pioggia} mm dal 1° al 10 (${forte(D[12], n)}), ${D[13].pioggia} mm dall'11 al 20 (${forte(D[13], n)}), ${D[14].pioggia} mm dal 21 al 31 (${forte(D[14], n)}).`);
+    const primi = D[12].sotto10 + D[13].sotto10;
+    if (primi >= 0.5) righe.push(`Se trapianti ai primi di maggio: in media ${notti(D[12].sotto10)} sotto i 10 gradi dal 1° al 10 e ${notti(D[13].sotto10)} dall'11 al 20. Le piantine non muoiono ma si fermano qualche giorno: un telo di tessuto non tessuto sopra, nelle prime due settimane, le ripara anche dalla pioggia battente.`);
     const f = finestraEstive(s);
     righe.push(f == null ? 'Non c\'è un periodo nettamente più tranquillo degli altri: decide il meteo della settimana.'
       : `Il periodo più tranquillo per trapiantare comincia ${dal(inizioDecade(f))}: da lì niente più notti fredde e pioggia forte rara. Guarda comunque le previsioni della settimana.`);
