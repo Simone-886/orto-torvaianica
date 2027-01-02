@@ -3757,6 +3757,9 @@ async function viewMeteo() {
     <p><a class="btn secondario" href="#/clima">📈 Com'è andata negli ultimi dieci anni</a></p>`, { indietro: '#/altro', attivo: 'altro' });
 }
 
+// Il riassunto degli anni passati, con le minime tarate sulla stazione vera più vicina
+const riassumiTarato = (giorni) => ST.riassumiStorico(giorni, ST.TARATURA);
+
 // ---------- Gli anni passati dentro le schede: "quando piantare per evitare sorprese" ----------
 // Dà il riassunto dei dieci anni se il telefono lo ha già; altrimenti lo scarica una volta e, quando arriva, ridisegna la pagina.
 function storicoPronto() {
@@ -3764,7 +3767,7 @@ function storicoPronto() {
   const s = storicoInMemoria(); if (s) return s;
   if (!storicoPronto.inCorso && !storicoPronto.fallito) {
     storicoPronto.inCorso = true; const qui = location.hash;
-    caricaStorico(ST.riassumiStorico).then((r) => { storicoPronto.inCorso = false; if (!r) storicoPronto.fallito = true; else if (location.hash === qui) render(); });
+    caricaStorico(riassumiTarato).then((r) => { storicoPronto.inCorso = false; if (!r) storicoPronto.fallito = true; else if (location.hash === qui) render(); });
   }
   return null;
 }
@@ -3802,7 +3805,7 @@ async function viewClima() {
   const op = { indietro: '#/altro', attivo: 'altro' }; const tit = 'Anni passati';
   let s = storicoInMemoria();
   if (!s) layout(tit, '<div class="card vuoto">Scarico dieci anni di meteo del terreno: ci vuole qualche secondo…</div>', op);
-  s = await caricaStorico(ST.riassumiStorico);
+  s = await caricaStorico(riassumiTarato);
   if (parametri().parti[0] !== 'clima') return;   // nel frattempo si è cambiata pagina
   if (!s) { layout(tit, '<div class="card vuoto">Non riesco a scaricare il meteo degli anni passati: serve la connessione. Riprova tra poco.</div><p><button class="btn" id="clRiprova">Riprova</button></p>', op);
     document.getElementById('clRiprova')?.addEventListener('click', () => viewClima()); return; }
@@ -3844,7 +3847,12 @@ async function viewClima() {
       <p>In questi dati la grandine non c'è: nessun archivio la registra campo per campo. Quando grandina, registra una <strong>Nota</strong> con scritto "grandine": il sito le raccoglie qui e negli anni avrai la tua statistica.</p>
       ${grandine.length ? `<ul class="elenco">${grandine.map((a) => `<li>${fData(a.data)}${a.note ? ' · ' + esc(a.note) : ''}</li>`).join('')}</ul>` : '<p class="muted piccolo">Finora nessuna grandinata segnata.</p>'}
       <p><a class="btn secondario piccolo-btn" href="#/registra">Registra una nota</a></p></div>
-    <p class="muted piccolo">Da dove vengono i numeri: archivio di <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Open-Meteo</a>, anni ${s.da}–${s.a}, nel punto del terreno. Sono dati ricostruiti dai modelli meteo, non misurati da una centralina nel campo: vicino al mare le minime vere, a livello del terreno, possono essere più basse di qualche grado. Per questo come rischio di brina conto le notti a 2 gradi o meno, non solo quelle a zero.</p>`, op);
+    <details class="card tendina"><summary>🔎 Da dove vengono i numeri <span class="muted piccolo">e quanto ci si può fidare</span></summary>
+      <p>I dati sono dell'archivio di <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Open-Meteo</a>, anni ${s.da}–${s.a}, nel punto del terreno. Non vengono da una centralina nel campo: li ricostruisce un modello meteo.</p>
+      ${s.tarato ? `<p><strong>Le minime sono state controllate con una stazione vera.</strong> Le ho confrontate giorno per giorno con le misure dell'Aeronautica a Pratica di Mare, a pochi chilometri dal terreno (2017–2025, 2.079 giorni). Il modello dava minime più alte: in media di 1,2 gradi, di 1,6 nelle notti fredde. Per questo qui le minime sono abbassate di ${virgola(s.tarato)} gradi. Così i conti tornano con la stazione: 51 notti a 2 gradi o meno contro 52 misurate, 9 gelate contro 9, e l'ultima notte sotto i 10 gradi a 3 giorni, in media, da quella vera.</p>` : ''}
+      <p><strong>Il caldo è indicativo.</strong> Le massime del modello sono vicine a quelle misurate (in media 0,4 gradi in meno), ma il conto dei giorni a 33 gradi cambia da un anno all'altro: nel 2024 il modello ne dà 14 e la stazione 4, nel 2026 30 contro 18. La tendenza però è vera anche alla stazione: circa 3 giorni l'anno fino al 2022, 18 nel 2025 e nel 2026.</p>
+      <p><strong>La pioggia non è controllata.</strong> La stazione ha misure di pioggia solo per il 2017 e metà del 2018: lì il modello era vicino (588 mm contro 702 nel 2017). I temporali locali un modello li vede male.</p>
+      <p class="muted piccolo">Come rischio di brina conto le notti a 2 gradi o meno: a livello del terreno fa più freddo che a due metri, dove si misura. Misure della stazione: <a href="https://meteostat.net/" target="_blank" rel="noopener">Meteostat</a> (dati NOAA e Aeronautica Militare).</p></details>`, op);
   document.querySelectorAll('.clima-g').forEach((g) => {
     const dove = g.parentElement.querySelector('.cl-detto');
     const mostra = (b) => { g.querySelectorAll('.cl-b.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); if (dove) { dove.textContent = b.dataset.cl; dove.classList.remove('muted'); } };
@@ -4272,6 +4280,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [168, '🎯', 'Anni passati: minime controllate con una stazione vera', 'Ho confrontato i dati del meteo degli anni passati con le misure della stazione dell\'Aeronautica a Pratica di Mare, a pochi chilometri dal terreno. Il modello dava notti troppo miti, di circa un grado e mezzo: ora è corretto. Cambia una cosa importante: le notti sotto i 10 gradi non finiscono a fine aprile ma verso metà maggio. In fondo alla pagina "Anni passati" c\'è scritto di quali numeri ci si può fidare e di quali meno.', '#/clima'],
   [167, '📈', 'Gli anni passati dentro le schede', 'In "Cosa piantare adesso" e nella scheda di ogni ortaggio c\'è un riquadro nuovo, "Sul terreno, negli ultimi 10 anni": per le estive dice quando finiscono le notti fredde e quando cala la pioggia di maggio, per cavoli e finocchi quando finisce il caldo a 30 gradi, per fave, piselli e agli quante gelate ci sono state. Così si sceglie il momento senza sorprese.', '#/adesso'],
   [166, '📈', 'Anni passati: ritocchi', 'Nella pagina del meteo degli anni passati la tabella "Anno per anno" ora sta tutta nello schermo, e nel grafico delle temperature il numero della minima non finisce più sulla riga in basso.', '#/clima'],
   [165, '📈', 'Il meteo degli ultimi dieci anni', 'In Altro → Meteo c\'è la linguetta nuova "Anni passati": gelate e brina, quando finiscono le notti fredde, fine maggio contro inizio giugno, caldo, pioggia e vento degli ultimi dieci anni sul terreno. Serve a capire come vanno davvero le stagioni e quando conviene piantare. La grandine non è nei dati: se la segni con una Nota, il sito la raccoglie lì.', '#/clima'],

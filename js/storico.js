@@ -7,6 +7,13 @@ export const MESI_CORTI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago
 // Soglie usate nei conti (gradi, millimetri, km/h)
 export const SOGLIE = { gelata: 0, brina: 2, notteFredda: 10, notteFresca: 12, caldo: 30, moltoCaldo: 33, pioggiaForte: 20, diluvio: 30, vento: 50 };
 
+// Taratura delle minime. Il modello dell'archivio, confrontato giorno per giorno con le misure della stazione dell'Aeronautica
+// a Pratica di Mare (2017–2025, 2.079 giorni con la minima misurata), dà minime più alte: in media di 1,2 gradi, di 1,6 nelle notti fredde.
+// Con 1,5 gradi in meno i conti tornano con la stazione: 51 notti a 2 gradi o meno contro 52 misurate, 9 gelate contro 9,
+// e l'ultima notte sotto i 10 gradi cade in media a 3 giorni da quella vera (senza taratura: 17 giorni prima).
+// `notti` vale per soglie, date e punte; `medie` (gennaio…dicembre) per la minima media del mese.
+export const TARATURA = { notti: 1.5, medie: [0.8, 1.1, 1.4, 1.3, 1.6, 1.6, 1.6, 1.5, 1.0, 0.9, 0.6, 0.5], fonte: 'Pratica di Mare 2017–2025' };
+
 const uno = (x) => (x == null ? null : Math.round(x * 10) / 10);
 // 'MM-GG' -> numero del giorno nell'anno (anno non bisestile) e ritorno
 const nGiorno = (mg) => { const [m, g] = mg.split('-').map(Number); return Math.round((Date.UTC(2001, m - 1, g) - Date.UTC(2001, 0, 1)) / 86400000); };
@@ -26,9 +33,9 @@ export function quotaDate(lista, q) {
 
 /**
  * Riassume una serie di giorni dell'archivio (campi come li dà Open-Meteo: time, temperature_2m_min, temperature_2m_max, precipitation_sum, wind_gusts_10m_max).
- * Conta solo gli anni completi.
+ * Conta solo gli anni completi. Con `taratura` le minime vengono abbassate come misurato sulla stazione vicina (vedi TARATURA).
  */
-export function riassumiStorico(d) {
+export function riassumiStorico(d, taratura = null) {
   const T = d.time || []; const tmin = d.temperature_2m_min || []; const tmax = d.temperature_2m_max || []; const pio = d.precipitation_sum || []; const raf = d.wind_gusts_10m_max || null;
   const conta = {}; T.forEach((t, i) => { if (tmin[i] != null) conta[t.slice(0, 4)] = (conta[t.slice(0, 4)] || 0) + 1; });
   const anni = Object.keys(conta).filter((a) => conta[a] >= 350).map(Number).sort((a, b) => a - b); const n = anni.length;
@@ -40,14 +47,16 @@ export function riassumiStorico(d) {
   for (let i = 0; i < T.length; i++) {
     const t = T[i]; const a = Number(t.slice(0, 4)); const y = Y[a]; if (!y) continue;
     const m = Number(t.slice(5, 7)); const g = Number(t.slice(8, 10)); const mg = t.slice(5); const mm = M[m - 1]; const dd = D[(m - 1) * 3 + Math.min(2, Math.floor((g - 1) / 10))];
-    const lo = tmin[i]; const hi = tmax[i]; const p = pio[i]; const r = raf ? raf[i] : null;
+    const grezza = tmin[i]; const hi = tmax[i]; const p = pio[i]; const r = raf ? raf[i] : null;
+    const lo = grezza == null ? null : grezza - (taratura ? taratura.notti : 0);              // per soglie, date e punte
+    const loMedia = grezza == null ? null : grezza - (taratura ? taratura.medie[m - 1] : 0);   // per le medie
     if (lo != null) {
       if (lo <= SOGLIE.gelata) y.gelate++;
       if (lo <= SOGLIE.brina) { y.brina++; if (m <= 6) y.ultimaBrina = mg; else if (!y.primaBrina) y.primaBrina = mg; }
       if (m <= 7) { if (lo < SOGLIE.notteFredda) y.ultima10 = mg; if (lo < SOGLIE.notteFresca) y.ultima12 = mg; }
       if (!y.min || lo < y.min[0]) y.min = [lo, mg];
-      mm.smin += lo; mm.nmin++; if (!mm.recMin || lo < mm.recMin[0]) mm.recMin = [lo, a];
-      dd.smin += lo; dd.n++; if (lo < SOGLIE.notteFredda) dd.sotto10++;
+      mm.smin += loMedia; mm.nmin++; if (!mm.recMin || lo < mm.recMin[0]) mm.recMin = [lo, a];
+      dd.smin += loMedia; dd.n++; if (lo < SOGLIE.notteFredda) dd.sotto10++;
     }
     if (hi != null) {
       if (hi >= SOGLIE.caldo) { y.caldi30++; if (!y.primo30) y.primo30 = mg; mm.g30++; dd.sopra30++; }
@@ -63,7 +72,7 @@ export function riassumiStorico(d) {
     if (r != null && r >= SOGLIE.vento) { y.vento50++; mm.v50++; }
   }
   return {
-    da: anni[0], a: anni[n - 1], n, vento: Boolean(raf),
+    da: anni[0], a: anni[n - 1], n, vento: Boolean(raf), tarato: taratura ? taratura.notti : 0,
     perAnno: anni.map((a) => { const y = Y[a]; return { ...y, pioggia: Math.round(y.pioggia), piuPiovoso: y.piuPiovoso && [Math.round(y.piuPiovoso[0]), y.piuPiovoso[1]], min: y.min && [uno(y.min[0]), y.min[1]], max: y.max && [uno(y.max[0]), y.max[1]] }; }),
     mesi: M.map((x) => ({ tmin: uno(x.nmin ? x.smin / x.nmin : null), tmax: uno(x.nmax ? x.smax / x.nmax : null), pioggia: Math.round(x.pio / n), gPioggia: uno(x.gp / n), g30: uno(x.g30 / n), v50: uno(x.v50 / n),
       recMin: x.recMin && [uno(x.recMin[0]), x.recMin[1]], recMax: x.recMax && [uno(x.recMax[0]), x.recMax[1]] })),
@@ -112,7 +121,7 @@ export function frasiStorico(s) {
   // caldo
   const m33 = P.reduce((t, y) => t + y.caldi33, 0) / n; const p30 = P.map((y) => y.primo30).filter(Boolean);
   const piuCaldo = s.mesi.reduce((b, x, i) => (x.tmax > s.mesi[b].tmax ? i : b), 0);
-  f.push(['🔥', 'Il caldo', `Il mese più caldo è ${MESI[piuCaldo]}, con massime medie di ${Math.round(s.mesi[piuCaldo].tmax)} gradi. I giorni a 33 gradi o più sono stati in media ${Math.round(m33)} l'anno.`
+  f.push(['🔥', 'Il caldo', `Il mese più caldo è ${MESI[piuCaldo]}, con massime medie di ${Math.round(s.mesi[piuCaldo].tmax)} gradi. I giorni a 33 gradi o più sono stati in media ${Math.round(m33)} l'anno (numero indicativo: vedi in fondo).`
     + (p30.length ? ` Il primo giorno a 30 gradi arriva di solito verso ${il(quotaDate(p30, 0.5))}.` : '')]);
   // pioggia
   const piuP = s.mesi.reduce((b, x, i) => (x.pioggia > s.mesi[b].pioggia ? i : b), 0); const menoP = s.mesi.reduce((b, x, i) => (x.pioggia < s.mesi[b].pioggia ? i : b), 0);

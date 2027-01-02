@@ -112,7 +112,8 @@ export async function caricaClima(lat, lon, riassumi) {
 }
 
 // Il meteo degli ultimi dieci anni sul terreno (archivio Open-Meteo): si scarica una volta, si riassume e si tiene il riassunto per un mese.
-const CHIAVE_STORICO = 'orto-storico-v1';
+const CHIAVE_STORICO = 'orto-storico-v2';   // v2: minime tarate sulla stazione di Pratica di Mare
+try { localStorage.removeItem('orto-storico-v1'); } catch { /* ignora */ }
 export function storicoInMemoria() { try { return JSON.parse(localStorage.getItem(CHIAVE_STORICO) || 'null'); } catch { return null; } }
 export async function caricaStorico(riassumi, { forza = false } = {}) {
   const gia = storicoInMemoria(); const fine = new Date().getFullYear() - 1;
