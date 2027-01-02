@@ -110,3 +110,27 @@ export async function caricaClima(lat, lon, riassumi) {
     return cl;
   } catch { return gia || null; }
 }
+
+// Il meteo degli ultimi dieci anni sul terreno (archivio Open-Meteo): si scarica una volta, si riassume e si tiene il riassunto per un mese.
+const CHIAVE_STORICO = 'orto-storico-v1';
+export function storicoInMemoria() { try { return JSON.parse(localStorage.getItem(CHIAVE_STORICO) || 'null'); } catch { return null; } }
+export async function caricaStorico(riassumi, { forza = false } = {}) {
+  const gia = storicoInMemoria(); const fine = new Date().getFullYear() - 1;
+  if (!forza && gia && gia.a === fine && Date.now() - gia.preso < 30 * 86400000) return gia;
+  const chiedi = async (campi) => {
+    const p = new URLSearchParams({ latitude: CONFIG.latitudine, longitude: CONFIG.longitudine, start_date: `${fine - 9}-01-01`, end_date: `${fine}-12-31`, daily: campi, timezone: 'auto', wind_speed_unit: 'kmh' });
+    const risp = await fetch('https://archive-api.open-meteo.com/v1/archive?' + p.toString());
+    if (!risp.ok) throw new Error('storico ' + risp.status);
+    const j = await risp.json(); if (!j.daily || !j.daily.time || j.daily.time.length < 700) throw new Error('storico vuoto');
+    return j.daily;
+  };
+  try {
+    let giorni;
+    try { giorni = await chiedi('temperature_2m_min,temperature_2m_max,precipitation_sum,wind_gusts_10m_max'); }
+    catch { giorni = await chiedi('temperature_2m_min,temperature_2m_max,precipitation_sum'); } // se le raffiche non ci sono, almeno temperature e pioggia
+    const s = riassumi(giorni); if (!s) throw new Error('storico incompleto');
+    const con = { ...s, preso: Date.now() };
+    try { localStorage.setItem(CHIAVE_STORICO, JSON.stringify(con)); } catch { /* ignora */ }
+    return con;
+  } catch { return gia ? { ...gia, vecchio: true } : null; }
+}

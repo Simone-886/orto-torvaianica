@@ -6,7 +6,8 @@ import { vesti, icona } from './icone.js';
 import * as NT from './ntfy.js';
 import * as PUSH from './push.js';
 import { CONFIG } from './config.js';
-import { caricaMeteo, caricaMeteoLuogo, caricaClima, climaInMemoria, caricaVentoOrario, descriviCodice } from './meteo.js';
+import { caricaMeteo, caricaMeteoLuogo, caricaClima, climaInMemoria, caricaVentoOrario, descriviCodice, caricaStorico, storicoInMemoria } from './meteo.js';
+import * as ST from './storico.js';
 import * as R from './regole.js';
 import * as Sole from './sole.js';
 import * as G from './guida.js';
@@ -341,7 +342,7 @@ function viewComeSiUsa() {
 const senzaAccenti = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const idVoce = (pre, s) => pre + '-' + senzaAccenti(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const taglia = (s, n) => { const t = String(s || ''); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
-const SOLO_ORTO = ['#/terra?apri=compost', '#/terra?apri=sovescio', '#/acqua', '#/terra?apri=scorte', '#/guida/vicini', '#/adesso', '#/risparmiare', '#/terra', '#/vendita', '#/cassette', '#/dove', '#/eventi', '#/consigli', '#/sole', '#/piantato'];
+const SOLO_ORTO = ['#/terra?apri=compost', '#/terra?apri=sovescio', '#/acqua', '#/terra?apri=scorte', '#/guida/vicini', '#/adesso', '#/risparmiare', '#/terra', '#/vendita', '#/cassette', '#/dove', '#/eventi', '#/consigli', '#/sole', '#/clima', '#/piantato'];
 // le pagine e le parole con cui uno le cerca: [icona, titolo, due parole, indirizzo, parole in più]
 const CERCA_PAGINE = [
   ['🏠', 'Oggi', 'Il meteo, le cose da fare e cosa puoi piantare questa settimana', '#/', 'home inizio lavori da fare'],
@@ -353,6 +354,7 @@ const CERCA_PAGINE = [
   ['🌶️', 'Peperoncini', 'Quando si piantano, come si tengono e le varietà per piccantezza', '#/adesso?vista=peperoncini', 'peperoncino piccante piccanti habanero quando piantare seminare'],
   ['📅', 'Calendario', 'I lavori dei prossimi mesi, settimana per settimana', '#/calendario', 'mesi date scadenze settimana'],
   ['🌦️', 'Meteo', 'Gli ultimi sette giorni e i prossimi sette', '#/meteo', 'pioggia temperatura vento previsioni tempo gelo caldo'],
+  ['📈', 'Il meteo degli anni passati', 'Gelate, notti fredde, caldo e pioggia degli ultimi dieci anni: quando conviene piantare', '#/clima', 'statistica statistiche storico clima gelate gelata gelo brina grandine grandinate temperature stagioni anni passati quando piantare'],
   ['☀️', 'Sole sul terreno', 'Come si muovono luce e ombre, ora per ora', '#/sole', 'ombra ombre luce'],
   ['🔔', 'Notifiche', 'Un avviso sul telefono con i lavori del giorno, all\'ora che scegli', '#/notifiche', 'avvisi promemoria ricordamelo ora telefono attiva allerta meteo avviso a tutti'],
   ['📊', 'I miei raccolti', 'Quanto hai raccolto, per mese e per ortaggio, con i grafici', '#/raccolti', 'grafici chili storico'],
@@ -596,6 +598,7 @@ async function render() {
     if (a === 'cassetta') return viewFormCassetta(b === 'nuova' ? null : b, q);
     if (a === 'calendario') return viewCalendario(q);
     if (a === 'meteo') return viewMeteo();
+    if (a === 'clima') return viewClima();
     if (a === 'guida') return viewGuida(b, q);
     if (a === 'posto') return viewNuovoPosto(q);
     if (a === 'correggi') return viewCorreggi(q);
@@ -3749,7 +3752,84 @@ async function viewMeteo() {
       <thead><tr><th>Giorno</th><th></th><th>Min/Max</th><th>Pioggia</th><th>Raffiche km/h</th><th>ET0 mm</th></tr></thead>
       <tbody>${m.giorni.map(riga).join('')}</tbody></table></div>
     <p class="muted piccolo">Ultimi 7 giorni e prossimi 7 sul terreno. ET0 = acqua che il terreno e le piante perdono in un giorno (1 mm = 1 litro per m²).
-      Dati <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>`, { indietro: '#/altro', attivo: 'altro' });
+      Dati <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+    <p><a class="btn secondario" href="#/clima">📈 Com'è andata negli ultimi dieci anni</a></p>`, { indietro: '#/altro', attivo: 'altro' });
+}
+
+// ---------- Il meteo degli anni passati: gelate, notti fredde, caldo, pioggia. Serve a capire le stagioni e quando piantare ----------
+const virgola = (x) => (x == null ? '–' : String(x).replace('.', ','));
+function graficoClima(mesi, tipo) {
+  const L = 340; const H = 168; const sx = 28; const dx = 334; const su = 12; const giu = 140; const passo = (dx - sx) / 12; const largo = 14;
+  const caldo = tipo === 'temp';
+  const lo = caldo ? Math.floor((Math.min(...mesi.map((m) => m.tmin)) - 1) / 5) * 5 : 0;
+  const hi = caldo ? Math.ceil((Math.max(...mesi.map((m) => m.tmax)) + 1) / 5) * 5 : Math.max(20, Math.ceil(Math.max(...mesi.map((m) => m.pioggia)) / 20) * 20);
+  const y = (v) => giu - ((v - lo) / (hi - lo)) * (giu - su);
+  const tacche = []; for (let v = lo; v <= hi; v += caldo ? 5 : (hi > 120 ? 40 : 20)) tacche.push(v);
+  const iMax = mesi.reduce((b, m, i) => ((caldo ? m.tmax > mesi[b].tmax : m.pioggia > mesi[b].pioggia) ? i : b), 0);
+  const iMin = caldo ? mesi.reduce((b, m, i) => (m.tmin < mesi[b].tmin ? i : b), 0) : -1;
+  return `<svg viewBox="0 0 ${L} ${H}" class="grafico clima-g" role="img" aria-label="${caldo ? 'Temperature medie mese per mese: di notte e di giorno' : 'Pioggia media mese per mese'}">
+    ${tacche.map((v) => `<line class="g-griglia${caldo && v === 10 ? ' cl-dieci' : ''}" x1="${sx}" y1="${y(v)}" x2="${dx}" y2="${y(v)}"/><text class="g-asse dx" x="${sx - 4}" y="${y(v) + 3}">${v}${caldo ? '°' : ''}</text>`).join('')}
+    ${mesi.map((m, i) => { const cx = sx + passo * (i + 0.5); const alto = caldo ? y(m.tmax) : y(m.pioggia); const basso = caldo ? y(m.tmin) : giu;
+      const testo = caldo ? `${R.MESI[i]}: di notte ${virgola(m.tmin)}°, di giorno ${virgola(m.tmax)}° (in media)` : `${R.MESI[i]}: ${m.pioggia} mm in ${virgola(m.gPioggia)} giorni di pioggia (in media)`;
+      return `<g class="g-barra cl-b" tabindex="0" data-cl="${esc(testo)}"><title>${esc(testo)}</title>
+        <rect x="${cx - passo / 2}" y="${su}" width="${passo}" height="${giu - su + 16}" fill="transparent"/>
+        <rect class="${caldo ? 'cl-temp' : 'cl-pioggia'}" x="${cx - largo / 2}" y="${alto}" width="${largo}" height="${Math.max(2, basso - alto)}" rx="4"/>
+        ${i === iMax ? `<text class="g-valore" x="${cx}" y="${alto - 4}">${caldo ? Math.round(m.tmax) + '°' : m.pioggia}</text>` : ''}
+        ${i === iMin ? `<text class="g-valore" x="${cx}" y="${basso + 11}">${Math.round(m.tmin)}°</text>` : ''}
+        <text class="g-asse" x="${cx}" y="${giu + 24}">${ST.MESI_CORTI[i]}</text></g>`; }).join('')}
+    <line class="g-base" x1="${sx}" y1="${giu}" x2="${dx}" y2="${giu}"/></svg>`;
+}
+async function viewClima() {
+  const op = { indietro: '#/altro', attivo: 'altro' }; const tit = 'Anni passati';
+  let s = storicoInMemoria();
+  if (!s) layout(tit, '<div class="card vuoto">Scarico dieci anni di meteo del terreno: ci vuole qualche secondo…</div>', op);
+  s = await caricaStorico(ST.riassumiStorico);
+  if (parametri().parti[0] !== 'clima') return;   // nel frattempo si è cambiata pagina
+  if (!s) { layout(tit, '<div class="card vuoto">Non riesco a scaricare il meteo degli anni passati: serve la connessione. Riprova tra poco.</div><p><button class="btn" id="clRiprova">Riprova</button></p>', op);
+    document.getElementById('clRiprova')?.addEventListener('click', () => viewClima()); return; }
+  const n = s.n; const frasi = ST.frasiStorico(s);
+  const dec = (i) => s.decadi[i];
+  const rigaPrim = (i) => `<tr><td>${ST.nomeDecade(i)}</td><td>${virgola(dec(i).sotto10)}</td><td>${dec(i).pioggia} mm</td><td>${dec(i).anniForti ? dec(i).anniForti + ' su ' + n : 'mai'}</td></tr>`;
+  const rigaAut = (i) => `<tr><td>${ST.nomeDecade(i)}</td><td>${virgola(dec(i).sopra30)}</td><td>${dec(i).pioggia} mm</td><td>${dec(i).anniForti ? dec(i).anniForti + ' su ' + n : 'mai'}</td></tr>`;
+  const dm = (mg) => (mg ? `${Number(mg.slice(3))} ${ST.MESI_CORTI[Number(mg.slice(0, 2)) - 1]}` : '–');
+  const grandine = (S.dati?.attivita || []).filter((a) => /grandin/i.test(a.note || '')).sort((a, b) => (a.data < b.data ? 1 : -1));
+  layout(tit, `
+    <p class="muted piccolo">Il meteo sul terreno dal ${s.da} al ${s.a}, per capire come vanno davvero le stagioni e quando conviene piantare.${s.vecchio ? ' Non sono riuscito ad aggiornare: questi sono i dati scaricati l\'ultima volta.' : ''}</p>
+    <div class="card clima-breve"><h2>In breve</h2>
+      ${frasi.map(([ic, t, tx]) => `<div class="cl-frase"><span class="cl-ic" aria-hidden="true">${ic}</span><div><strong>${esc(t)}</strong><p>${esc(tx)}</p></div></div>`).join('')}</div>
+    <div class="card"><h2>🌡️ Temperature, mese per mese</h2>
+      <p class="muted piccolo">Ogni colonna va dalla minima media della notte alla massima media del giorno. La riga tratteggiata segna i 10 gradi.</p>
+      ${graficoClima(s.mesi, 'temp')}<p class="cl-detto muted piccolo" id="clTemp" aria-live="polite">Tocca una colonna per leggere i numeri.</p></div>
+    <div class="card"><h2>🌧️ Pioggia, mese per mese</h2>
+      <p class="muted piccolo">Millimetri in un mese, in media. 1 mm è un litro d'acqua per metro quadro.</p>
+      ${graficoClima(s.mesi, 'pioggia')}<p class="cl-detto muted piccolo" id="clPioggia" aria-live="polite">Tocca una colonna per leggere i numeri.</p></div>
+    <div class="clima-tendine">
+    <details class="card tendina"><summary>🍅 Primavera: quando mettere le estive <span class="muted piccolo">da aprile a giugno, dieci giorni per volta</span></summary>
+      <div class="tabella-scroll"><table class="meteo-tab clima-tab"><thead><tr><th>Periodo</th><th>Notti sotto 10°</th><th>Pioggia</th><th>Anni con pioggia forte</th></tr></thead>
+      <tbody>${[9, 10, 11, 12, 13, 14, 15, 16].map(rigaPrim).join('')}</tbody></table></div>
+      <p class="muted piccolo">Notti sotto 10°: quante ce ne sono state in media in quei dieci giorni. Pioggia forte: almeno un giorno con 20 mm o più.</p></details>
+    <details class="card tendina"><summary>🥦 Fine estate: quando mettere le invernali <span class="muted piccolo">da agosto a metà ottobre</span></summary>
+      <div class="tabella-scroll"><table class="meteo-tab clima-tab"><thead><tr><th>Periodo</th><th>Giorni a 30° o più</th><th>Pioggia</th><th>Anni con pioggia forte</th></tr></thead>
+      <tbody>${[21, 22, 23, 24, 25, 26, 27].map(rigaAut).join('')}</tbody></table></div>
+      <p class="muted piccolo">Cavoli, finocchi e insalate trapiantati con giornate a 30 gradi soffrono: serve ombra e acqua tutti i giorni finché non attecchiscono.</p></details>
+    <details class="card tendina"><summary>📅 Mese per mese <span class="muted piccolo">medie e punte di ${n} anni</span></summary>
+      <div class="tabella-scroll"><table class="meteo-tab clima-tab"><thead><tr><th>Mese</th><th>Notte</th><th>Giorno</th><th>Pioggia</th><th>Giorni di pioggia</th>${s.vento ? '<th>Giorni di vento forte</th>' : ''}<th>Notte più fredda</th><th>Giorno più caldo</th></tr></thead>
+      <tbody>${s.mesi.map((m, i) => `<tr><td>${R.MESI[i]}</td><td>${virgola(m.tmin)}°</td><td><strong>${virgola(m.tmax)}°</strong></td><td>${m.pioggia} mm</td><td>${virgola(m.gPioggia)}</td>${s.vento ? `<td>${virgola(m.v50)}</td>` : ''}<td>${m.recMin ? virgola(m.recMin[0]) + '° <span class="muted piccolo">' + m.recMin[1] + '</span>' : '–'}</td><td>${m.recMax ? virgola(m.recMax[0]) + '° <span class="muted piccolo">' + m.recMax[1] + '</span>' : '–'}</td></tr>`).join('')}</tbody></table></div>
+      ${s.vento ? '<p class="muted piccolo">Vento forte: raffiche a 50 km/h o più.</p>' : ''}</details>
+    <details class="card tendina"><summary>🗓️ Anno per anno <span class="muted piccolo">dal ${s.da} al ${s.a}</span></summary>
+      <div class="tabella-scroll"><table class="meteo-tab clima-tab"><thead><tr><th>Anno</th><th>Notti a 0° o meno</th><th>Notti a 2° o meno</th><th>Ultima notte sotto 10°</th><th>Giorni a 33° o più</th><th>Pioggia</th><th>Giorno più piovoso</th></tr></thead>
+      <tbody>${[...s.perAnno].reverse().map((y) => `<tr><td><strong>${y.anno}</strong></td><td>${y.gelate}</td><td>${y.brina}</td><td>${dm(y.ultima10)}</td><td>${y.caldi33}</td><td>${y.pioggia} mm</td><td>${y.piuPiovoso ? y.piuPiovoso[0] + ' mm <span class="muted piccolo">' + dm(y.piuPiovoso[1]) + '</span>' : '–'}</td></tr>`).join('')}</tbody></table></div></details>
+    </div>
+    <div class="card"><h2>🧊 Grandine</h2>
+      <p>In questi dati la grandine non c'è: nessun archivio la registra campo per campo. Quando grandina, registra una <strong>Nota</strong> con scritto "grandine": il sito le raccoglie qui e negli anni avrai la tua statistica.</p>
+      ${grandine.length ? `<ul class="elenco">${grandine.map((a) => `<li>${fData(a.data)}${a.note ? ' · ' + esc(a.note) : ''}</li>`).join('')}</ul>` : '<p class="muted piccolo">Finora nessuna grandinata segnata.</p>'}
+      <p><a class="btn secondario piccolo-btn" href="#/registra">Registra una nota</a></p></div>
+    <p class="muted piccolo">Da dove vengono i numeri: archivio di <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Open-Meteo</a>, anni ${s.da}–${s.a}, nel punto del terreno. Sono dati ricostruiti dai modelli meteo, non misurati da una centralina nel campo: vicino al mare le minime vere, a livello del terreno, possono essere più basse di qualche grado. Per questo come rischio di brina conto le notti a 2 gradi o meno, non solo quelle a zero.</p>`, op);
+  document.querySelectorAll('.clima-g').forEach((g) => {
+    const dove = g.parentElement.querySelector('.cl-detto');
+    const mostra = (b) => { g.querySelectorAll('.cl-b.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); if (dove) { dove.textContent = b.dataset.cl; dove.classList.remove('muted'); } };
+    g.querySelectorAll('.cl-b').forEach((b) => { b.addEventListener('click', () => mostra(b)); b.addEventListener('mouseenter', () => mostra(b)); b.addEventListener('focus', () => mostra(b)); });
+  });
 }
 
 // ---------------------------------------------------------------------
@@ -4172,6 +4252,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [165, '📈', 'Il meteo degli ultimi dieci anni', 'In Altro → Meteo c\'è la linguetta nuova "Anni passati": gelate e brina, quando finiscono le notti fredde, fine maggio contro inizio giugno, caldo, pioggia e vento degli ultimi dieci anni sul terreno. Serve a capire come vanno davvero le stagioni e quando conviene piantare. La grandine non è nei dati: se la segni con una Nota, il sito la raccoglie lì.', '#/clima'],
   [164, '🥒', 'Cetrioli sulla rete inclinata', 'Nella guida c\'è un sostegno nuovo per i cetrioli: cinque pali e una rete inclinata. I cetrioli pendono sotto e si raccolgono in piedi; sotto, all\'ombra, ci sta una fila di lattuga. Trovi il disegno, le misure e come montarla perché regga al vento.', '#/guida/tecniche?apri=tec-rete_inclinata'],
   [163, '🎨', 'Disegni nuovi per tutti gli ortaggi', 'Ogni ortaggio ha un disegno nuovo, più ricco: la pianta intera con la terra, i frutti e le foglie vere. Per aglio, cipolla, carota, patata e gli altri che crescono sotto, si vede anche cosa c\'è sotto terra. Li trovi in Altro → Guida e consigli e in cima a ogni scheda.', '#/guida'],
   [162, '🎯', 'Schede a colpo d\'occhio', 'In cima a ogni scheda di ortaggio ci sono quattro caselle: quando si mette, a che distanza, in quanto è pronto, quanta acqua. In Oggi, se i lavori sono tanti, compare "Hai poco tempo? Bastano queste 3". Nella guida "Se qualcosa non va" mette su una riga cosa vedi e la prima cosa da fare. E i colori sono gli stessi dappertutto: verde il seme, arancio la piantina, rosso la raccolta.', '#/guida'],
@@ -5716,7 +5797,7 @@ async function viewBilancio(q) {
 // Pagine "sorelle": nel menu Altro sono un riquadro solo, e dentro ci si sposta con le linguette in cima
 const FAMIGLIE = [
   [['#/vendita', 'Prenotazioni'], ['#/cassette', 'Cassette']],
-  [['#/meteo', 'Meteo'], ['#/sole', 'Sole e ombre']],
+  [['#/meteo', 'Meteo'], ['#/clima', 'Anni passati'], ['#/sole', 'Sole e ombre']],
   [['#/guida', 'Guida'], ['#/consigli', 'Consigli'], ['#/uso', 'Usare il sito']],
 ];
 function linguette() {
