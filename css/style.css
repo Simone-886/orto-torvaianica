@@ -1438,3 +1438,7 @@ table.anno.uno td i.r { height: 12px; }
 .clima-tab td:first-child, .clima-tab th:first-child { position: sticky; left: 0; background: var(--carta); }
 .clima-tab th { white-space: normal; min-width: 64px; vertical-align: bottom; }
 @media (prefers-color-scheme: dark) { .clima-g .cl-temp { fill: #f0a55a; } }
+/* v166 */
+.clima-tab.stretta { font-size: .85rem; }
+.clima-tab.stretta th { min-width: 0; font-size: .72rem; padding: 6px 4px; }
+.clima-tab.stretta td { padding: 8px 4px; }

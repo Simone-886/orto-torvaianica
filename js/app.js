@@ -3761,7 +3761,7 @@ const virgola = (x) => (x == null ? '–' : String(x).replace('.', ','));
 function graficoClima(mesi, tipo) {
   const L = 340; const H = 168; const sx = 28; const dx = 334; const su = 12; const giu = 140; const passo = (dx - sx) / 12; const largo = 14;
   const caldo = tipo === 'temp';
-  const lo = caldo ? Math.floor((Math.min(...mesi.map((m) => m.tmin)) - 1) / 5) * 5 : 0;
+  const lo = caldo ? Math.floor((Math.min(...mesi.map((m) => m.tmin)) - 3) / 5) * 5 : 0;   // tre gradi di margine sotto: ci sta il numero della minima
   const hi = caldo ? Math.ceil((Math.max(...mesi.map((m) => m.tmax)) + 1) / 5) * 5 : Math.max(20, Math.ceil(Math.max(...mesi.map((m) => m.pioggia)) / 20) * 20);
   const y = (v) => giu - ((v - lo) / (hi - lo)) * (giu - su);
   const tacche = []; for (let v = lo; v <= hi; v += caldo ? 5 : (hi > 120 ? 40 : 20)) tacche.push(v);
@@ -3815,10 +3815,11 @@ async function viewClima() {
     <details class="card tendina"><summary>📅 Mese per mese <span class="muted piccolo">medie e punte di ${n} anni</span></summary>
       <div class="tabella-scroll"><table class="meteo-tab clima-tab"><thead><tr><th>Mese</th><th>Notte</th><th>Giorno</th><th>Pioggia</th><th>Giorni di pioggia</th>${s.vento ? '<th>Giorni di vento forte</th>' : ''}<th>Notte più fredda</th><th>Giorno più caldo</th></tr></thead>
       <tbody>${s.mesi.map((m, i) => `<tr><td>${R.MESI[i]}</td><td>${virgola(m.tmin)}°</td><td><strong>${virgola(m.tmax)}°</strong></td><td>${m.pioggia} mm</td><td>${virgola(m.gPioggia)}</td>${s.vento ? `<td>${virgola(m.v50)}</td>` : ''}<td>${m.recMin ? virgola(m.recMin[0]) + '° <span class="muted piccolo">' + m.recMin[1] + '</span>' : '–'}</td><td>${m.recMax ? virgola(m.recMax[0]) + '° <span class="muted piccolo">' + m.recMax[1] + '</span>' : '–'}</td></tr>`).join('')}</tbody></table></div>
-      ${s.vento ? '<p class="muted piccolo">Vento forte: raffiche a 50 km/h o più.</p>' : ''}</details>
+      <p class="muted piccolo">Sul telefono scorri la tabella di lato per vedere tutte le colonne.${s.vento ? ' Vento forte: raffiche a 50 km/h o più.' : ''}</p></details>
     <details class="card tendina"><summary>🗓️ Anno per anno <span class="muted piccolo">dal ${s.da} al ${s.a}</span></summary>
-      <div class="tabella-scroll"><table class="meteo-tab clima-tab"><thead><tr><th>Anno</th><th>Notti a 0° o meno</th><th>Notti a 2° o meno</th><th>Ultima notte sotto 10°</th><th>Giorni a 33° o più</th><th>Pioggia</th><th>Giorno più piovoso</th></tr></thead>
-      <tbody>${[...s.perAnno].reverse().map((y) => `<tr><td><strong>${y.anno}</strong></td><td>${y.gelate}</td><td>${y.brina}</td><td>${dm(y.ultima10)}</td><td>${y.caldi33}</td><td>${y.pioggia} mm</td><td>${y.piuPiovoso ? y.piuPiovoso[0] + ' mm <span class="muted piccolo">' + dm(y.piuPiovoso[1]) + '</span>' : '–'}</td></tr>`).join('')}</tbody></table></div></details>
+      <div class="tabella-scroll"><table class="meteo-tab clima-tab stretta"><thead><tr><th>Anno</th><th>Notti a 0° o meno</th><th>Notti a 2° o meno</th><th>Ultima notte sotto 10°</th><th>Giorni a 33° o più</th><th>Pioggia dell'anno</th></tr></thead>
+      <tbody>${[...s.perAnno].reverse().map((y) => `<tr><td><strong>${y.anno}</strong></td><td>${y.gelate}</td><td>${y.brina}</td><td>${dm(y.ultima10)}</td><td>${y.caldi33}</td><td>${y.pioggia} mm</td></tr>`).join('')}</tbody></table></div>
+      <p class="muted piccolo">Il giorno più piovoso di ogni anno: ${[...s.perAnno].reverse().filter((y) => y.piuPiovoso).map((y) => `${y.anno}, ${y.piuPiovoso[0]} mm il ${dm(y.piuPiovoso[1])}`).join(' · ')}.</p></details>
     </div>
     <div class="card"><h2>🧊 Grandine</h2>
       <p>In questi dati la grandine non c'è: nessun archivio la registra campo per campo. Quando grandina, registra una <strong>Nota</strong> con scritto "grandine": il sito le raccoglie qui e negli anni avrai la tua statistica.</p>
@@ -4252,6 +4253,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [166, '📈', 'Anni passati: ritocchi', 'Nella pagina del meteo degli anni passati la tabella "Anno per anno" ora sta tutta nello schermo, e nel grafico delle temperature il numero della minima non finisce più sulla riga in basso.', '#/clima'],
   [165, '📈', 'Il meteo degli ultimi dieci anni', 'In Altro → Meteo c\'è la linguetta nuova "Anni passati": gelate e brina, quando finiscono le notti fredde, fine maggio contro inizio giugno, caldo, pioggia e vento degli ultimi dieci anni sul terreno. Serve a capire come vanno davvero le stagioni e quando conviene piantare. La grandine non è nei dati: se la segni con una Nota, il sito la raccoglie lì.', '#/clima'],
   [164, '🥒', 'Cetrioli sulla rete inclinata', 'Nella guida c\'è un sostegno nuovo per i cetrioli: cinque pali e una rete inclinata. I cetrioli pendono sotto e si raccolgono in piedi; sotto, all\'ombra, ci sta una fila di lattuga. Trovi il disegno, le misure e come montarla perché regga al vento.', '#/guida/tecniche?apri=tec-rete_inclinata'],
   [163, '🎨', 'Disegni nuovi per tutti gli ortaggi', 'Ogni ortaggio ha un disegno nuovo, più ricco: la pianta intera con la terra, i frutti e le foglie vere. Per aglio, cipolla, carota, patata e gli altri che crescono sotto, si vede anche cosa c\'è sotto terra. Li trovi in Altro → Guida e consigli e in cima a ogni scheda.', '#/guida'],
