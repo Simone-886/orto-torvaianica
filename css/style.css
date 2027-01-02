@@ -1442,3 +1442,11 @@ table.anno.uno td i.r { height: 12px; }
 .clima-tab.stretta { font-size: .85rem; }
 .clima-tab.stretta th { min-width: 0; font-size: .72rem; padding: 6px 4px; }
 .clima-tab.stretta td { padding: 8px 4px; }
+/* v167 — gli anni passati dentro le schede */
+.clima-nota { border-left: 4px solid var(--blu); }
+.clima-nota h3 { margin: 0 0 6px; font-size: 1rem; line-height: 1.25; }
+.clima-nota h3 .muted { display: block; font-weight: 400; }
+.clima-nota .elenco { margin: 0; }
+.clima-nota .elenco li { font-size: .95rem; }
+.clima-nota p { margin: 6px 0 0; }
+.ad-sez.clima-nota { padding-left: 12px; margin: 10px 0; }

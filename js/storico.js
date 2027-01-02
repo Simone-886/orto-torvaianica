@@ -125,3 +125,56 @@ export function frasiStorico(s) {
   }
   return f;
 }
+
+// ---------------------------------------------------------------------
+// Che cosa dicono gli anni passati per un ortaggio o per il periodo dell'anno
+// ---------------------------------------------------------------------
+const ESTIVE_FREDDO = new Set(['pomodoro', 'peperone', 'peperoncino', 'melanzana', 'zucchina', 'cetriolo', 'melone', 'anguria', 'zucca', 'fagiolino', 'fagiolo', 'mais', 'basilico']);
+const FINE_ESTATE = new Set(['cavolo', 'cavolfiore', 'broccolo', 'finocchio', 'cime_di_rapa', 'radicchio', 'catalogna', 'lattuga', 'bietola', 'sedano', 'porro']);
+const INVERNO = new Set(['fava', 'pisello', 'aglio', 'cipolla', 'scalogno', 'spinacio']);
+/** In quale discorso rientra l'ortaggio: 'estiva' (teme le notti fredde), 'fineEstate' (si trapianta col caldo), 'inverno' (passa l'inverno in campo), oppure null. */
+export const gruppoStorico = (specie) => (ESTIVE_FREDDO.has(specie) ? 'estiva' : FINE_ESTATE.has(specie) ? 'fineEstate' : INVERNO.has(specie) ? 'inverno' : null);
+/** Il discorso che serve in quel mese (1–12). */
+export const gruppoDelMese = (m) => (m >= 3 && m <= 6 ? 'estiva' : m >= 7 && m <= 10 ? 'fineEstate' : 'inverno');
+const inizioDecade = (i) => `${String(Math.floor(i / 3) + 1).padStart(2, '0')}-${String((i % 3) * 10 + 1).padStart(2, '0')}`;
+/** 'dal 21 maggio', "dall'11 settembre" */
+export const dal = (mg) => (vocale(mg) ? "dall'" : 'dal ') + giornoMese(mg);
+/** La prima decade, tra aprile e metà giugno, da cui in poi le notti fredde sono finite e la pioggia forte è rara (al massimo un anno su dieci). Indice 0..35 oppure null. */
+export function finestraEstive(s) {
+  const buona = (d) => d.sotto10 <= 0.3 && d.anniForti <= Math.max(1, Math.round(s.n / 10));
+  for (let i = 9; i <= 15; i++) { let ok = true; for (let j = i; j <= 16; j++) if (!buona(s.decadi[j])) { ok = false; break; } if (ok) return i; }
+  return null;
+}
+/** La prima decade, tra agosto e inizio ottobre, da cui in poi i giorni a 30 gradi sono meno di uno ogni dieci. */
+export function fineCaldo(s) {
+  for (let i = 21; i <= 27; i++) { let ok = true; for (let j = i; j <= 27; j++) if (s.decadi[j].sopra30 >= 1) { ok = false; break; } if (ok) return i; }
+  return null;
+}
+const su10 = (x) => String(x).replace('.', ',');
+const forte = (d, n) => (d.anniForti === 0 ? 'mai pioggia forte' : `pioggia forte in ${volte(d.anniForti, n)}`);
+/** Le righe da mostrare per quel discorso. @returns {{titolo:string, righe:string[]}|null} */
+export function noteStorico(s, gruppo) {
+  if (!s || !gruppo) return null; const n = s.n; const P = s.perAnno; const D = s.decadi;
+  if (gruppo === 'estiva') {
+    const u10 = P.map((y) => y.ultima10).filter(Boolean); const righe = [];
+    if (u10.length) righe.push(`Notti fredde: l'ultima sotto i 10 gradi è arrivata di solito verso ${il(quotaDate(u10, 0.5))}, in 8 anni su 10 entro ${il(quotaDate(u10, 0.8))}, nell'anno peggiore ${il(quotaDate(u10, 1))}.`);
+    righe.push(`Pioggia di maggio: ${D[12].pioggia} mm dal 1° al 10 (${forte(D[12], n)}), ${D[13].pioggia} mm dall'11 al 20 (${forte(D[13], n)}), ${D[14].pioggia} mm dal 21 al 31 (${forte(D[14], n)}).`);
+    const f = finestraEstive(s);
+    righe.push(f == null ? 'Non c\'è un periodo nettamente più tranquillo degli altri: decide il meteo della settimana.'
+      : `Il periodo più tranquillo per trapiantare comincia ${dal(inizioDecade(f))}: da lì niente più notti fredde e pioggia forte rara. Guarda comunque le previsioni della settimana.`);
+    return { titolo: 'Notti fredde e piogge di primavera', righe };
+  }
+  if (gruppo === 'fineEstate') {
+    const righe = [`Giorni a 30 gradi o più, ogni dieci: ${su10(D[21].sopra30)} a inizio agosto, ${su10(D[23].sopra30)} a fine agosto, ${su10(D[24].sopra30)} a inizio settembre.`];
+    const f = fineCaldo(s);
+    if (f != null) righe.push(`${dal(inizioDecade(f)).replace(/^d/, 'D')} il caldo a 30 gradi è raro: è il momento comodo per trapiantare. Prima servono ombra e acqua tutti i giorni finché le piantine non attecchiscono.`);
+    righe.push(`A settembre torna la pioggia: ${D[24].pioggia}, ${D[25].pioggia} e ${D[26].pioggia} mm nelle tre decine di giorni.`);
+    return { titolo: 'Il caldo di fine estate', righe };
+  }
+  const gel = P.reduce((t, y) => t + y.gelate, 0); const anniGel = P.filter((y) => y.gelate > 0).length; const ultime = P.map((y) => y.ultimaBrina).filter(Boolean);
+  const piuP = s.mesi.reduce((b, x, i) => (x.pioggia > s.mesi[b].pioggia ? i : b), 0);
+  const righe = [gel === 0 ? `In ${n} anni la minima non è mai scesa a zero gradi.` : `Notti a zero gradi o sotto: ${gel} in ${n} anni, ${anniGel === 1 ? 'in un anno solo' : 'in ' + volte(anniGel, n)}.`];
+  if (ultime.length) righe.push(`Brina possibile (2 gradi o meno) al più tardi fino ${al(quotaDate(ultime, 1))}.`);
+  righe.push(`Il mese più piovoso è ${MESI[piuP]}, con ${s.mesi[piuP].pioggia} mm: dove l'acqua ristagna semi e bulbi marciscono.`);
+  return { titolo: 'Gelate e piogge d\'inverno', righe };
+}

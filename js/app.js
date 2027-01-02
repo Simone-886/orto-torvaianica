@@ -2893,7 +2893,7 @@ async function viewAdesso(q) {
       <p class="muted piccolo">Guardo il periodo dell'anno e le previsioni per l'orto. Non serve aver programmato niente.</p></div>`;
   } else testa = `<div class="card evidenza"><strong>🗓️ ${R.MESI[mese - 1][0].toUpperCase() + R.MESI[mese - 1].slice(1)}</strong><p class="piccolo">Per un altro mese guardo solo il periodo: il meteo di quei giorni non si può ancora sapere.</p></div>`;
   const niente = !r.adesso.length && !r.aspetta.length;
-  layout('Cosa piantare adesso', `${schedeAdesso('adesso')}${testa}
+  layout('Cosa piantare adesso', `${schedeAdesso('adesso')}${testa}${notaAnniPassati(ST.gruppoDelMese(mese || mOggi))}
     <label class="ad-mese">Guarda un altro mese
       <select id="adMese">${R.MESI.map((n, i) => `<option value="${i + 1}" ${(mese || mOggi) === i + 1 ? 'selected' : ''}>${n}${i + 1 === mOggi ? ' (adesso)' : ''}</option>`).join('')}</select></label>
     ${niente ? '<div class="card vuoto">In questo periodo non c\'è niente da mettere.</div>' : ''}
@@ -3122,6 +3122,7 @@ async function viewAdessoSpecie(specie) {
     <div class="card ad-riass" style="border-top:6px solid ${col}"><div class="testa-coltura">${pianta(specie) || immagine(specie, 'img-coltura grande') || c.icona}<div><h2>${esc(c.nome)}</h2><p class="muted piccolo">${esc(R.FAMIGLIE[c.famiglia]?.nome || '')}</p></div></div>
       ${numeriChiave(specie)}
       ${annoOrtaggio(specie)}
+      ${notaAnniPassati(ST.gruppoStorico(specie), 'ad-sez')}
       <p class="ad-modo ${rAdesso[0]}"><strong>${esc(rAdesso[1])}</strong></p>
       <dl class="ad-dl">
         <dt>📏 Distanze</dt><dd>${om ? esc(om.distanze) : dist ? `circa ${dist} cm tra una pianta e l'altra` : '—'}</dd>
@@ -3756,6 +3757,24 @@ async function viewMeteo() {
     <p><a class="btn secondario" href="#/clima">📈 Com'è andata negli ultimi dieci anni</a></p>`, { indietro: '#/altro', attivo: 'altro' });
 }
 
+// ---------- Gli anni passati dentro le schede: "quando piantare per evitare sorprese" ----------
+// Dà il riassunto dei dieci anni se il telefono lo ha già; altrimenti lo scarica una volta e, quando arriva, ridisegna la pagina.
+function storicoPronto() {
+  if (sezione() === 'oliveto' || soloFuori()) return null;   // i numeri valgono per il terreno di Torvaianica
+  const s = storicoInMemoria(); if (s) return s;
+  if (!storicoPronto.inCorso && !storicoPronto.fallito) {
+    storicoPronto.inCorso = true; const qui = location.hash;
+    caricaStorico(ST.riassumiStorico).then((r) => { storicoPronto.inCorso = false; if (!r) storicoPronto.fallito = true; else if (location.hash === qui) render(); });
+  }
+  return null;
+}
+function notaAnniPassati(gruppo, classe = 'card') {
+  const s = storicoPronto(); const nota = ST.noteStorico(s, gruppo); if (!nota) return '';
+  return `<div class="${classe} clima-nota"><h3>📈 Sul terreno, negli ultimi ${s.n} anni <span class="muted piccolo">${esc(nota.titolo.toLowerCase())}</span></h3>
+    <ul class="elenco">${nota.righe.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+    <p class="piccolo"><a href="#/clima">Tutti i numeri degli anni passati →</a></p></div>`;
+}
+
 // ---------- Il meteo degli anni passati: gelate, notti fredde, caldo, pioggia. Serve a capire le stagioni e quando piantare ----------
 const virgola = (x) => (x == null ? '–' : String(x).replace('.', ','));
 function graficoClima(mesi, tipo) {
@@ -4253,6 +4272,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [167, '📈', 'Gli anni passati dentro le schede', 'In "Cosa piantare adesso" e nella scheda di ogni ortaggio c\'è un riquadro nuovo, "Sul terreno, negli ultimi 10 anni": per le estive dice quando finiscono le notti fredde e quando cala la pioggia di maggio, per cavoli e finocchi quando finisce il caldo a 30 gradi, per fave, piselli e agli quante gelate ci sono state. Così si sceglie il momento senza sorprese.', '#/adesso'],
   [166, '📈', 'Anni passati: ritocchi', 'Nella pagina del meteo degli anni passati la tabella "Anno per anno" ora sta tutta nello schermo, e nel grafico delle temperature il numero della minima non finisce più sulla riga in basso.', '#/clima'],
   [165, '📈', 'Il meteo degli ultimi dieci anni', 'In Altro → Meteo c\'è la linguetta nuova "Anni passati": gelate e brina, quando finiscono le notti fredde, fine maggio contro inizio giugno, caldo, pioggia e vento degli ultimi dieci anni sul terreno. Serve a capire come vanno davvero le stagioni e quando conviene piantare. La grandine non è nei dati: se la segni con una Nota, il sito la raccoglie lì.', '#/clima'],
   [164, '🥒', 'Cetrioli sulla rete inclinata', 'Nella guida c\'è un sostegno nuovo per i cetrioli: cinque pali e una rete inclinata. I cetrioli pendono sotto e si raccolgono in piedi; sotto, all\'ombra, ci sta una fila di lattuga. Trovi il disegno, le misure e come montarla perché regga al vento.', '#/guida/tecniche?apri=tec-rete_inclinata'],
@@ -4804,6 +4824,7 @@ function viewGuida(cosa, q) {
     layout(c.nome, `
       <div class="testa-coltura">${pianta(cosa) || immagine(cosa, 'img-coltura grande')}<div><h2>${esc(c.nome)}</h2><p class="muted piccolo">${esc(R.FAMIGLIE[c.famiglia]?.nome || '')}</p></div></div>
       ${numeriChiave(cosa)}
+      ${notaAnniPassati(ST.gruppoStorico(cosa))}
       ${bottoneAiuto(cosa, '🙋 Mai piantata? Ti spiego passo per passo')}
       ${V.tipiDi(cosa).length ? `<h2 class="sez">🏷️ Tipi e varietà: cosa cambia</h2><p class="muted piccolo">Non tutte le varietà si coltivano allo stesso modo. Tocca il tuo tipo.</p>${V.tipiDi(cosa).map((t) => schedaTipo(t, false, cosa)).join('')}` : ''}
       ${lista('🌱 Come si pianta', g.impianto, 'impianto')}
