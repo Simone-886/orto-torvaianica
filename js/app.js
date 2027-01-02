@@ -4280,6 +4280,7 @@ function viewNotifiche() {
 // ---------- Novità: cosa è cambiato nel sito, mostrato una volta dopo ogni aggiornamento ----------
 // Ogni voce ha il numero dell'aggiornamento in cui è arrivata: a ognuno compaiono solo le voci che non ha ancora visto, una volta sola.
 const NOVITA = [
+  [170, '🧪', 'Compost con l\'attivatore', 'In "Terra e semi" → Compost c\'è la parte nuova sull\'attivatore, il granulato che accelera il cumulo: dosi per strato e quando usarlo. Quando crei un cumulo puoi spuntare "Ci metto l\'attivatore": il sito calcola la dose per le sue misure e la scrive sulla scheda. Così puoi fare la prova: un cumulo con e uno senza.', '#/terra?apri=compost'],
   [169, '🌧️', 'Anni passati: controllata anche la pioggia', 'La pioggia degli anni passati è stata confrontata con tre stazioni ARSIAL vicine: come statistica regge, giorno per giorno no. Confermato anche dalle misure: a maggio piove di più nei primi venti giorni e molto meno negli ultimi dieci. Nelle schede delle estive c\'è una riga nuova per chi trapianta ai primi di maggio: quante notti fredde aspettarsi e come riparare le piantine.', '#/adesso?mese=5'],
   [168, '🎯', 'Anni passati: minime controllate con una stazione vera', 'Ho confrontato i dati del meteo degli anni passati con le misure della stazione dell\'Aeronautica a Pratica di Mare, a pochi chilometri dal terreno. Il modello dava notti troppo miti, di circa un grado e mezzo: ora è corretto. Cambia una cosa importante: le notti sotto i 10 gradi non finiscono a fine aprile ma verso metà maggio. In fondo alla pagina "Anni passati" c\'è scritto di quali numeri ci si può fidare e di quali meno.', '#/clima'],
   [167, '📈', 'Gli anni passati dentro le schede', 'In "Cosa piantare adesso" e nella scheda di ogni ortaggio c\'è un riquadro nuovo, "Sul terreno, negli ultimi 10 anni": per le estive dice quando finiscono le notti fredde e quando cala la pioggia di maggio, per cavoli e finocchi quando finisce il caldo a 30 gradi, per fave, piselli e agli quante gelate ci sono state. Così si sceglie il momento senza sorprese.', '#/adesso'],
@@ -5019,6 +5020,7 @@ function viewTerra(q) {
       <div class="riga-tit"><strong>🍂 ${esc(x.titolo.replace(/^Compost\s*·?\s*/, '') || 'Cumulo')}</strong><span class="pill ${chiuso ? 'grigia' : ''}">${chiuso ? 'chiuso' : s.percento >= 100 ? 'pronto?' : s.percento + '%'}</span></div>
       ${chiuso ? '' : barra(s.percento)}
       <div class="piccolo">Avviato il ${fData(s.avvio)} · ${s.eta} giorni fa${chiuso ? '' : ` · pronto verso <strong>${fData(s.pronto)}</strong>`}</div>
+      ${T.attivatoreCumulo(x) ? `<div class="piccolo"><span class="pill mia">🧪 con attivatore</span> ${T.attivatoreCumulo(x) === 'sì' ? '' : esc(T.attivatoreCumulo(x))}</div>` : ''}
       ${chiuso ? '' : `<div class="piccolo">${esc(s.fase)}</div>
       <div class="piccolo">Rivoltato ${s.giri.length} ${s.giri.length === 1 ? 'volta' : 'volte'}${s.giri.length ? ` (ultima: ${fData(s.giri[s.giri.length - 1])})` : ''}${sc ? ` · ${sc.ritardo > 0 ? `<span class="avviso-testo">da rivoltare da ${sc.ritardo} giorni</span>` : sc.ritardo === 0 ? '<strong>da rivoltare oggi</strong>' : 'prossimo giro: ' + fData(sc.data)}` : ''}</div>
       <div class="riga-btn"><button class="btn piccolo-btn" data-giro="${x.id}">🔄 Rivoltato</button><button class="btn piccolo-btn secondario" data-chiudi="${x.id}">✓ È pronto</button></div>`}
@@ -5065,6 +5067,8 @@ function viewTerra(q) {
         <label>Avviato il<input type="date" id="cuData" value="${og}" max="${og}" required></label>
         <div class="t-tre"><label>Largo (m)<input type="number" id="cuL" step="0.1" min="0.5" max="5" value="1"></label><label>Profondo (m)<input type="number" id="cuP" step="0.1" min="0.5" max="10" value="1"></label><label>Alto (m)<input type="number" id="cuH" step="0.1" min="0.3" max="2" value="1"></label></div>
         <div class="consiglio" id="cuResa"></div>
+        <label class="check"><input type="checkbox" id="cuAtt"> Ci metto l'attivatore (il granulato che accelera)</label>
+        <div class="consiglio" id="cuAttDose" hidden></div>
         <button class="btn grande" type="submit">＋ Crea il cumulo</button>
         <p class="muted piccolo">Ti ricordo di rivoltarlo ogni ${T.OGNI_GIRO} giorni, in "Oggi" e nel calendario.</p>
       </form>
@@ -5077,6 +5081,16 @@ function viewTerra(q) {
           <div id="cuEsito" aria-live="polite"></div>
         </form>
       </div>
+      <h3>🧪 L'attivatore: serve davvero?</h3>
+      <p class="piccolo">È un granulato (per esempio COMPO Composter) che nutre i microrganismi e fa partire prima il cumulo. Aiuta soprattutto quando c'è tanto secco e legnoso. Non sostituisce le tre cose che contano: pezzi piccoli, cumulo umido e rivoltato.</p>
+      <ul class="piccolo">
+        <li><strong>Materiale tenero</strong> (erba, foglie, scarti): ${T.ATTIVATORE.tenero} g per metro quadro sopra ogni strato di 20 cm.</li>
+        <li><strong>Rami e potature</strong>: strati da 10 cm e ${T.ATTIVATORE.legnoso} g per metro quadro sopra ognuno.</li>
+        <li><strong>Senza bilancia:</strong> un bicchiere di plastica da 200 ml pieno è circa ${T.ATTIVATORE.bicchiere} g.</li>
+        <li><strong>Quando:</strong> meglio da marzo a ottobre; d'inverno si può, ma col freddo il cumulo parte piano.</li>
+        <li><strong>Per capire se funziona:</strong> fai due cumuli uguali, stessa roba e stesse misure, uno con e uno senza. Nel modulo "Nuovo cumulo" spunta "Ci metto l'attivatore": il sito ti calcola la dose per strato e la scrive sulla scheda. Poi confrontali con "Va bene o no?".</li>
+      </ul>
+      <p class="muted piccolo">Dosi dalla confezione del prodotto. I tempi della scatola (6–8 settimane) valgono per materiale tenero e tritato, con il caldo.</p>
       <h3>La ricetta</h3>
       <p class="piccolo"><strong>Secco (marrone), a occhio un po' di più:</strong> ${T.RICETTA_COMPOST.secco.join(', ')}.</p>
       <p class="piccolo"><strong>Verde:</strong> ${esc(T.RICETTA_COMPOST.verde.join(', '))}.</p>
@@ -5195,6 +5209,10 @@ function viewTerra(q) {
   const tl = document.getElementById('tLotto'); if (tl) tl.onchange = () => vai(`#/terra?lotto=${tl.value}`);
   const kg = (d) => (d.min === d.max ? `${d.min} kg` : `${d.min}–${d.max} kg`);
   // Compost: resa del cumulo
+  const doseAtt = () => { const box = document.getElementById('cuAttDose'); const si = document.getElementById('cuAtt').checked; box.hidden = !si;
+    if (si) box.innerHTML = `🧪 Per questo cumulo: <strong>${esc(T.testoAttivatore(T.doseAttivatore(num('cuL'), num('cuP'))))}</strong>. Spargilo sopra ogni strato e bagna.`; };
+  document.getElementById('cuAtt').addEventListener('change', doseAtt);
+  ['cuL', 'cuP'].forEach((id) => document.getElementById(id).addEventListener('input', doseAtt));
   const resa = () => { const r = T.resaCumulo(num('cuL'), num('cuP'), num('cuH'));
     document.getElementById('cuResa').innerHTML = r.m3 < 0.9 ? 'Troppo piccolo per scaldare bene: prova ad arrivare a 1 metro per lato.'
       : `Circa ${r.m3.toFixed(1).replace('.', ',')} m³ di materiale: da maturo darà sui <strong>${r.kg} kg</strong> di compost, abbastanza per ${Math.round(r.kg / 3.5)} m² di orto.`; };
@@ -5257,7 +5275,7 @@ function viewTerra(q) {
     const nome = document.getElementById('cuNome').value.trim(); const data = document.getElementById('cuData').value;
     const r3 = T.resaCumulo(num('cuL'), num('cuP'), num('cuH'));
     const riga = { lotto_id: lotto.id, tipo: 'manutenzione', titolo: `${T.PREFISSO_COMPOST} · ${nome || 'cumulo'}`.slice(0, 60), prodotto: 'Rivoltare il cumulo',
-      note: `Avviato il ${data} · circa ${r3.m3.toFixed(1).replace('.', ',')} m³`, ogni_giorni: T.OGNI_GIRO, dal: R.aggiungiGiorni(data, T.OGNI_GIRO), al: null, sostituisce: false, meta: null, filare_id: null, coltura_id: null };
+      note: `Avviato il ${data} · circa ${r3.m3.toFixed(1).replace('.', ',')} m³${document.getElementById('cuAtt').checked ? ` · ${T.ATTIVATORE.segno}: ${T.testoAttivatore(T.doseAttivatore(num('cuL'), num('cuP')))}` : ''}`.slice(0, 300), ogni_giorni: T.OGNI_GIRO, dal: R.aggiungiGiorni(data, T.OGNI_GIRO), al: null, sostituisce: false, meta: null, filare_id: null, coltura_id: null };
     e.submitter.disabled = true;
     const r = await conErrore(() => db.inserisci('ricorrenze', riga));
     if (r) { toast('Cumulo creato ✓'); ricarica('compost'); } else e.submitter.disabled = false;

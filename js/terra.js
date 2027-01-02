@@ -28,6 +28,21 @@ export const RICETTA_COMPOST = {
 // Quanto compost dà un cumulo: perde circa metà del volume; 1 m³ maturo ≈ 500 kg
 export function resaCumulo(l, p, h) { const m3 = l * p * h; return { m3, kg: Math.round(m3 * 0.5 * 500 / 10) * 10 }; }
 
+// ---- Attivatore di compostaggio (granulato che accelera la decomposizione) ----
+// Dosi dalla confezione di COMPO Composter: 130 g per metro quadro ogni strato di 20 cm di materiale tenero,
+// 65 g per metro quadro ogni strato di 10 cm di materiale lento (rami e potature). Un bicchiere di plastica da 200 ml ne tiene circa 160 g.
+export const ATTIVATORE = { tenero: 130, legnoso: 65, bicchiere: 160, segno: 'con attivatore' };
+const aDieci = (g) => Math.max(10, Math.round(g / 10) * 10);
+const bicchieri = (g) => { const b = g / ATTIVATORE.bicchiere; return b < 0.4 ? 'un terzo di bicchiere' : b < 0.65 ? 'mezzo bicchiere' : b < 0.9 ? 'tre quarti di bicchiere' : b < 1.2 ? 'un bicchiere' : b < 1.7 ? 'un bicchiere e mezzo' : `${Math.round(b)} bicchieri`; };
+/** Quanto attivatore serve per ogni strato di un cumulo largo l e profondo p (metri). */
+export function doseAttivatore(l, p) {
+  const m2 = Math.max(0, l * p); const tenero = aDieci(m2 * ATTIVATORE.tenero); const legnoso = aDieci(m2 * ATTIVATORE.legnoso);
+  return { m2, tenero, legnoso, bicchieriTenero: bicchieri(tenero), bicchieriLegnoso: bicchieri(legnoso) };
+}
+export const testoAttivatore = (d) => `${d.tenero} g (${d.bicchieriTenero}) ogni 20 cm di materiale tenero, ${d.legnoso} g (${d.bicchieriLegnoso}) ogni 10 cm di rami`;
+/** Il cumulo è stato creato "con attivatore"? Restituisce il testo della dose scritto nella nota, oppure ''. */
+export const attivatoreCumulo = (ric) => { const m = String(ric.note || '').match(/con attivatore(?::\s*([^·]+))?/i); return m ? (m[1] || 'sì').trim() : ''; };
+
 // ---- Concimi di fondo: dose per metro quadro ----
 export const FONDO = {
   compost:   { nome: 'Compost maturo', icona: '🍂', kg: [3, 4], come: 'Uno strato di 2–3 cm sparso su tutto, poi una passata leggera di motozappa.', quando: 'Fine gennaio – febbraio per la metà estiva, settembre per quella invernale.' },
